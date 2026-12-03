@@ -1,4 +1,5 @@
 from io import BytesIO
+from pathlib import Path
 from uuid import uuid4
 
 import requests
@@ -13,6 +14,8 @@ from before_upload import (
 )
 from image_utils import decode_image
 from PIL import Image
+
+ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
 
 def load_image(selection):
@@ -152,5 +155,21 @@ def render_viewer():
 
 
 if __name__ == "__main__":
-    st.set_page_config(page_title="visionX · Viewer", layout="wide")
+    st.set_page_config(
+        page_title="VisionX | Chest X-ray AI Analysis",
+        page_icon=str(ASSETS_DIR / "favicon.ico"),
+        layout="wide",
+        initial_sidebar_state="collapsed",
+        menu_items={
+            "Get help": "https://github.com/ha-anna/VisionX_CXR-CAD",
+            "Report a Bug": "https://github.com/ha-anna/VisionX_CXR-CAD/issues",
+            "About": (
+                "### VisionX\n"
+                "A research prototype for multi-label chest X-ray "
+                "analysis with Grad-CAM explanations.\n\n"
+                "For educational and research use only. "
+                "Not intended for clinical diagnosis."
+            ),
+        },
+    )
     render_viewer()
