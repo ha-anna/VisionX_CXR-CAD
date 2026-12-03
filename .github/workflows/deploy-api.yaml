@@ -14,7 +14,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    name: Run CI
+    uses: ./.github/workflows/ci.yaml
   deploy:
+    needs: checks
     if: >-
       github.ref == 'refs/heads/main' ||
       github.ref == 'refs/heads/78-infra-deploy-the-api-to-hostinger-vps-and-set-up-cicd'
