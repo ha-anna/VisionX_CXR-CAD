@@ -25,6 +25,7 @@ def render_viewer():
 
     if isinstance(event, ImageSelection):
         load_image(event)
+        state["viewer_state"]["upload_event_id"] = state["_before_upload_last_event"]
         st.rerun()
 
     if event == "analyze" and view["phase"] in {"ready", "error"}:

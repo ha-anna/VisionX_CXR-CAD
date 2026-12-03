@@ -339,6 +339,7 @@ aside p,
   overflow: hidden;
   background: var(--viewerBg);
   border: 1px solid var(--line);
+  position: relative;
 }
 
 .viewer-head {
@@ -1488,6 +1489,18 @@ aside>.display {
   color: var(--muted);
   font-size: 13px;
   font-weight: 500;
+}
+
+.upload-loading:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: transparent;
+  color: #fff;
 }
 
 @media screen and (min-width: 1101px) {

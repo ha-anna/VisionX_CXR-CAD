@@ -8,36 +8,62 @@
   <title>VisionX | Chest X-ray AI Analysis</title>
   <!-- Keep the viewer laid out, but reveal it only after its first complete render. -->
   <style id="startup-style">
-    html, body { margin: 0; background: #E8ECF2; }
-    .page { visibility: hidden; pointer-events: none; }
+    html,
+    body {
+      margin: 0;
+      background: #E8ECF2;
+    }
+
+    .page {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
     #startup-screen {
-      position: fixed; inset: 0; z-index: 10000;
-      display: grid; place-content: center; gap: 12px;
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: grid;
+      place-content: center;
+      gap: 12px;
       background: linear-gradient(180deg, #B3BFD5 0%, #D3DAE7 36%, #E8ECF2 100%);
-      color: #14161B; text-align: center;
+      color: #14161B;
+      text-align: center;
       font: 500 16px system-ui, sans-serif;
     }
-    #startup-screen a { color: inherit; }
-    #startup-screen [hidden] { display: none; }
 
-  #startup-message::before {
-    content: "";
-    display: block;
-    width: 18px;
-    height: 18px;
-    margin: 0 auto 14px;
-    box-sizing: border-box;
-    border: 2px solid rgba(75, 63, 168, 0.2);
-    border-top-color: #4B3FA8;
-    border-radius: 50%;
-    animation: vx-loading-spin 0.85s linear infinite;
-  }
-  @keyframes vx-loading-spin {
-    to { transform: rotate(360deg); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    #startup-message::before { animation: none; }
-  }
+    #startup-screen a {
+      color: inherit;
+    }
+
+    #startup-screen [hidden] {
+      display: none;
+    }
+
+    #startup-message::before {
+      content: "";
+      display: block;
+      width: 18px;
+      height: 18px;
+      margin: 0 auto 14px;
+      box-sizing: border-box;
+      border: 2px solid rgba(75, 63, 168, 0.2);
+      border-top-color: #4B3FA8;
+      border-radius: 50%;
+      animation: vx-loading-spin 0.85s linear infinite;
+    }
+
+    @keyframes vx-loading-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #startup-message::before {
+        animation: none;
+      }
+    }
   </style>
   <script>
     // This runs before the deferred viewer script, so startup failures have a visible recovery.
@@ -158,6 +184,13 @@
         </section>
       </aside>
       <section class="viewer" aria-label="Image viewer">
+        <div id="upload-loading" class="upload-loading" role="status" hidden>
+          <div class="loading-card">
+            <span class="spinner" aria-hidden="true"></span>
+            <strong id="upload-loading-text" data-i18n="uploadLoadingTitle"></strong>
+            <p data-i18n="uploadLoadingDescription"></p>
+          </div>
+        </div>
         <div class="viewer-head"><span data-i18n="viewerTitle"></span>
           <div class="modes" role="group" aria-label="Display mode"><button disabled
               data-i18n="original"></button><button disabled>Grad-CAM</button><button disabled
