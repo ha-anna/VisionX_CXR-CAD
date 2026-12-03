@@ -3,7 +3,7 @@ services:
     image: visionx-api:${IMAGE_TAG:-local}
 
     build:
-      context: .
+      context: ..
       dockerfile: Dockerfile
       args:
         TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
