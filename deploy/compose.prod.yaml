@@ -1,0 +1,40 @@
+services:
+  api:
+    image: visionx-api:${IMAGE_TAG:-local}
+
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
+        HF_REPO_ID: ${HF_REPO_ID:?Set HF_REPO_ID}
+        HF_REVISION: ${HF_REVISION:?Set HF_REVISION}
+        MODEL_ARCHIVE_NAME: ${MODEL_ARCHIVE_NAME:?Set MODEL_ARCHIVE_NAME}
+        MODEL_ARCHIVE_SHA256: ${MODEL_ARCHIVE_SHA256:?Set MODEL_ARCHIVE_SHA256}
+        MODEL_BUNDLE_DIR: ${MODEL_BUNDLE_DIR:?Set MODEL_BUNDLE_DIR}
+      secrets:
+        - hf_token
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    environment:
+      MODEL_BUNDLE_DIR: ${MODEL_BUNDLE_DIR:?Set MODEL_BUNDLE_DIR}
+      UPTIMEROBOT_MONITOR_KEY: ${UPTIMEROBOT_MONITOR_KEY:?Set UPTIMEROBOT_MONITOR_KEY}
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 120s
+
+secrets:
+  hf_token:
+    file: ${HF_TOKEN_FILE:?Set HF_TOKEN_FILE}

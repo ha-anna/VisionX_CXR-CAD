@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1
+
 FROM python:3.11
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -5,9 +7,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /workspace
 
+# Install dependencies before copying application code.
 COPY requirements.txt .
 
-ARG TORCH_INDEX_URL=https://pypi.org/simple
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
 
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir \
@@ -16,23 +19,45 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir -r requirements.txt \
     && python -m pip check
 
-COPY . .
-
+# Use a Hugging Face commit hash for a reproducible model version.
 ARG HF_REPO_ID
 ARG HF_REVISION
 ARG MODEL_ARCHIVE_NAME
 ARG MODEL_ARCHIVE_SHA256
 ARG MODEL_BUNDLE_DIR
 
+# Download and verify models before copying application code.
+# The token is supplied through a BuildKit secret.
 RUN --mount=type=secret,id=hf_token,required=true \
+    set -eu; \
+    : "${HF_REPO_ID:?HF_REPO_ID is required}"; \
+    : "${HF_REVISION:?HF_REVISION is required}"; \
+    : "${MODEL_ARCHIVE_NAME:?MODEL_ARCHIVE_NAME is required}"; \
+    : "${MODEL_ARCHIVE_SHA256:?MODEL_ARCHIVE_SHA256 is required}"; \
+    : "${MODEL_BUNDLE_DIR:?MODEL_BUNDLE_DIR is required}"; \
+    case "${MODEL_BUNDLE_DIR}" in \
+        /workspace/models/*) ;; \
+        *) echo "MODEL_BUNDLE_DIR must be under /workspace/models/" >&2; exit 1 ;; \
+    esac; \
     curl --fail --silent --show-error --location --retry 3 \
-      --header "Authorization: Bearer $(cat /run/secrets/hf_token)" \
-      --output /tmp/visionx-ensemble.tar.gz \
-      "https://huggingface.co/${HF_REPO_ID}/resolve/${HF_REVISION}/${MODEL_ARCHIVE_NAME}" \
-    && printf '%s  %s\n' "$MODEL_ARCHIVE_SHA256" /tmp/visionx-ensemble.tar.gz | sha256sum -c - \
-    && mkdir -p /workspace/models \
-    && tar -xzf /tmp/visionx-ensemble.tar.gz -C /workspace/models \
-    && test -f "$MODEL_BUNDLE_DIR/inference_config.json" \
-    && rm /tmp/visionx-ensemble.tar.gz
+        --header "Authorization: Bearer $(cat /run/secrets/hf_token)" \
+        --output /tmp/visionx-ensemble.tar.gz \
+        "https://huggingface.co/${HF_REPO_ID}/resolve/${HF_REVISION}/${MODEL_ARCHIVE_NAME}"; \
+    printf '%s  %s\n' \
+        "${MODEL_ARCHIVE_SHA256}" \
+        /tmp/visionx-ensemble.tar.gz \
+        | sha256sum -c -; \
+    mkdir -p /workspace/models; \
+    tar -xzf /tmp/visionx-ensemble.tar.gz -C /workspace/models; \
+    test -f "${MODEL_BUNDLE_DIR}/inference_config.json"; \
+    rm /tmp/visionx-ensemble.tar.gz
 
-CMD ["python", "--version"]
+# Preserve the verified model path for API startup.
+ENV MODEL_BUNDLE_DIR=${MODEL_BUNDLE_DIR}
+
+# Source changes invalidate this layer, not the model download above.
+COPY . .
+
+EXPOSE 8000
+
+CMD ["python", "-m", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
