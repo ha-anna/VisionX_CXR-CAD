@@ -17,6 +17,7 @@ let revision = 0;
 let maxBytes = 0;
 let view = { phase: "empty" };
 let fileError = "";
+let pendingSample = null;
 
 function send(type, fields = {}) {
   window.parent.postMessage({ isStreamlitMessage: true, type: "streamlit:" + type, ...fields }, parentOrigin);
@@ -115,6 +116,7 @@ function openReplacement(candidate = null) {
 }
 
 function startUpload() {
+  if (pendingSample) return;
   if (view.image_id) openReplacement();
   else picker.click();
 }
@@ -168,10 +170,39 @@ loadedViewer.ondrop = event => {
   if (!byId("upload").disabled) drop.ondrop(event);
 };
 byId("sample").onclick = () => {
+  if (pendingSample) return;
+
   revision++;
-  emit({ kind: "sample" });
+  const request = { previousImageId: view.image_id };
+  pendingSample = request;
   updateMessage("sampleSelected");
+
+  // Show the decoded image in this browser before waiting for Streamlit.
+  if (preloadedSample) showSamplePreview(request);
+  else {
+    paint();
+    preloadSample().then(() => showSamplePreview(request));
+  }
+  emit({ kind: "sample" });
 };
+
+function showSamplePreview(request) {
+  // A server response may have arrived while the preload was still running.
+  if (pendingSample !== request || !preloadedSample) return;
+
+  view = {
+    phase: "registering",
+    filename: "sample-xray.png",
+    image_url: preloadedSample.src,
+    width: preloadedSample.naturalWidth,
+    height: preloadedSample.naturalHeight,
+    result: null,
+    selected: null,
+    map_status: "idle",
+    overlay: null,
+  };
+  paint();
+}
 byId("language").onclick = () => { locale = locale === "en" ? "ko" : "en"; translate(); paint(); };
 document.querySelector(".theme").onclick = () => document.documentElement.classList.toggle("dark");
 byId("info").onclick = () => byId("model-info-dialog").showModal();
@@ -181,6 +212,16 @@ window.addEventListener("message", event => {
   const args = event.data.args;
   if (!args?.view) return;
   maxBytes = args.max_bytes;
+  if (pendingSample) {
+    const registered = args.view.image_id
+      && args.view.image_id !== pendingSample.previousImageId;
+    const failed = Boolean(args.view.upload_problem);
+
+    // Streamlit first sends the old state while handling the sample event.
+    // Keep the local preview until it returns the registered study or an error.
+    if (!registered && !failed) return;
+    pendingSample = null;
+  }
   view = args.view;
   showFileError(view.phase === "invalid_image" ? "invalidImage" : "");
   paint();
@@ -469,10 +510,10 @@ splitDivider.onpointermove = event => {
 splitDivider.onkeydown = event => {
   const step = event.shiftKey ? 10 : 1;
   switch (event.key) {
-    case "ArrowLeft":  setSplitPercent(splitPercent - step); break;
+    case "ArrowLeft": setSplitPercent(splitPercent - step); break;
     case "ArrowRight": setSplitPercent(splitPercent + step); break;
-    case "Home":       setSplitPercent(0); break;
-    case "End":        setSplitPercent(100); break;
+    case "Home": setSplitPercent(0); break;
+    case "End": setSplitPercent(100); break;
     default: return;
   }
   event.preventDefault();
@@ -748,6 +789,7 @@ function paint() {
   const busy = view.phase === "analyzing";
   const done = Boolean(view.result);
   const fetching = view.map_status === "loading";
+  const registering = Boolean(pendingSample);
 
   if (imageId !== view.image_id) {
     imageId = view.image_id;
@@ -789,7 +831,7 @@ function paint() {
   one(".image-name").textContent = hasImage ? view.filename : words.noImage;
   one(".image-card small").hidden = hasImage;
   byId("image-meta").hidden = byId("patient-details").hidden = !hasImage;
-  if (hasImage) {
+  if (hasImage && !registering) {
     const gray = /^(1|L|LA|I|F)(;.*)?$/.test(view.color_mode);
     byId("image-meta").textContent =
       `${view.image_format} · ${view.dimensions} · ` +
@@ -798,7 +840,9 @@ function paint() {
   }
 
   byId("upload").querySelector("span").textContent = hasImage ? words.replace : words.uploadImage;
-  byId("upload").disabled = busy || fetching;
+  byId("image-meta").hidden = !hasImage || registering;
+  byId("sample").disabled = registering;
+  byId("upload").disabled = busy || fetching || registering;
   one(".status").classList.remove("has-flags");
   one(".status").textContent = busy ? words.analyzing : words.notAnalyzed;
   one(".flagged p").textContent = words.afterAnalysis;
@@ -816,8 +860,8 @@ function paint() {
   byId("ready-panel").classList.toggle("working", busy);
   byId("ready-title").textContent = view.phase === "error" ? words.error : words.ready;
   byId("summary").textContent = view.phase === "error" ? words.errorBody : words.readyBody;
-  byId("analyze").disabled = busy;
-  byId("retry-analysis").disabled = busy;
+  byId("analyze").disabled = busy || registering;
+  byId("retry-analysis").disabled = busy || registering;
   byId("analyze").textContent = busy ? words.analyzing
     : view.phase === "error" ? words.retry : words.action;
 
@@ -895,6 +939,16 @@ function paint() {
   paintModelInfo();
   paintPatientDetails();
   paintErrors();
+  if (registering) {
+    const preparing = both("Preparing image…", "영상 준비 중…");
+    one(".status").textContent = preparing;
+    byId("ready-title").textContent = preparing;
+    byId("analyze").textContent = preparing;
+    byId("summary").textContent = both(
+      "Analysis will be available when the image is ready.",
+      "영상 준비가 완료되면 분석할 수 있습니다."
+    );
+  }
   updateFilm();
 }
 
@@ -905,7 +959,7 @@ byId("skeleton").replaceChildren(...Array.from({ length: 10 }, () => {
 }));
 
 function requestAnalysis() {
-  if (!view.image_id || !["ready", "error"].includes(view.phase)) return;
+  if (pendingSample || !view.image_id || !["ready", "error"].includes(view.phase)) return;
 
   byId("analyze").disabled = true;
   byId("retry-analysis").disabled = true;
@@ -928,8 +982,17 @@ document.querySelectorAll("[data-review]").forEach(button => {
 
 // Keep a reference so the decoded sample stays available.
 let preloadedSample = null;
+let samplePreloadPromise = null;
 
-async function preloadSample() {
+function preloadSample() {
+  if (preloadedSample) return Promise.resolve();
+  if (!samplePreloadPromise) {
+    samplePreloadPromise = fetchSamplePreview();
+  }
+  return samplePreloadPromise;
+}
+
+async function fetchSamplePreview() {
   try {
     const response = await fetch(
       new URL("assets/sample-xray.png", document.baseURI)
@@ -953,7 +1016,9 @@ async function preloadSample() {
 
     preloadedSample = image;
   } catch {
-    // The existing sample button can still load the image normally.
+    // Streamlit can still register and display the sample if preloading fails.
+  } finally {
+    samplePreloadPromise = null;
   }
 }
 
