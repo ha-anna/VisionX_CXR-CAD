@@ -1,1 +1,1 @@
-"""Streamlit dashboard for viewing predictions and Grad-CAM heatmaps."""
+"""Streamlit dashboard for viewing chest X-rays and prediction results."""

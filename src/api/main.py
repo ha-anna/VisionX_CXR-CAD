@@ -156,6 +156,7 @@ async def predict(file: UploadFile = File(...)):
             heatmap_base64=heatmap_base64,
             inference_time_ms=(time.perf_counter() - start) * 1000,
             thresholds_applied=bool(cutoffs),
+            cutoffs=cutoffs,
         )
 
     try:
