@@ -1,4 +1,9 @@
 const byId = id => document.getElementById(id);
+// Reload the full Streamlit page using its current deployment URL.
+byId("home").href =
+  new URLSearchParams(window.location.search).get("streamlitUrl")
+  || document.referrer
+  || "/";
 const page = document.querySelector(".page");
 const picker = byId("file");
 const drop = byId("drop");
@@ -920,3 +925,48 @@ document.querySelectorAll("[data-review]").forEach(button => {
     paint();
   };
 });
+
+// Keep a reference so the decoded sample stays available.
+let preloadedSample = null;
+
+async function preloadSample() {
+  try {
+    const response = await fetch(
+      new URL("assets/sample-xray.png", document.baseURI)
+    );
+
+    if (!response.ok) return;
+
+    const blob = await response.blob();
+
+    // Match the data URL used by Python when loading the sample.
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+
+    const image = new Image();
+    image.src = dataUrl;
+    await image.decode();
+
+    preloadedSample = image;
+  } catch {
+    // The existing sample button can still load the image normally.
+  }
+}
+
+function scheduleSamplePreload() {
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(preloadSample, { timeout: 2000 });
+  } else {
+    window.setTimeout(preloadSample, 0);
+  }
+}
+
+if (document.readyState === "complete") {
+  scheduleSamplePreload();
+} else {
+  window.addEventListener("load", scheduleSamplePreload, { once: true });
+}

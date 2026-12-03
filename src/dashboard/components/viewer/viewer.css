@@ -152,6 +152,8 @@ header {
 .wordmark {
   margin-right: 12px;
   font: 500 28px Outfit, sans-serif;
+  color: inherit;
+  text-decoration: none;
 }
 
 nav {
