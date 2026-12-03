@@ -1,9 +1,22 @@
 # VisionX dashboard
 
-From the repository root, run `make api` and `make dashboard` in separate terminals. Open http://localhost:8501. To use a hosted API, set `API_URL` before starting Streamlit. This folder uses the dependencies in the repository's requirements.txt.
+Run `make api` and `make dashboard` from the repository root in separate terminals. Open http://localhost:8501. Set `API_URL` to use a hosted backend. Make and Docker Compose both launch `src/dashboard/app.py`.
 
-Choose a PNG/JPEG chest X-ray or the included sample, then select **Analyze image**. The dashboard calls the FastAPI prediction endpoint only when analysis is requested. The result panel shows each model score and the API's threshold decision. If thresholds were unavailable, all scores remain visible with “Not evaluated.” Replacing the image clears the previous result. The sample uses the same prediction flow.
+## Where to make changes
 
-`app.py` owns session state. `before_upload.py` connects Streamlit to the interface under `before_upload_ui/`. The sample lives in `before_upload_assets/`. `api_client.py`, `settings.py` and `image_utils.py` provide API access, configuration and decoding.
+| Location | Responsibility |
+| --- | --- |
+| `app.py` | Page configuration, favicon, and viewer startup |
+| `settings.py` | API URL, disease labels, upload limit, and file paths |
+| `state.py` | Image loading, session state, prediction results, and Grad-CAM caching |
+| `services/api_client.py`, `services/images.py` | FastAPI requests and Pillow image decoding |
+| `components/controller.py` | Streamlit reruns and event dispatch |
+| `components/bridge.py`, `components/events.py` | Validate component events and pass typed selections to the controller |
+| `before_upload.py` | Register the custom component under its original Streamlit identity |
+| `components/viewer/` | The component template, viewer interactions, stylesheet, and the fonts referenced by that stylesheet |
+| `components/viewer/i18n/copy.js` | Shared English/Korean copy and disease labels. Context-specific messages remain alongside their existing handlers in viewer.js. |
+| `assets/` | Page icons and the sample X-ray |
 
-This version includes the original image viewer and prediction results. Grad-CAM controls, reviewer assessment, DICOM decoding and report export are outside this issue.
+The viewer's HTML is served by Streamlit as part of the registered component. The same viewer handles onboarding, loaded images, analysis and review. The browser maintains the interactive divider, zoom/pan, theme, language, patient details, reviewer assessment, and print dialog across ordinary Streamlit reruns.
+
+Upload one PNG/JPEG up to 10 MB, or choose the sample. **Analyze image** submits the original bytes to `/predict`. The results list shows all 14 scores and the API's threshold decisions. The dashboard fetches Grad-CAM from `/gradcam` per finding and caches responses for the current study. A successful replacement resets the study. Streamlit, Requests and Pillow provide the frontend runtime. The backend runs separately.

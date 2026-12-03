@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 LABELS = (
     "Atelectasis",
@@ -18,3 +19,7 @@ LABELS = (
 )
 API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/")
 MAX_BYTES = 10 * 1024 * 1024
+
+ASSETS_DIR = Path(__file__).resolve().parent / "assets"
+FAVICON = ASSETS_DIR / "favicon.ico"
+SAMPLE_IMAGE = ASSETS_DIR / "sample-xray.png"
