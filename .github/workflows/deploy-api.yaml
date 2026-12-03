@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - 78-infra-deploy-the-api-to-hostinger-vps-and-set-up-cicd
+      - main
 
 permissions:
   contents: read
@@ -20,8 +20,7 @@ jobs:
   deploy:
     needs: checks
     if: >-
-      github.ref == 'refs/heads/main' ||
-      github.ref == 'refs/heads/78-infra-deploy-the-api-to-hostinger-vps-and-set-up-cicd'
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -56,7 +55,7 @@ jobs:
           [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]
 
           case "$DEPLOY_BRANCH" in
-            main|78-infra-deploy-the-api-to-hostinger-vps-and-set-up-cicd)
+            main)
               ;;
             *)
               echo "Deployment branch is not allowed."
@@ -82,7 +81,7 @@ jobs:
           [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]
 
           case "$DEPLOY_BRANCH" in
-            main|78-infra-deploy-the-api-to-hostinger-vps-and-set-up-cicd)
+            main)
               ;;
             *)
               echo "Deployment branch is not allowed."
