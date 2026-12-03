@@ -2,6 +2,9 @@ name: Deploy API
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 78-infra-deploy-the-api-to-hostinger-vps-and-set-up-cicd
 
 permissions:
   contents: read
@@ -12,7 +15,9 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      github.ref == 'refs/heads/78-infra-deploy-the-api-to-hostinger-vps-and-set-up-cicd'
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -21,6 +26,7 @@ jobs:
       VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
       VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
       DEPLOY_SHA: ${{ github.sha }}
+      DEPLOY_BRANCH: ${{ github.ref_name }}
 
     steps:
       - name: Configure SSH
@@ -42,6 +48,18 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Validate values before passing them to the remote shell.
+          [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+          case "$DEPLOY_BRANCH" in
+            main|78-infra-deploy-the-api-to-hostinger-vps-and-set-up-cicd)
+              ;;
+            *)
+              echo "Deployment branch is not allowed."
+              exit 1
+              ;;
+          esac
+
           ssh \
             -i "$HOME/.ssh/visionx_deploy" \
             -o BatchMode=yes \
@@ -51,11 +69,22 @@ jobs:
             -o ServerAliveInterval=30 \
             -o ServerAliveCountMax=10 \
             "root@$VPS_HOST" \
-            bash -s -- "$DEPLOY_SHA" <<'REMOTE'
+            bash -s -- "$DEPLOY_SHA" "$DEPLOY_BRANCH" <<'REMOTE'
           set -euo pipefail
 
           DEPLOY_SHA="$1"
+          DEPLOY_BRANCH="$2"
+
           [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+          case "$DEPLOY_BRANCH" in
+            main|78-infra-deploy-the-api-to-hostinger-vps-and-set-up-cicd)
+              ;;
+            *)
+              echo "Deployment branch is not allowed."
+              exit 1
+              ;;
+          esac
 
           # Prevent overlapping deployments on the VPS.
           exec 9>/var/lock/visionx-deploy.lock
@@ -66,14 +95,17 @@ jobs:
 
           cd /opt/visionx
 
-          # Stop rather than overwrite local source changes.
+          # Preserve any local source changes.
           if [ -n "$(git status --porcelain)" ]; then
             echo "The VPS checkout has local changes. Resolve them before deploying."
             exit 1
           fi
 
-          git fetch origin main
-          git merge-base --is-ancestor "$DEPLOY_SHA" origin/main
+          # Fetch the selected branch and deploy the exact workflow commit.
+          git fetch origin \
+            "+refs/heads/${DEPLOY_BRANCH}:refs/remotes/origin/${DEPLOY_BRANCH}"
+          git merge-base --is-ancestor \
+            "$DEPLOY_SHA" "refs/remotes/origin/$DEPLOY_BRANCH"
           git checkout --detach "$DEPLOY_SHA"
 
           test -f .env
@@ -83,17 +115,17 @@ jobs:
             docker compose \
               --project-name visionx \
               --env-file .env \
-              -f compose.prod.yaml \
+              -f deploy/compose.prod.yaml \
               "$@"
           }
 
           # Validate without printing resolved secrets.
           compose config --quiet
 
-          # The existing API stays running during the build.
+          # Keep the existing API running during the build.
           compose build api
 
-          # Replace the API only after the build succeeds.
+          # Replace the API and wait for model startup.
           if ! compose up \
             --detach \
             --no-build \
