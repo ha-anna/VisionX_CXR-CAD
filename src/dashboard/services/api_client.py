@@ -50,6 +50,7 @@ def prediction_request(raw, name, mime):
         "gradcam_heatmap": data["heatmap_base64"],
         "inference_time_ms": data["inference_time_ms"],
         "thresholds_applied": data.get("thresholds_applied", False),
+        "cutoffs": data.get("cutoffs") or {},
     }
 
     return validate_response(dashboard_data)
