@@ -66,7 +66,9 @@ const copy = {
     "noFlags": "No findings met their cutoff.",
     "readyBody": "Your image is ready. Select Analyze image to see the findings.",
     "invalidImage": "Could not read the image. Choose a valid PNG or JPEG.",
-    "replace": "Replace image"
+    "replace": "Replace image",
+    "uploadLoadingTitle": "Loading image…",
+    "uploadLoadingDescription": "Please wait while the image is prepared.",
   },
   "ko": {
     "brandTagline": "흉부 X선 CAD",
@@ -135,7 +137,9 @@ const copy = {
     "noFlags": "기준값에 도달한 소견이 없습니다.",
     "readyBody": "영상이 준비되었습니다. 영상 분석을 눌러 소견을 확인하세요.",
     "invalidImage": "영상을 읽을 수 없습니다. 올바른 PNG 또는 JPEG 파일을 선택하세요.",
-    "replace": "영상 교체"
+    "replace": "영상 교체",
+    "uploadLoadingTitle": "영상을 불러오는 중…",
+    "uploadLoadingDescription": "영상이 준비되는 동안 잠시 기다려 주세요.",
   }
 };
 
