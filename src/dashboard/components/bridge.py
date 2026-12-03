@@ -24,11 +24,11 @@ def render_component(
     st.html(
         """
         <style>
-        .stApp:has(iframe[title$="visionx_before_upload"]) [data-testid="stHeader"],
-        .stApp:has(iframe[title$="visionx_before_upload"]) [data-testid="stToolbar"] {
+        .stApp [data-testid="stHeader"],
+        .stApp [data-testid="stToolbar"] {
             display: none;
         }
-        .stMainBlockContainer:has(iframe[title$="visionx_before_upload"]) {
+        .stMainBlockContainer {
             max-width: none; padding: 0;
         }
         iframe[title$="visionx_before_upload"] {

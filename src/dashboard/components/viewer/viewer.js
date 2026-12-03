@@ -225,6 +225,7 @@ window.addEventListener("message", event => {
   view = args.view;
   showFileError(view.phase === "invalid_image" ? "invalidImage" : "");
   paint();
+  window.visionXStartup?.markReady();
 });
 translate();
 send("componentReady", { apiVersion: 1 });
@@ -1030,7 +1031,12 @@ function scheduleSamplePreload() {
   }
 }
 
-if (document.readyState === "complete") {
+// Start sample preloading after the initial viewer and fonts are visible.
+if (window.visionXStartup?.ready) {
+  scheduleSamplePreload();
+} else if (window.visionXStartup) {
+  window.addEventListener("visionx:ready", scheduleSamplePreload, { once: true });
+} else if (document.readyState === "complete") {
   scheduleSamplePreload();
 } else {
   window.addEventListener("load", scheduleSamplePreload, { once: true });

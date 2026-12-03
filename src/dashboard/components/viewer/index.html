@@ -6,6 +6,65 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
 
   <title>VisionX | Chest X-ray AI Analysis</title>
+  <!-- Keep the viewer laid out, but reveal it only after its first complete render. -->
+  <style id="startup-style">
+    html, body { margin: 0; background: #E8ECF2; }
+    .page { visibility: hidden; pointer-events: none; }
+    #startup-screen {
+      position: fixed; inset: 0; z-index: 10000;
+      display: grid; place-content: center; gap: 12px;
+      background: linear-gradient(180deg, #B3BFD5 0%, #D3DAE7 36%, #E8ECF2 100%);
+      color: #14161B; text-align: center;
+      font: 500 16px system-ui, sans-serif;
+    }
+    #startup-screen a { color: inherit; }
+    #startup-screen [hidden] { display: none; }
+  </style>
+  <script>
+    // This runs before the deferred viewer script, so startup failures have a visible recovery.
+    window.visionXStartup = (() => {
+      let ready = false;
+      let preparing = false;
+      const delayed = setTimeout(() => {
+        if (ready) return;
+        const message = document.getElementById("startup-message");
+        const retry = document.getElementById("startup-retry");
+        if (message) message.textContent = "Loading is taking longer than expected.";
+        if (retry) {
+          retry.href = new URLSearchParams(location.search).get("streamlitUrl")
+            || document.referrer || "/";
+          retry.hidden = false;
+        }
+      }, 12000);
+
+      async function markReady() {
+        if (ready || preparing) return;
+        preparing = true;
+        if (document.fonts) {
+          await Promise.allSettled([
+            document.fonts.load("400 14px Manrope"),
+            document.fonts.load("600 14px Manrope"),
+            document.fonts.load("500 28px Outfit"),
+          ]);
+        }
+        // Let the browser calculate the completed layout before revealing it.
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            ready = true;
+            clearTimeout(delayed);
+            document.querySelector(".page").removeAttribute("inert");
+            document.querySelector(".page").removeAttribute("aria-hidden");
+            document.getElementById("startup-style").remove();
+            document.getElementById("startup-screen").remove();
+            window.dispatchEvent(new Event("visionx:ready"));
+          });
+        });
+      }
+      return { markReady, get ready() { return ready; } };
+    })();
+  </script>
+  <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="viewer.css">
   <script defer src="i18n/copy.js"></script>
   <script defer src="viewer.js"></script>
@@ -22,7 +81,11 @@
 </head>
 
 <body>
-  <div class="page">
+  <div id="startup-screen" role="status" aria-live="polite">
+    <span id="startup-message">Loading VisionX…</span>
+    <a id="startup-retry" href="/" target="_top" hidden>Reload page</a>
+  </div>
+  <div class="page" inert aria-hidden="true">
     <header>
       <div class="brand">
         <a id="home" class="wordmark" href="/" target="_top" aria-label="Refresh VisionX">
