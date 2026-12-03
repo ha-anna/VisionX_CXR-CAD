@@ -19,6 +19,25 @@
     }
     #startup-screen a { color: inherit; }
     #startup-screen [hidden] { display: none; }
+
+  #startup-message::before {
+    content: "";
+    display: block;
+    width: 18px;
+    height: 18px;
+    margin: 0 auto 14px;
+    box-sizing: border-box;
+    border: 2px solid rgba(75, 63, 168, 0.2);
+    border-top-color: #4B3FA8;
+    border-radius: 50%;
+    animation: vx-loading-spin 0.85s linear infinite;
+  }
+  @keyframes vx-loading-spin {
+    to { transform: rotate(360deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #startup-message::before { animation: none; }
+  }
   </style>
   <script>
     // This runs before the deferred viewer script, so startup failures have a visible recovery.
@@ -57,6 +76,7 @@
             document.getElementById("startup-style").remove();
             document.getElementById("startup-screen").remove();
             window.dispatchEvent(new Event("visionx:ready"));
+            window.parent.postMessage({ type: "visionx:viewer-ready" }, location.origin);
           });
         });
       }

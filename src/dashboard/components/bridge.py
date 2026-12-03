@@ -61,7 +61,13 @@ def render_component(
 
     if event.get("kind") == "reject_upload":
         reason = event.get("reason")
-        if reason not in {"too_large", "unsupported", "empty", "unreadable", "multiple"}:
+        if reason not in {
+            "too_large",
+            "unsupported",
+            "empty",
+            "unreadable",
+            "multiple",
+        }:
             return None
 
         size = event.get("size")
