@@ -18,4 +18,6 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
 
 COPY . .
 
+RUN python scripts/patch_streamlit_loading.py
+
 CMD ["python", "--version"]

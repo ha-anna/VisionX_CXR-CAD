@@ -17,15 +17,17 @@ Pillow==12.3.0
 fastapi==0.142.2
 uvicorn==0.54.0
 python-multipart==0.0.32
-httpx==0.28.1
 python-dotenv==1.2.4
+anyio==4.15.1
 
 # Dashboard
 streamlit==1.65.0
+requests==2.34.2
 
 # Testing
 pytest==9.1.1
 pytest-cov==7.1.0
+httpx2==2.17.1
 
 # Development tools
 ruff==0.16.10

@@ -1,10 +1,100 @@
+# Git
 .git/
+.github/
+
+# Python environments and caches
+.venv/
+venv/
+env/
+ENV/
 **/__pycache__/
-**/*.pyc
+**/*.py[cod]
 **/.pytest_cache/
 **/.ruff_cache/
 **/.mypy_cache/
-.DS_Store
+.cache/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+**/hf_token
+**/*.pem
+**/*.key
+**/credentials*.json
+**/service-account*.json
+.streamlit/secrets.toml
+
+# Local models — production models are downloaded during the build
+models/
+checkpoints/
+weights/
+**/*.pth
+**/*.pt
+**/*.ckpt
+**/*.onnx
+**/*.h5
+**/*.hdf5
+
+# Datasets and training notebooks
 data/
+datasets/
 notebooks/
-/hf_token
+**/*.dcm
+**/.ipynb_checkpoints/
+
+# Archives
+**/*.tar
+**/*.tar.gz
+**/*.tgz
+**/*.zip
+
+# Generated outputs
+outputs/
+output/
+runs/
+wandb/
+mlruns/
+lightning_logs/
+predictions/
+gradcam_outputs/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+**/*.log
+
+# Temporary files and editor settings
+tmp/
+temp/
+**/*.tmp
+**/.DS_Store
+.vscode/
+.idea/
+
+# Local databases
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+
+# Generated numerical data
+**/*.npy
+**/*.npz
+
+# Build artifacts
+build/
+dist/
+**/*.egg-info/
+
+# Experiment artifacts
+results/generated/
+artifacts/
+reports/
+splits/
+tensorboard/
+tb_logs/
+
+# Development files
+.devcontainer/
+**/node_modules/
+**/.streamlit/secrets.toml

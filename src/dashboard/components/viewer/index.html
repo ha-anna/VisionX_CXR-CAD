@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <title>VisionX | Chest X-ray AI Analysis</title>
+  <!-- Keep the viewer laid out, but reveal it only after its first complete render. -->
+  <style id="startup-style">
+    html,
+    body {
+      margin: 0;
+      background: #E8ECF2;
+    }
+
+    .page {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #startup-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: grid;
+      place-content: center;
+      gap: 12px;
+      background: linear-gradient(180deg, #B3BFD5 0%, #D3DAE7 36%, #E8ECF2 100%);
+      color: #14161B;
+      text-align: center;
+      font: 500 16px system-ui, sans-serif;
+    }
+
+    #startup-screen a {
+      color: inherit;
+    }
+
+    #startup-screen [hidden] {
+      display: none;
+    }
+
+    #startup-message::before {
+      content: "";
+      display: block;
+      width: 18px;
+      height: 18px;
+      margin: 0 auto 14px;
+      box-sizing: border-box;
+      border: 2px solid rgba(75, 63, 168, 0.2);
+      border-top-color: #4B3FA8;
+      border-radius: 50%;
+      animation: vx-loading-spin 0.85s linear infinite;
+    }
+
+    @keyframes vx-loading-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #startup-message::before {
+        animation: none;
+      }
+    }
+  </style>
+  <script>
+    // This runs before the deferred viewer script, so startup failures have a visible recovery.
+    window.visionXStartup = (() => {
+      let ready = false;
+      let preparing = false;
+      const delayed = setTimeout(() => {
+        if (ready) return;
+        const message = document.getElementById("startup-message");
+        const retry = document.getElementById("startup-retry");
+        if (message) message.textContent = "Loading is taking longer than expected.";
+        if (retry) {
+          retry.href = new URLSearchParams(location.search).get("streamlitUrl")
+            || document.referrer || "/";
+          retry.hidden = false;
+        }
+      }, 12000);
+
+      async function markReady() {
+        if (ready || preparing) return;
+        preparing = true;
+        if (document.fonts) {
+          await Promise.allSettled([
+            document.fonts.load("400 14px Manrope"),
+            document.fonts.load("600 14px Manrope"),
+            document.fonts.load("500 28px Outfit"),
+          ]);
+        }
+        // Let the browser calculate the completed layout before revealing it.
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            ready = true;
+            clearTimeout(delayed);
+            document.querySelector(".page").removeAttribute("inert");
+            document.querySelector(".page").removeAttribute("aria-hidden");
+            document.getElementById("startup-style").remove();
+            document.getElementById("startup-screen").remove();
+            window.dispatchEvent(new Event("visionx:ready"));
+            window.parent.postMessage({ type: "visionx:viewer-ready" }, location.origin);
+          });
+        });
+      }
+      return { markReady, get ready() { return ready; } };
+    })();
+  </script>
+  <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="viewer.css">
+  <script defer src="i18n/copy.js"></script>
+  <script defer src="viewer.js"></script>
+
+  <meta name="description"
+    content="Explore VisionX, a research prototype for chest X-ray analysis with AI-powered findings, model scores, and Grad-CAM visualizations. Not for clinical use." />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="VisionX" />
+  <meta property="og:title" content="VisionX | Chest X-ray AI Analysis" />
+  <meta property="og:description" content="Explore chest X-ray AI analysis with VisionX." />
+  <meta name="twitter:card" content="summary_large_image" />
+
+</head>
+
+<body>
+  <div id="startup-screen" role="status" aria-live="polite">
+    <span id="startup-message">Loading VisionX…</span>
+    <a id="startup-retry" href="/" target="_top" hidden>Reload page</a>
+  </div>
+  <div class="page" inert aria-hidden="true">
+    <header>
+      <div class="brand">
+        <a id="home" class="wordmark" href="/" target="_top" aria-label="Refresh VisionX" data-i18n-aria="refreshVisionX">
+          VisionX
+        </a>
+        <span class="brand-tagline" data-i18n="brandTagline">Chest X-ray CAD</span>
+      </div>
+      <nav class="actions"><button id="upload"><svg width="18" height="18">
+            <use href="#upload-small" />
+          </svg><span data-i18n="uploadImage">Upload image</span></button>
+        <button class="theme" aria-label="Switch light and dark theme" data-i18n-aria="switchTheme"><svg width="20" height="20">
+            <use href="#moon" />
+          </svg></button><button id="language" data-i18n="otherLang">한국어</button>
+        <button id="info" data-i18n="modelInfo">Model info</button>
+      </nav>
+    </header>
+    <main>
+      <aside aria-label="Image settings" data-i18n-aria="imageSettings">
+        <section id="patient-summary" hidden aria-labelledby="patient-card-title">
+          <div class="row">
+            <h2 id="patient-card-title" class="eyelabel"></h2>
+            <span id="patient-source" class="badge"></span>
+          </div>
+          <dl id="patient-facts"></dl>
+        </section>
+        <section class="image-card"><span class="eyelabel" data-i18n="imageCaps">IMAGE</span>
+          <div class="image-name" data-i18n="noImage">No image selected</div><small data-i18n="formats"></small>
+          <div id="image-meta" hidden></div>
+          <button id="patient-details" type="button" hidden></button>
+        </section>
+        <section class="thresholds">
+          <div class="row">
+            <h2 data-i18n="thresholds"></h2><span class="badge" data-i18n="readOnly"></span>
+          </div>
+          <p data-i18n="thresholdText"></p>
+        </section>
+        <section class="flagged">
+          <h2 data-i18n="flaggedTitle"></h2>
+          <p data-i18n="afterAnalysis"></p>
+        </section>
+        <section class="display">
+          <h2 data-i18n="display"></h2>
+          <div class="sliders">
+            <div class="row"><span data-i18n="brightness"></span><b>0</b></div>
+            <div class="track"></div>
+            <div class="row"><span data-i18n="contrast"></span><b>0</b></div>
+            <div class="track"></div>
+          </div>
+          <p data-i18n="hintEmpty"></p>
+        </section>
+      </aside>
+      <section class="viewer" aria-label="Image viewer" data-i18n-aria="viewerTitle">
+        <div id="upload-loading" class="upload-loading" role="status" hidden>
+          <div class="loading-card">
+            <span class="spinner" aria-hidden="true"></span>
+            <strong id="upload-loading-text" data-i18n="uploadLoadingTitle"></strong>
+            <p data-i18n="uploadLoadingDescription"></p>
+          </div>
+        </div>
+        <div class="viewer-head"><span data-i18n="viewerTitle"></span>
+          <div class="modes" role="group" aria-label="Display mode" data-i18n-aria="displayMode"><button disabled
+              data-i18n="original"></button><button disabled>Grad-CAM</button><button disabled
+              data-i18n="split"></button></div>
+        </div>
+        <div class="welcome">
+          <div class="eyebrow" data-i18n="getStarted"></div>
+          <h1 data-i18n="welcome"></h1>
+          <p class="subtitle" data-i18n="welcomeText"></p>
+          <ol class="steps">
+            <li><b>1</b><span data-i18n="step1"></span></li>
+            <li><b>2</b><span data-i18n="step2"></span></li>
+            <li><b>3</b><span data-i18n="step3"></span></li>
+          </ol>
+          <div id="drop"><svg width="34" height="34">
+              <use href="#upload-large" />
+            </svg><strong data-i18n="drop"></strong><span data-i18n="formats"></span><button id="choose"
+              data-i18n="chooseFile"></button></div>
+          <button id="sample" data-i18n="sample"></button>
+          <p id="message" role="status" data-i18n="startNote"></p>
+        </div>
+        <div id="upload-failure" hidden>
+          <div class="upload-failure-card">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3 22 21H2L12 3Z"></path>
+              <path d="M12 9v5m0 3h.01"></path>
+            </svg>
+
+            <h2 id="upload-error-title"></h2>
+            <strong id="upload-error-file"></strong>
+            <p id="upload-error-reason" role="alert"></p>
+
+            <div class="error-actions">
+              <button id="choose-another" type="button"></button>
+              <button id="keep-current" type="button" hidden></button>
+            </div>
+
+            <small data-i18n="formats"></small>
+          </div>
+        </div>
+        <div id="loaded" hidden>
+          <div id="viewport">
+            <div id="film">
+              <img id="xray" alt="Uploaded chest X-ray" data-i18n-alt="uploadedXray" draggable="false">
+              <img id="overlay" alt="" draggable="false" hidden>
+              <div id="split-divider" role="slider" tabindex="0" aria-label="Original image revealed" data-i18n-aria="originalRevealed" aria-valuemin="0"
+                aria-valuemax="100" aria-valuenow="50" hidden>
+                <span class="split-grip" aria-hidden="true">‹ ›</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="loading-cover" hidden>
+            <div class="loading-card" role="status">
+              <span class="spinner" aria-hidden="true"></span>
+              <strong id="loading-title"></strong>
+              <p id="loading-description"></p>
+            </div>
+          </div>
+
+          <div id="map-message" role="status" hidden></div>
+          <div id="analysis-failure" hidden>
+            <h2 id="analysis-error-title"></h2>
+            <p id="analysis-error-reason" role="alert"></p>
+            <div class="error-actions">
+              <button id="retry-analysis" type="button"></button>
+              <button id="replace-failed" type="button"></button>
+            </div>
+          </div>
+        </div>
+
+        <div id="heat-legend" hidden>
+          <span id="weak"></span>
+          <i></i>
+          <span id="strong"></span>
+        </div>
+        <p id="file-error" role="alert" hidden></p>
+        <div class="tool-row">
+          <div class="tools" role="group" aria-label="Image tools" data-i18n-aria="imageTools">
+            <button id="zoom-out" type="button" aria-label="Zoom out" data-i18n-aria="zoomOut" disabled>−</button>
+            <button id="zoom-in" type="button" aria-label="Zoom in" data-i18n-aria="zoomIn" disabled>+</button>
+
+            <button id="invert-image" type="button" aria-label="Invert image" data-i18n-aria="invertImage" title="Invert image" data-i18n-title="invertImage" aria-pressed="false"
+              disabled>
+              <svg width="20" height="20" aria-hidden="true">
+                <use href="#tool-3"></use>
+              </svg>
+            </button>
+
+            <button id="fit-image" type="button" data-i18n="fit" disabled></button>
+            <button id="reset-image" type="button" data-i18n="reset" disabled></button>
+          </div>
+          <small data-i18n="toolEmpty"></small>
+        </div>
+      </section>
+      <section class="findings">
+        <div class="row">
+          <h2 data-i18n="aiFindings"></h2><span class="status" data-i18n="notAnalyzed"></span>
+        </div>
+        <div class="results-empty"><svg width="64" height="64">
+            <use href="#list" />
+          </svg><strong data-i18n="emptyTitle"></strong>
+          <p data-i18n="emptyBody"></p>
+        </div>
+        <div id="analysis" hidden>
+          <div id="ready-panel">
+            <svg width="56" height="56" aria-hidden="true">
+              <use href="#list" />
+            </svg>
+            <strong id="ready-title"></strong>
+            <p id="summary" role="status"></p>
+            <button id="analyze" type="button"></button>
+          </div>
+
+          <div id="skeleton" aria-hidden="true" hidden></div>
+
+          <div id="result-table" hidden>
+            <div id="result-banner" role="status"></div>
+            <div id="table-head" class="finding-grid"></div>
+            <ul id="rows"></ul>
+          </div>
+        </div>
+        <div class="legend">
+          <h3 data-i18n="howRead"></h3>
+          <div class="legend-line"><span><i class="green"></i>&lt; 0.3</span><span><i
+                class="amber"></i>0.3–&lt;0.5</span><span><i class="red"></i>≥ 0.5</span></div>
+          <div class="legend-line"><span><i class="cut"></i><span data-i18n="cutoff"></span></span><span><svg width="12"
+                height="12">
+                <use href="#flag" />
+              </svg><span data-i18n="meets"></span></span></div>
+          <p data-i18n="legendNote"></p>
+        </div>
+        <section id="review" hidden>
+          <div class="row">
+            <strong id="review-title"></strong>
+            <small id="review-status"></small>
+          </div>
+          <div class="review-buttons">
+            <button type="button" data-review="normal"></button>
+            <button type="button" data-review="abnormal"></button>
+          </div>
+          <button id="export-report" type="button" disabled></button>
+        </section>
+      </section>
+    </main>
+    <footer data-i18n="footer"></footer>
+  </div>
+  <dialog id="replace-dialog" class="study-dialog" aria-labelledby="replace-title">
+    <h2 id="replace-title"></h2>
+
+    <div class="file-comparison">
+      <div class="file-chip">
+        <small id="current-file-label"></small>
+        <strong id="current-file-name"></strong>
+      </div>
+
+      <span class="file-arrow" aria-hidden="true">→</span>
+
+      <div class="file-chip new-file">
+        <small id="new-file-label"></small>
+        <strong id="new-file-name"></strong>
+      </div>
+    </div>
+
+    <p id="replace-description"></p>
+
+    <button id="export-first" class="dialog-outline" type="button"></button>
+
+    <div class="dialog-actions">
+      <button id="cancel-replace" type="button" autofocus></button>
+      <button id="confirm-replace" class="dialog-primary" type="button"></button>
+    </div>
+  </dialog>
+
+  <dialog id="patient-dialog" class="study-dialog" aria-labelledby="patient-title">
+    <form id="patient-form">
+      <h2 id="patient-title"></h2>
+      <p id="patient-description"></p>
+
+      <div class="patient-fields">
+        <label for="patient-age">
+          <span id="age-label"></span>
+          <input id="patient-age" type="number" min="0" max="125" step="1">
+        </label>
+
+        <label for="patient-sex">
+          <span id="sex-label"></span>
+          <select id="patient-sex">
+            <option value="">—</option>
+            <option value="female"></option>
+            <option value="male"></option>
+            <option value="other"></option>
+          </select>
+        </label>
+
+        <label for="patient-view">
+          <span id="projection-label"></span>
+          <select id="patient-view">
+            <option value="">—</option>
+            <option value="PA">PA</option>
+            <option value="AP">AP</option>
+          </select>
+        </label>
+
+        <label for="patient-study-date">
+          <span id="study-date-label"></span>
+          <input id="patient-study-date" type="date">
+        </label>
+      </div>
+
+      <div class="dialog-actions">
+        <button id="skip-details" type="button"></button>
+        <button id="save-details" class="dialog-primary" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
+  <input id="file" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden>
+  <dialog id="model-info-dialog" class="study-dialog" aria-labelledby="model-info-title">
+    <h2 id="model-info-title" data-i18n="modelInfo"></h2>
+    <p data-i18n="modelDescription"></p>
+
+    <dl class="model-facts">
+      <div>
+        <dt data-i18n="modelArchitecture"></dt>
+        <dd id="model-architecture"></dd>
+      </div>
+      <div>
+        <dt data-i18n="gradcamSource"></dt>
+        <dd id="model-gradcam-source"></dd>
+      </div>
+      <div>
+        <dt data-i18n="modelVersion"></dt>
+        <dd><code id="model-version"></code></dd>
+      </div>
+      <div>
+        <dt data-i18n="processingTime"></dt>
+        <dd id="model-time"></dd>
+      </div>
+    </dl>
+
+    <form method="dialog">
+      <button type="submit" class="dialog-primary" data-i18n="close"></button>
+    </form>
+  </dialog>
+  <svg class="symbols" aria-hidden="true">
+    <defs>
+      <symbol id="upload-small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 16V4M7 9l5-5 5 5M5 20h14"></path>
+      </symbol>
+      <symbol id="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path>
+      </symbol>
+      <symbol id="upload-large" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"></path>
+      </symbol>
+      <symbol id="list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+        <rect x="4" y="3" width="16" height="18" rx="3"></rect>
+        <path d="M8 8h.01M11 8h5M8 12h.01M11 12h5M8 16h.01M11 16h5"></path>
+      </symbol>
+      <symbol id="flag" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M5 3h14l-3 5 3 5H7v8H5z"></path>
+      </symbol>
+      <symbol id="tool-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3">
+        </path>
+      </symbol>
+      <symbol id="tool-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="12" cy="12" r="8.5"></circle>
+        <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"></path>
+      </symbol>
+      <symbol id="tool-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linejoin="round">
+        <path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"></path>
+        <circle cx="12" cy="11" r="2.2"></circle>
+      </symbol>
+      <symbol id="tool-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 16.5l13-13 4 4-13 13z"></path>
+        <path d="M8 12l2 2M11 9l1.5 1.5M14 6l2 2"></path>
+      </symbol>
+      <symbol id="tool-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 7h11l-3-3M17 17H6l3 3"></path>
+      </symbol>
+    </defs>
+  </svg>
+</body>
+
+</html>
