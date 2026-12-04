@@ -60,11 +60,10 @@ COPY . .
 
 # Create a restricted runtime user.
 RUN groupadd --gid 10001 visionx \
-    && useradd --uid 10001 \
-        --gid 10001 \
-        --create-home \
-        --shell /usr/sbin/nologin \
-        visionx
+    && useradd --uid 10001 --gid 10001 \
+        --create-home --shell /usr/sbin/nologin visionx \
+    && chgrp -R visionx /workspace/models \
+    && chmod -R g+rX /workspace/models
 
 USER visionx
 
