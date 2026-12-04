@@ -134,22 +134,22 @@
   <div class="page" inert aria-hidden="true">
     <header>
       <div class="brand">
-        <a id="home" class="wordmark" href="/" target="_top" aria-label="Refresh VisionX">
-          visionX
+        <a id="home" class="wordmark" href="/" target="_top" aria-label="Refresh VisionX" data-i18n-aria="refreshVisionX">
+          VisionX
         </a>
         <span class="brand-tagline" data-i18n="brandTagline">Chest X-ray CAD</span>
       </div>
       <nav class="actions"><button id="upload"><svg width="18" height="18">
             <use href="#upload-small" />
           </svg><span data-i18n="uploadImage">Upload image</span></button>
-        <button class="theme" aria-label="Switch light and dark theme"><svg width="20" height="20">
+        <button class="theme" aria-label="Switch light and dark theme" data-i18n-aria="switchTheme"><svg width="20" height="20">
             <use href="#moon" />
           </svg></button><button id="language" data-i18n="otherLang">한국어</button>
         <button id="info" data-i18n="modelInfo">Model info</button>
       </nav>
     </header>
     <main>
-      <aside aria-label="Image settings">
+      <aside aria-label="Image settings" data-i18n-aria="imageSettings">
         <section id="patient-summary" hidden aria-labelledby="patient-card-title">
           <div class="row">
             <h2 id="patient-card-title" class="eyelabel"></h2>
@@ -183,7 +183,7 @@
           <p data-i18n="hintEmpty"></p>
         </section>
       </aside>
-      <section class="viewer" aria-label="Image viewer">
+      <section class="viewer" aria-label="Image viewer" data-i18n-aria="viewerTitle">
         <div id="upload-loading" class="upload-loading" role="status" hidden>
           <div class="loading-card">
             <span class="spinner" aria-hidden="true"></span>
@@ -192,7 +192,7 @@
           </div>
         </div>
         <div class="viewer-head"><span data-i18n="viewerTitle"></span>
-          <div class="modes" role="group" aria-label="Display mode"><button disabled
+          <div class="modes" role="group" aria-label="Display mode" data-i18n-aria="displayMode"><button disabled
               data-i18n="original"></button><button disabled>Grad-CAM</button><button disabled
               data-i18n="split"></button></div>
         </div>
@@ -235,9 +235,9 @@
         <div id="loaded" hidden>
           <div id="viewport">
             <div id="film">
-              <img id="xray" alt="Uploaded chest X-ray" draggable="false">
+              <img id="xray" alt="Uploaded chest X-ray" data-i18n-alt="uploadedXray" draggable="false">
               <img id="overlay" alt="" draggable="false" hidden>
-              <div id="split-divider" role="slider" tabindex="0" aria-label="Original image revealed" aria-valuemin="0"
+              <div id="split-divider" role="slider" tabindex="0" aria-label="Original image revealed" data-i18n-aria="originalRevealed" aria-valuemin="0"
                 aria-valuemax="100" aria-valuenow="50" hidden>
                 <span class="split-grip" aria-hidden="true">‹ ›</span>
               </div>
@@ -270,12 +270,12 @@
         </div>
         <p id="file-error" role="alert" hidden></p>
         <div class="tool-row">
-          <div class="tools" role="group" aria-label="Image tools">
-            <button id="zoom-out" type="button" aria-label="Zoom out" disabled>−</button>
+          <div class="tools" role="group" aria-label="Image tools" data-i18n-aria="imageTools">
+            <button id="zoom-out" type="button" aria-label="Zoom out" data-i18n-aria="zoomOut" disabled>-</button>
             <output id="zoom-value">100%</output>
-            <button id="zoom-in" type="button" aria-label="Zoom in" disabled>+</button>
+            <button id="zoom-in" type="button" aria-label="Zoom in" data-i18n-aria="zoomIn" disabled>+</button>
 
-            <button id="invert-image" type="button" aria-label="Invert image" title="Invert image" aria-pressed="false"
+            <button id="invert-image" type="button" aria-label="Invert image" data-i18n-aria="invertImage" title="Invert image" data-i18n-title="invertImage" aria-pressed="false"
               disabled>
               <svg width="20" height="20" aria-hidden="true">
                 <use href="#tool-3"></use>
@@ -318,7 +318,7 @@
         <div class="legend">
           <h3 data-i18n="howRead"></h3>
           <div class="legend-line"><span><i class="green"></i>&lt; 0.3</span><span><i
-                class="amber"></i>0.3–&lt;0.5</span><span><i class="red"></i>≥ 0.5</span></div>
+                class="amber"></i>0.3-&lt;0.5</span><span><i class="red"></i>≥ 0.5</span></div>
           <div class="legend-line"><span><i class="cut"></i><span data-i18n="cutoff"></span></span><span><svg width="12"
                 height="12">
                 <use href="#flag" />

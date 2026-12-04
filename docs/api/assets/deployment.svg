@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1280" viewBox="0 0 960 1280" role="img" aria-labelledby="title desc">
+<title id="title">Deployment pipeline</title>
+<desc id="desc">Verified source and model artifacts → deployment → public health check.. All flow directions and labels are preserved from the accompanying DOT source.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#64758b" stroke-width="1.7" stroke-linejoin="round"/></marker></defs>
+<rect width="960" height="1280" rx="20" fill="#f6f8fb"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="36" y="36" width="5" height="61" rx="2" fill="#087b82"/>
+<text x="55" y="50" font-size="13" font-weight="700" letter-spacing="2" fill="#087b82">VISIONX / API ENGINEERING</text>
+<text x="55" y="85" font-size="30" font-weight="700" fill="#172b45">Deployment pipeline</text>
+<text x="55" y="115" font-size="17" fill="#42566f">Verified source and model artifacts → deployment → public health check.</text>
+<path d="M 290.0,230 L 290.0,280" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 290.0,350 L 290.0,400" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="263.0" y="363.0" width="54" height="24" rx="5" fill="#f6f8fb"/><text x="290.0" y="381.0" text-anchor="middle" font-size="17" fill="#42566f">pass</text>
+<path d="M 290.0,470 L 290.0,520" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 290.0,590 L 290.0,640" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 290.0,710 L 290.0,760" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 290.0,830 L 290.0,880" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="249.5" y="843.0" width="81" height="24" rx="5" fill="#f6f8fb"/><text x="290.0" y="861.0" text-anchor="middle" font-size="17" fill="#42566f">healthy</text>
+<path d="M 290.0,950 L 290.0,1000" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 610,675.0 L 510,675.0" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="519.5" y="638" width="81" height="24" rx="5" fill="#f6f8fb"/><text x="560" y="656" text-anchor="middle" font-size="17" fill="#42566f">SHA-256</text>
+<path d="M510 795 H755 V1120" fill="none" stroke="#64758b" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="539.5" y="783" width="81" height="24" rx="5" fill="#f6f8fb"/><text x="580" y="801" text-anchor="middle" font-size="17" fill="#42566f">failure</text>
+<path d="M510 1035 H650 V1100 H700 V1120" fill="none" stroke="#64758b" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="537.5" y="1023" width="81" height="24" rx="5" fill="#f6f8fb"/><text x="578" y="1041" text-anchor="middle" font-size="17" fill="#42566f">failure</text>
+<g id="node-g"><rect x="70" y="160" width="440" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="290.0" y="202.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">GitHub Actions</text>
+</g>
+<g id="node-ci"><rect x="70" y="280" width="440" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="290.0" y="322.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Ruff CI</text>
+</g>
+<g id="node-s"><rect x="70" y="400" width="440" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="290.0" y="442.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">SSH with host verification</text>
+</g>
+<g id="node-v"><rect x="70" y="520" width="440" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="290.0" y="562.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Lock and checkout exact commit</text>
+</g>
+<g id="node-b"><rect x="70" y="640" width="440" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="290.0" y="682.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Build API image</text>
+</g>
+<g id="node-u"><rect x="70" y="760" width="440" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="290.0" y="802.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Compose up and wait</text>
+</g>
+<g id="node-c"><rect x="70" y="880" width="440" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="290.0" y="922.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Validate and reload Caddy</text>
+</g>
+<g id="node-h"><rect x="70" y="1000" width="440" height="70" rx="12" fill="#e6f3f3" stroke="#087b82" stroke-width="1.5"/>
+<text x="290.0" y="1042.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Public HTTPS health check</text>
+</g>
+<g id="node-hf"><rect x="610" y="640" width="290" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="755.0" y="682.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Hugging Face archive</text>
+</g>
+<g id="node-f"><rect x="610" y="1120" width="290" height="70" rx="12" fill="#fff1eb" stroke="#a64a21" stroke-width="1.5"/>
+<text x="755.0" y="1150.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Report failure</text>
+<text x="755.0" y="1174.0" text-anchor="middle" font-size="20" font-weight="400" fill="#172b45">manual recovery</text>
+</g>
+<path d="M36 1235 H924" stroke="#d4dce6"/><text x="36" y="1260" font-size="13" fill="#42566f">VISIONX</text><text x="924" y="1260" text-anchor="end" font-size="13" fill="#42566f">deployment / schematic</text></g></svg>

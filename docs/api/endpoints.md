@@ -1,0 +1,69 @@
+# API reference
+
+Set `API_URL` as described in [configuration](configuration.md). See the live OpenAPI schema for machine-readable contracts.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/` | HTML landing page (excluded from schema) |
+| GET | `/health` | Startup readiness indicator |
+| POST | `/predict` | Multi-label prediction |
+| POST | `/gradcam` | Selected finding explanation |
+| GET | `/uptime` | Availability history |
+
+## Health
+
+```bash
+curl "${API_URL}/health"
+```
+
+Expected: `{"status":"ok","model_loaded":true,"mode":"model"}`. This is a static response after successful startup, not a fresh inference test.
+
+## Prediction
+
+Set `SAMPLE_IMAGE` to a permitted, non-identifiable PNG or JPEG file.
+
+```bash
+curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/predict"
+```
+
+| Response field | Type / meaning |
+|---|---|
+| `schema_version` | string, response contract version |
+| `model_version` | string, model identifier |
+| `is_stub` | boolean |
+| `scores` | mapping of label to score |
+| `detected_diseases` | array of `{name, score}` |
+| `top1` | `{name, score, detected}` |
+| `heatmap_base64` | PNG overlay as Base64; the schema permits null, but the current prediction paths encode an overlay even when the activation map is empty |
+| `inference_time_ms` | Time measured inside the prediction handler, including inference and Top-1 Grad-CAM; excludes earlier multipart parsing, response serialization and network transit |
+| `thresholds_applied` | boolean |
+| `cutoffs` | mapping of label to cutoff |
+
+A finding is flagged if its score meets its cutoff. Highest score does not imply flagged. Missing thresholds must not be presented as an all-clear. The single-model path returns no threshold detections. The active bundle defines labels and ordering; the dashboard requires exactly the 14 names in [dashboard settings](../../src/dashboard/settings.py). `LABELS` in [schemas.py](../../src/api/schemas.py) documents the standard set but does not constrain the response dictionary keys.
+
+`/predict` generates a Top-1 Grad-CAM overlay as part of the request. The current dashboard does not use that returned overlay; it requests maps separately through `/gradcam`. Unlike `/predict`, `/gradcam` returns null for an empty activation map.
+
+## Grad-CAM
+
+```bash
+curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/gradcam?disease=Infiltration"
+```
+
+The query parameter `disease` must match an active label. Returns `{disease, heatmap_base64}`; the overlay is null when the explanation is empty. Ensemble explanations use one DenseNet member.
+
+## Uptime
+
+Returns `status`, `uptime` (percentage or null), and `days` (records with `date` and `uptime`). The window is 30 UTC calendar days including today. Pending or unavailable history is null, not zero. See [uptime.py](../../src/api/uptime.py).
+
+## Errors
+
+| Status | Meaning |
+|---|---|
+| 400 | Invalid image / decoding failure |
+| 413 | Request, file or image exceeds limit |
+| 415 | Unsupported format |
+| 422 | Missing parameters or unknown finding |
+| 429 | Rate limit exceeded |
+| 503 | Busy, model unavailable/processing failure, or monitoring failure |
+
+Application errors generally have a `detail` field; proxy errors may have no body. Rate and busy responses include `Retry-After`. The dashboard retains the uploaded image after a prediction failure but clears prediction results. A Grad-CAM failure retains prediction scores and clears the overlay. An invalid replacement upload preserves the current study. See [security](security.md) for limits and [schemas](../../src/api/schemas.py) for exact types.

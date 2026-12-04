@@ -11,6 +11,10 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
+from src.api.middleware.inference_guard import (
+    InferenceGuardMiddleware,
+)
+from src.api.middleware.rate_limit import RateLimitMiddleware
 from src.api.schemas import (
     Detection,
     HealthResponse,
@@ -85,6 +89,9 @@ app = FastAPI(
     title="VisionX CXR-CAD API",
     lifespan=lifespan,
 )
+
+app.add_middleware(InferenceGuardMiddleware)
+app.add_middleware(RateLimitMiddleware)
 
 
 def png_base64(image):
@@ -165,7 +172,12 @@ async def predict(file: UploadFile = File(...)):
             cutoffs=cutoffs,
         )
 
-    assert predictor is not None  # checked above: either the ensemble or the predictor exists
+    if predictor is None:
+        raise HTTPException(
+            status_code=503,
+            detail="The model is currently unavailable.",
+        )
+
     try:
         result = await run_in_threadpool(
             predictor.analyze,
@@ -223,9 +235,17 @@ async def gradcam(disease: str, file: UploadFile = File(...)):
                 app.state.ensemble_lock,
                 disease,
             )
+        elif predictor is not None:
+            explanation = await run_in_threadpool(
+                predictor.grad_cam,
+                image,
+                disease,
+            )
         else:
-            assert predictor is not None
-            explanation = await run_in_threadpool(predictor.grad_cam, image, disease)
+            raise HTTPException(
+                status_code=503,
+                detail="The model is currently unavailable.",
+            )
 
         print("[gradcam] overlay returned", flush=True)
         if explanation["empty"]:

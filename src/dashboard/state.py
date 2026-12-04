@@ -75,28 +75,57 @@ def load_image(selection):
     state["viewer_state"] = view
 
 
-def fetch_map(name):
-    """Return the finding's Grad-CAM, or None when the service could not provide it."""
+def fetch_map(name, view=None):
+    """Return a finding's Grad-CAM and cache successful responses."""
     cache = st.session_state["viewer_maps"]
-    if name not in cache:
-        try:
-            raw, filename, mime = st.session_state["viewer_upload"]
-            cache[name] = gradcam_request(raw, filename, mime, name)
-        except (requests.RequestException, ValueError, KeyError, TypeError):
-            return None
-    return cache[name]
+
+    if view is not None:
+        view.pop("map_error", None)
+
+    if name in cache:
+        return cache[name]
+
+    try:
+        raw, filename, mime = st.session_state["viewer_upload"]
+        cache[name] = gradcam_request(raw, filename, mime, name)
+
+    except requests.HTTPError as exc:
+        reason = http_error_reason(exc)
+    except requests.Timeout:
+        reason = "timeout"
+    except requests.ConnectionError:
+        reason = "connection"
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        reason = "service"
+    else:
+        return cache[name]
+
+    if view is not None:
+        view.update(
+            map_status="error",
+            map_error=reason,
+            overlay=None,
+        )
+
+    return None
 
 
 def load_map(view):
-    found = fetch_map(view["selected"])
+    found = fetch_map(view["selected"], view=view)
+
     if found is None:
-        view.update(map_status="error", overlay=None)
+        view.update(
+            map_status="error",
+            overlay=None,
+            overlay_is_layer=False,
+        )
         return
 
     encoded = found["layer"] or found["heatmap"]
     view["map_status"] = "available" if encoded else "unavailable"
     view["overlay"] = f"data:image/png;base64,{encoded}" if encoded else None
     view["overlay_is_layer"] = bool(found["layer"])
+
 
 
 def start_report(view, request: ReportRequest):
@@ -147,8 +176,7 @@ def analyze(view):
     except requests.ConnectionError:
         reason = "connection"
     except requests.HTTPError as exc:
-        status = exc.response.status_code if exc.response is not None else None
-        reason = "rejected" if status in {400, 413, 415, 422} else "service"
+        reason = http_error_reason(exc)
     except (ValueError, KeyError, TypeError):
         reason = "invalid_response"
     except requests.RequestException:
@@ -184,3 +212,32 @@ def analyze(view):
     # a generated overlay. Cache that decision for subsequent selections.
     view["map_status"] = "loading" if detected else "idle"
     view["overlay"] = None
+
+
+def http_error_reason(exc: requests.HTTPError) -> str:
+    response = exc.response
+
+    if response is None:
+        return "service"
+
+    status = response.status_code
+
+    if status == 429:
+        return "rate_limited"
+
+    if status == 503 and "Retry-After" in response.headers:
+        return "busy"
+
+    if status == 413:
+        return "too_large"
+
+    if status == 415:
+        return "unsupported_format"
+
+    if status == 400:
+        return "unreadable"
+
+    if status == 422:
+        return "rejected"
+
+    return "service"
