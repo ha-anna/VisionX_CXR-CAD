@@ -159,6 +159,7 @@ async def predict(file: UploadFile = File(...)):
             cutoffs=cutoffs,
         )
 
+    assert predictor is not None  # checked above: either the ensemble or the predictor exists
     try:
         result = await run_in_threadpool(
             predictor.analyze,
@@ -217,6 +218,7 @@ async def gradcam(disease: str, file: UploadFile = File(...)):
                 disease,
             )
         else:
+            assert predictor is not None
             explanation = await run_in_threadpool(predictor.grad_cam, image, disease)
 
         print("[gradcam] overlay returned", flush=True)

@@ -12,7 +12,7 @@ if __name__ == "__main__":
         initial_sidebar_state="collapsed",
         menu_items={
             "Get help": "https://github.com/ha-anna/VisionX_CXR-CAD",
-            "Report a Bug": "https://github.com/ha-anna/VisionX_CXR-CAD/issues",
+            "Report a bug": "https://github.com/ha-anna/VisionX_CXR-CAD/issues",
             "About": (
                 "### VisionX\n"
                 "A research prototype for multi-label chest X-ray "
