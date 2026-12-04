@@ -3,7 +3,13 @@ Multi-label chest X-ray disease detection using NIH ChestX-ray14, DenseNet, Effi
 
 > **Educational project, not for diagnosis.** VisionX is a student capstone prototype. Its scores are based on NIH labels and must not be used for clinical decisions.
 
-**Try it:** [VisionX dashboard](https://visionx-viewer.onrender.com/) (upload a chest X-ray and review scores and Grad-CAM)
+**Try it:**
+
+| | Link |
+| --- | --- |
+| Web dashboard | https://visionx-viewer.onrender.com/ |
+| API documentation | https://api.visionx.haanna.com/docs |
+| API health check | https://api.visionx.haanna.com/health |
 
 ## Results
 
@@ -226,7 +232,7 @@ Create a branch from the task's issue, commit, and open a pull request. The step
 
 | Part | Where it runs | How it updates |
 | --- | --- | --- |
-| API | A Hostinger VPS, behind Caddy for HTTPS on the team's API domain | Every push to `main` runs the CI checks (`.github/workflows/ci.yaml`). Then `.github/workflows/deploy-api.yaml` builds the option B image on the server with `deploy/compose.prod.yaml` and checks `https://<API domain>/health`. |
-| Dashboard | Render | Set up in Render, outside this repository. |
+| API | https://api.visionx.haanna.com on a Hostinger VPS, behind Caddy for HTTPS | Every push to `main` runs the CI checks (`.github/workflows/ci.yaml`). Then `.github/workflows/deploy-api.yaml` builds the option B image on the server with `deploy/compose.prod.yaml` and checks https://api.visionx.haanna.com/health. |
+| Dashboard | https://visionx-viewer.onrender.com/ on Render | Set up in Render, outside this repository. |
 
 The server keeps its settings in `/opt/visionx/.env`. The names are listed in `.env.example`. [docs/deployment.md](docs/deployment.md) still explains how to package a model bundle and upload it to Hugging Face. Its Render API steps describe the previous setup.
