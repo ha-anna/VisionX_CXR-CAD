@@ -9,7 +9,8 @@ extend-exclude = [
     "configs",
     "checkpoints",
     "i18n.py",
-    "styles.py"
+    "styles.py",
+    "docs"
 ]
 
 [tool.ruff.lint]
