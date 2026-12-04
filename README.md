@@ -3,9 +3,7 @@ Multi-label chest X-ray disease detection using NIH ChestX-ray14, DenseNet, Effi
 
 > **Educational project, not for diagnosis.** VisionX is a student capstone prototype. Its scores are based on NIH labels and must not be used for clinical decisions.
 
-**Try it:** [VisionX dashboard](https://visionx-9fiu.onrender.com/) (upload a chest X-ray and review scores and Grad-CAM)
-
-**Live API:** https://visionx-cxr-cad.onrender.com (status page; health check at [`/health`](https://visionx-cxr-cad.onrender.com/health), interactive docs at [`/docs`](https://visionx-cxr-cad.onrender.com/docs)).
+**Try it:** [VisionX dashboard](https://visionx-viewer.onrender.com/) (upload a chest X-ray and review scores and Grad-CAM)
 
 ## Results
 
@@ -28,7 +26,7 @@ Trained on NIH ChestX-ray14 (112,115 images from 30,805 patients after quality f
 | 5-fold validation AUROC | | DenseNet-121 0.832 ± 0.003 · EfficientNet-B0 0.827 ± 0.003 |
 | External check (CheXpert valid, 202 images, 7 shared diseases) | | 0.854 vs. 0.859 on NIH for the same diseases |
 
-Best and weakest diseases on the test set: Hernia 0.939, Emphysema 0.936, Cardiomegaly 0.921 · Infiltration 0.703, Nodule 0.767, Pneumonia 0.771. In 81 of 100 checked cases the Grad-CAM peak falls inside the lungs. The deployed API returns calibrated scores; detection thresholds are not applied yet.
+Best and weakest diseases on the test set: Hernia 0.939, Emphysema 0.936, Cardiomegaly 0.921 · Infiltration 0.703, Nodule 0.767, Pneumonia 0.771. In 81 of 100 checked cases the Grad-CAM peak falls inside the lungs. The deployed API returns calibrated scores and flags a finding when its score reaches that finding's cutoff (Youden J, chosen on out-of-fold validation predictions, never on the test set).
 
 ## Project Structure
 
@@ -53,45 +51,86 @@ Datasets, model weights (`*.pt`, `*.pth`, `*.ckpt`, `*.onnx`), and generated out
 
 ## Run with Docker
 
-The API image downloads the trained ensemble from the team's private Hugging Face repository during the build, so you need a Hugging Face read token with access to it (ask the team leader) and the release values from [the deployment guide](docs/deployment.md#2-configure-the-render-api-service) (`HF_REPO_ID`, `HF_REVISION`, `MODEL_ARCHIVE_NAME`, `MODEL_ARCHIVE_SHA256`, `MODEL_BUNDLE_DIR`). Never commit the token.
+The project has two images:
 
-1. Start Docker Desktop. From the repository root, save the token in a file that Git ignores and set the release values:
+| Image | Dockerfile | Contains the models? |
+| --- | --- | --- |
+| API (FastAPI) | `Dockerfile` | Yes. The build downloads the ensemble from the team's private Hugging Face repository, so it needs a Hugging Face token. |
+| Dashboard (Streamlit) | `Dockerfile.streamlit` | No. Anyone can build it. |
+
+Choose option A unless you have the Hugging Face token. Start Docker Desktop first and run every command from the repository root.
+
+### Option A: local model folder, no token
+
+You need an extracted model bundle: a folder with `inference_config.json` and a `models/` folder of checkpoints (ask the team leader). Put it at `models/2026_11_23_ensemble/`. Git ignores `models/`.
+
+1. Build the dashboard image. It has every Python package, so it can run the API too.
 
    ```bash
-   printf '%s' 'hf_your_token' > hf_token
-   export HF_REPO_ID=... HF_REVISION=... MODEL_ARCHIVE_NAME=... MODEL_ARCHIVE_SHA256=... MODEL_BUNDLE_DIR=/workspace/models/...
-   ```
-
-2. Build both images:
-
-   ```bash
-   docker build --secret id=hf_token,src=hf_token \
-     --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu \
-     --build-arg HF_REPO_ID --build-arg HF_REVISION --build-arg MODEL_ARCHIVE_NAME \
-     --build-arg MODEL_ARCHIVE_SHA256 --build-arg MODEL_BUNDLE_DIR \
-     -t visionx-api .
    docker build -f Dockerfile.streamlit \
      --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu \
      -t visionx-dashboard .
    ```
 
-3. Start the API, then the dashboard, on a shared network:
+2. Start the API with the model folder mounted, then the dashboard:
 
    ```bash
    docker network create visionx
    docker run -d --name visionx-api --network visionx -p 127.0.0.1:8000:8000 \
-     -e MODEL_BUNDLE_DIR visionx-api \
-     python -m uvicorn src.api.main:app --host 0.0.0.0 --port 8000
+     -v "$PWD/models:/workspace/models:ro" \
+     -e MODEL_BUNDLE_DIR=/workspace/models/2026_11_23_ensemble \
+     visionx-dashboard python -m uvicorn src.api.main:app --host 0.0.0.0 --port 8000
    docker run -d --name visionx-dashboard --network visionx -p 127.0.0.1:8501:8501 \
-     -e API_URL=http://visionx-api:8000 visionx-dashboard \
-     python -m streamlit run src/dashboard/app.py --server.address=0.0.0.0 --server.port=8501
+     -e API_URL=http://visionx-api:8000 \
+     visionx-dashboard python -m streamlit run src/dashboard/app.py \
+     --server.address=0.0.0.0 --server.port=8501
    ```
 
-4. Open http://localhost:8501 for the dashboard and http://localhost:8000/health for the API (it may take about a minute to load the 10 models). Upload a PNG, JPEG or DICOM chest X-ray. DICOM files have patient identifiers removed before inference.
+3. Open http://localhost:8501. The API answers at http://localhost:8000/health once the 10 models load (up to a minute).
 
-5. Stop everything with `docker rm -f visionx-dashboard visionx-api && docker network rm visionx`.
+4. Stop everything:
 
-To run without Docker, put an extracted bundle (a folder with `inference_config.json` and `models/`) under `models/`, set `MODEL_BUNDLE_DIR` in `.env` (see `.env.example`), and run `make api` and `make dashboard` in two terminals.
+   ```bash
+   docker rm -f visionx-dashboard visionx-api && docker network rm visionx
+   ```
+
+### Option B: the API image used in production
+
+This builds the same API image the server runs. You need a Hugging Face read token for the model repository and the release values `HF_REPO_ID`, `HF_REVISION`, `MODEL_ARCHIVE_NAME`, `MODEL_ARCHIVE_SHA256` and `MODEL_BUNDLE_DIR` (ask the team leader; `MODEL_BUNDLE_DIR` must start with `/workspace/models/`). Never commit the token.
+
+1. Save the token in a file Git ignores, and set the release values:
+
+   ```bash
+   printf '%s' 'hf_your_token' > hf_token
+   export HF_REPO_ID=... HF_REVISION=... MODEL_ARCHIVE_NAME=... \
+     MODEL_ARCHIVE_SHA256=... MODEL_BUNDLE_DIR=/workspace/models/...
+   ```
+
+2. Build the API image. The build stops if the download or the checksum fails.
+
+   ```bash
+   docker build --secret id=hf_token,src=hf_token \
+     --build-arg HF_REPO_ID --build-arg HF_REVISION --build-arg MODEL_ARCHIVE_NAME \
+     --build-arg MODEL_ARCHIVE_SHA256 --build-arg MODEL_BUNDLE_DIR \
+     -t visionx-api .
+   ```
+
+3. Run it. The image already knows where its models are and starts the API by itself.
+
+   ```bash
+   docker network create visionx
+   docker run -d --name visionx-api --network visionx -p 127.0.0.1:8000:8000 visionx-api
+   ```
+
+   Then start the dashboard as in option A, step 2 (the second `docker run`), after building its image in option A, step 1.
+
+### Docker Compose
+
+`compose.yaml` and `deploy/compose.prod.yaml` are written for the production server, not for a laptop. `make docker-build` and `make docker-up` use `compose.yaml` and stop at once unless `API_DOMAIN` is set. Even with it, the API build needs the token, and the dashboard service builds the API `Dockerfile` instead of `Dockerfile.streamlit`. Use option A or B locally.
+
+### Without Docker
+
+Put the model folder under `models/`, set `MODEL_BUNDLE_DIR=models/2026_11_23_ensemble` in `.env` (copy `.env.example`), and run `make api` and `make dashboard` in two terminals.
 
 ## Development commands
 
@@ -115,7 +154,7 @@ Run these from the repository root inside the Dev Container:
 | `make docker-down` | Stop and remove Docker Compose containers and networks |
 | `make docker-logs` | Follow logs from Docker Compose services |
 
-`make docker-build` and `make docker-up` use `compose.yaml`, which does not pass the Hugging Face token the API image now needs, so they currently fail; use the steps in [Run with Docker](#run-with-docker) instead.
+The `docker-*` commands use `compose.yaml`, which is set up for the production server; see [Docker Compose](#docker-compose).
 
 Run these commands from the project root. Docker commands require Docker to be running (for example, through Docker Desktop on macOS). Press `Ctrl+C` to stop following logs; the services will keep running.
 
@@ -145,16 +184,49 @@ We are a team of Computer Science and Engineering students at Sogang University 
 - Sadullaeva Madina - [madina1727](https://github.com/madina1727)
 
 
-## Dev Container setup
+## Development setup
 
-1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and make sure it is running.
-2. Install [VS Code](https://code.visualstudio.com/) and the **Dev Containers** extension.
-3. Clone the repository and open the folder in VS Code.
-4. Press `F1` and select **Dev Containers: Reopen in Container**.
-5. Wait for the first build to finish. Python and all dependencies are then available in the container.
+### 1. Get the code
 
+```bash
+git clone https://github.com/ha-anna/VisionX_CXR-CAD.git
+cd VisionX_CXR-CAD
+```
+
+### 2. Open the Dev Container
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) (running) and [VS Code](https://code.visualstudio.com/) with the **Dev Containers** extension.
+
+1. Open the folder in VS Code.
+2. Press `F1` and choose **Dev Containers: Reopen in Container**.
+3. Wait for the first build (several minutes; it installs PyTorch and the other packages from `requirements.txt`). Later starts are fast.
+
+The Dev Container uses `Dockerfile.streamlit`, which has every package and needs no Hugging Face token. Your folder is mounted at `/workspace`, so changes are saved on your computer. Ports 8000 (API) and 8501 (dashboard) are forwarded.
+
+Run `make check` to confirm the setup works. After you change `requirements.txt`, run `make install` or rebuild the container (`F1` → **Dev Containers: Rebuild Container**).
+
+Without Docker, use Python 3.11: `python -m venv .venv`, activate it, then `make install`.
+
+### 3. Add the model and data
+
+The deployed model and the dataset are not in Git. (`models/best/` holds an older single DenseNet-121 that also works with `make api`, but its scores are not calibrated and it has no cutoffs.)
+
+| What | Where | How to get it |
+| --- | --- | --- |
+| Trained ensemble (a folder with `inference_config.json` and `models/`) | `models/2026_11_23_ensemble/` | Ask the team leader. Then set `MODEL_BUNDLE_DIR=models/2026_11_23_ensemble` in `.env` (copy `.env.example`). |
+| NIH ChestX-ray14 images and labels (only for training and evaluation) | `data/` | Download it yourself; see [docs/dataset/nih-chestxray14.md](docs/dataset/nih-chestxray14.md). |
+
+Then start the API and the dashboard in two terminals with `make api` and `make dashboard`, and open http://localhost:8501.
+
+### 4. Make a change
+
+Create a branch from the task's issue, commit, and open a pull request. The steps and naming rules are in the [GitHub Workflow Guides](docs/github-workflow/README.md). Run `make check` before you push; CI runs the same lint and formatting checks on every pull request.
 
 ## Deployment
 
-See [Deploy VisionX on Render](docs/deployment.md) for ensemble packaging,
-Hugging Face access, and Render setup.
+| Part | Where it runs | How it updates |
+| --- | --- | --- |
+| API | A Hostinger VPS, behind Caddy for HTTPS on the team's API domain | Every push to `main` runs the CI checks (`.github/workflows/ci.yaml`). Then `.github/workflows/deploy-api.yaml` builds the option B image on the server with `deploy/compose.prod.yaml` and checks `https://<API domain>/health`. |
+| Dashboard | Render | Set up in Render, outside this repository. |
+
+The server keeps its settings in `/opt/visionx/.env`. The names are listed in `.env.example`. [docs/deployment.md](docs/deployment.md) still explains how to package a model bundle and upload it to Hugging Face. Its Render API steps describe the previous setup.

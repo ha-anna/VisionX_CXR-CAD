@@ -1,7 +1,7 @@
 {
     "name": "VisionX CXR-CAD",
     "build": {
-        "dockerfile": "../Dockerfile",
+        "dockerfile": "../Dockerfile.streamlit",
         "context": "..",
         "args": {
             "TORCH_INDEX_URL": "https://download.pytorch.org/whl/cpu"
