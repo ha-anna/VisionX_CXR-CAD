@@ -1,68 +1,22 @@
-# VisionX Streamlit UI
+# VisionX dashboard
 
-Standalone starter matching the proposed two-column screen. No checkpoint is loaded in the dashboard. The API is a separate service and is not included here.
+Run `make api` and `make dashboard` from the repository root in separate terminals. Open http://localhost:8501. Set `API_URL` to use a hosted backend. Make and Docker Compose both launch `src/dashboard/app.py`.
 
-## Organized layout
+## Where to make changes
 
-- `dashboard.py`: page orchestration, upload handling, analysis action, and session state.
-- `api_client.py`: HTTP requests and response validation.
-- `image_utils.py`: upload/Base64 decoding.
-- `components.py`: image viewer, score bars, and result panels.
-- `styles.py`: centralized styling.
-- `settings.py`: labels, API URL, and upload limit.
-- `preview.py`: explicitly illustrative responses.
-- `app.py`: compatibility launcher for the original run command.
+| Location | Responsibility |
+| --- | --- |
+| `app.py` | Page configuration, favicon, and viewer startup |
+| `settings.py` | API URL, disease labels, upload limit, and file paths |
+| `state.py` | Image loading, session state, prediction results, and Grad-CAM caching |
+| `services/api_client.py`, `services/images.py` | FastAPI requests and Pillow image decoding |
+| `components/controller.py` | Streamlit reruns and event dispatch |
+| `components/bridge.py`, `components/events.py` | Validate component events and pass typed selections to the controller |
+| `before_upload.py` | Register the custom component under its original Streamlit identity |
+| `components/viewer/` | The component template, viewer interactions, stylesheet, and the fonts referenced by that stylesheet |
+| `components/viewer/i18n/copy.js` | Shared English/Korean copy and disease labels. Context-specific messages remain alongside their existing handlers in viewer.js. |
+| `assets/` | Page icons and the sample X-ray |
 
-The Overview layout preserves the original two-column screen. Image focus uses a wider page and puts the results below the image viewer. In Image focus, select Compare both, Original only, or Grad-CAM only. A single image uses the full viewer width. Switching layouts retains the current API response and does not rerun inference. Images keep their aspect ratio; this is a larger viewer, not a pan/zoom tool and cannot recover detail absent from the supplied image.
+The viewer's HTML is served by Streamlit as part of the registered component. The same viewer handles onboarding, loaded images, analysis and review. The browser maintains the interactive divider, zoom/pan, theme, language, patient details, reviewer assessment, and print dialog across ordinary Streamlit reruns.
 
-## Run
-
-From this directory, using your project Python environment:
-
-```
-make dashboard
-```
-
-For integration into the existing repository, merge only missing dependencies into its requirements file and preserve the team's agreed versions. Streamlit configuration is resolved from the working directory: copy `.streamlit/config.toml` to the repository root if launching from there.
-
-The default API URL is `http://localhost:8000`. Set `API_URL` to change it. Local Streamlit can reach a Docker API with port 8000 published. If Streamlit also runs in Docker, use the API's container/service hostname instead of localhost.
-
-Use the preview toggle to inspect the design without an API. Its scores are explicitly illustrative; uploads do not generate simulated predictions. Analyze is disabled in preview mode.
-
-## API agreement
-
-`POST /predict` must accept a multipart field named `file` and return:
-
-```json
-{
-  "predictions": {
-    "Atelectasis": 0.1,
-    "Cardiomegaly": 0.1,
-    "Effusion": 0.1,
-    "Infiltration": 0.1,
-    "Mass": 0.1,
-    "Nodule": 0.1,
-    "Pneumonia": 0.1,
-    "Pneumothorax": 0.1,
-    "Consolidation": 0.1,
-    "Edema": 0.1,
-    "Emphysema": 0.1,
-    "Fibrosis": 0.1,
-    "Pleural_Thickening": 0.1,
-    "Hernia": 0.1
-  },
-  "detected_diseases": [],
-  "top1_disease": "Atelectasis",
-  "gradcam_heatmap": "data:image/png;base64,...",
-  "inference_time_ms": 123,
-  "model_version": "baseline-v1"
-}
-```
-
-These are illustrative schema values, not model results. `gradcam_heatmap` accepts raw Base64 or a data URL. By default it is interpreted as an already blended overlay. If the API returns a colored heatmap alone, set `GRADCAM_IS_OVERLAY=false`; the app resizes and blends it onto the original image. Confirm map orientation/alignment with the model team. Grayscale activation matrices need to be converted to a colored PNG by the API.
-
-Detections are supplied by the API, not calculated from chart color bands. No findings does not mean a clinically normal image. Results are cleared when the upload or preview mode changes. The backend must independently validate uploads.
-
-## Validation status
-
-Python syntax and TOML configuration were checked. Streamlit/requests are not installed in the authoring runtime, so live rendering and real API integration remain unverified. Start in preview mode, then check real PNG/JPEG requests, Grad-CAM alignment, invalid uploads, API timeouts, and changing the uploaded image. The CSS intentionally keeps native uploader/button behavior; its internal Streamlit selectors may require adjustment after upgrades.
+Upload one PNG/JPEG up to 10 MB, or choose the sample. **Analyze image** submits the original bytes to `/predict`. The results list shows all 14 scores and the API's threshold decisions. The dashboard fetches Grad-CAM from `/gradcam` per finding and caches responses for the current study. A successful replacement resets the study. Streamlit, Requests and Pillow provide the frontend runtime. The backend runs separately.
