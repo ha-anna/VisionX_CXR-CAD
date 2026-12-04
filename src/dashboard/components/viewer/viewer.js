@@ -54,6 +54,9 @@ function rejectUpload(reason, file) {
 
 function selectFile(file) {
   if (pendingUpload) return;
+  // A new image must not replace the study while the service is still working on it.
+  if (view.phase === "analyzing" || view.map_status === "loading"
+    || view.report?.status === "building") return;
   if (!file) return;
 
   const ticket = ++revision;
