@@ -1,0 +1,23 @@
+digraph G { graph [rankdir=TB,bgcolor="transparent",pad="0.25",nodesep="0.35",ranksep="0.5"]; node [shape=box,style="rounded,filled",fillcolor="#eef3fa",color="#8195af",fontname="DejaVu Sans",fontsize=12,margin="0.2,0.12",fontcolor="#182b43"]; edge [color="#64748b",fontname="DejaVu Sans",fontsize=10];
+i [label="Validated image"];
+p [label="Configured preprocessing"];
+d [label="DenseNet models"];
+e [label="EfficientNet models"];
+a [label="Average within each architecture"];
+b [label="Average architecture scores"];
+t [label="Per-label temperature calibration"];
+f [label="Compare finding thresholds"];
+g [label="Grad-CAM | first DenseNet"];
+r [label="Prediction response"];
+i -> p [label=""];
+p -> d [label="optional TTA"];
+p -> e [label="optional TTA"];
+d -> a [label=""];
+e -> a [label=""];
+a -> b [label=""];
+b -> t [label=""];
+t -> f [label=""];
+t -> g [label="top label"];
+f -> r [label=""];
+g -> r [label=""];
+}

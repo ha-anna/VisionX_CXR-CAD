@@ -58,6 +58,15 @@ ENV MODEL_BUNDLE_DIR=${MODEL_BUNDLE_DIR}
 # Source changes invalidate this layer, not the model download above.
 COPY . .
 
+# Create a restricted runtime user.
+RUN groupadd --gid 10001 visionx \
+    && useradd --uid 10001 --gid 10001 \
+        --create-home --shell /usr/sbin/nologin visionx \
+    && chgrp -R visionx /workspace/models \
+    && chmod -R g+rX /workspace/models
+
+USER visionx
+
 EXPOSE 8000
 
-CMD ["python", "-m", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

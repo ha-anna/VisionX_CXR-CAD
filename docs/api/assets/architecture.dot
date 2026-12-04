@@ -1,0 +1,17 @@
+digraph G { graph [rankdir=TB,bgcolor="transparent",pad="0.25",nodesep="0.35",ranksep="0.5"]; node [shape=box,style="rounded,filled",fillcolor="#eef3fa",color="#8195af",fontname="DejaVu Sans",fontsize=12,margin="0.2,0.12",fontcolor="#182b43"]; edge [color="#64748b",fontname="DejaVu Sans",fontsize=10];
+u [label="Browser"];
+d [label="Streamlit dashboard"];
+c [label="Caddy | TLS and body limit"];
+a [label="FastAPI | private Docker network"];
+r [label="Rate limiter and inference guard"];
+m [label="PyTorch inference"];
+b [label="Verified model bundle"];
+o [label="Availability monitor"];
+u -> d [label="UI"];
+d -> c [label="HTTPS"];
+o -> c [label="health"];
+c -> a [label="internal HTTP"];
+a -> r [label=""];
+r -> m [label="validated upload"];
+m -> b [label="weights"];
+}

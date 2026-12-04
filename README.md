@@ -132,11 +132,23 @@ This builds the same API image the server runs. You need a Hugging Face read tok
 
 ### Docker Compose
 
-`compose.yaml` and `deploy/compose.prod.yaml` are written for the production server, not for a laptop. `make docker-build` and `make docker-up` use `compose.yaml` and stop at once unless `API_DOMAIN` is set. Even with it, the API build needs the token, and the dashboard service builds the API `Dockerfile` instead of `Dockerfile.streamlit`. Use option A or B locally.
+`deploy/compose.prod.yaml` defines the production API and Caddy services. The root `compose.yaml` includes a local dashboard service, but its model build arguments, build secret, and model mount still need to be aligned.
+
+The `make docker-*` commands use the root `compose.yaml`. It currently requires `API_DOMAIN`, and both application services build the API Dockerfile. Use the explicit local Docker commands above until the Compose configuration is updated.
 
 ### Without Docker
 
 Put the model folder under `models/`, set `MODEL_BUNDLE_DIR=models/2026_11_23_ensemble` in `.env` (copy `.env.example`), and run `make api` and `make dashboard` in two terminals.
+## Documentation
+
+| Guide | Contents |
+| --- | --- |
+| [Documentation index](docs/README.md) | Overview of the project guides |
+| [API](docs/api/README.md) | Architecture, endpoints, model management, configuration, security, and operations |
+| [Streamlit dashboard](docs/dashboard/README.md) | Architecture, user workflow, local development, configuration, and troubleshooting |
+| [Deployment overview](docs/deployment.md) | API and dashboard hosting and deployment |
+| [Dataset](docs/dataset/nih-chestxray14.md) | NIH ChestX-ray14 dataset documentation |
+| [GitHub workflow](docs/github-workflow/README.md) | Contribution and collaboration conventions |
 
 ## Development commands
 
@@ -160,7 +172,7 @@ Run these from the repository root inside the Dev Container:
 | `make docker-down` | Stop and remove Docker Compose containers and networks |
 | `make docker-logs` | Follow logs from Docker Compose services |
 
-The `docker-*` commands use `compose.yaml`, which is set up for the production server; see [Docker Compose](#docker-compose).
+The docker-* commands use the root compose.yaml; see [Docker Compose](#docker-compose).
 
 Run these commands from the project root. Docker commands require Docker to be running (for example, through Docker Desktop on macOS). Press `Ctrl+C` to stop following logs; the services will keep running.
 
@@ -230,9 +242,14 @@ Create a branch from the task's issue, commit, and open a pull request. The step
 
 ## Deployment
 
-| Part | Where it runs | How it updates |
-| --- | --- | --- |
-| API | https://api.visionx.haanna.com on a Hostinger VPS, behind Caddy for HTTPS | Every push to `main` runs the CI checks (`.github/workflows/ci.yaml`). Then `.github/workflows/deploy-api.yaml` builds the option B image on the server with `deploy/compose.prod.yaml` and checks https://api.visionx.haanna.com/health. |
-| Dashboard | https://visionx-viewer.onrender.com/ on Render | Set up in Render, outside this repository. |
+VisionX deploys the dashboard and inference API separately:
 
-The server keeps its settings in `/opt/visionx/.env`. The names are listed in `.env.example`. [docs/deployment.md](docs/deployment.md) still explains how to package a model bundle and upload it to Hugging Face. Its Render API steps describe the previous setup.
+- **Streamlit dashboard on Render:** [Dashboard deployment guide](docs/dashboard/deployment.md).
+- **FastAPI inference service on a VPS:** [API deployment guide](docs/api/deployment.md).
+- **Model bundles hosted on Hugging Face:** [Model management guide](docs/api/model-management.md).
+
+The dashboard connects to the API through its `API_URL` environment variable. See the [deployment overview](docs/deployment.md) for deployment order and verification.
+
+Running the API locally requires a compatible model bundle. To develop the dashboard against an existing API, set `API_URL` before running `make dashboard`.
+
+The root Docker Compose configuration still needs its model build arguments, build secret, and model mount aligned before it can serve as a working local quick-start. See the [API deployment guide](docs/api/deployment.md).

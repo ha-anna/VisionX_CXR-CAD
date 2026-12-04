@@ -253,5 +253,5 @@ docker-compose.override.yml
 .cache/
 *.gz
 
-# Hugging Face token used for Docker builds
-/hf_token
+# Hugging Face credentials
+hf_token

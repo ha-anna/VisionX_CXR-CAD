@@ -15,8 +15,11 @@ Run `make api` and `make dashboard` from the repository root in separate termina
 | `before_upload.py` | Register the custom component under its original Streamlit identity |
 | `components/viewer/` | The component template, viewer interactions, stylesheet, and the fonts referenced by that stylesheet |
 | `components/viewer/i18n/copy.js` | Shared English/Korean copy and disease labels. Context-specific messages remain alongside their existing handlers in viewer.js. |
-| `assets/` | Page icons and the sample X-ray |
+| `assets/` | Page icons |
+| `components/viewer/assets/` | Bundled sample X-ray |
 
 The viewer's HTML is served by Streamlit as part of the registered component. The same viewer handles onboarding, loaded images, analysis and review. The browser maintains the interactive divider, zoom/pan, theme, language, patient details, reviewer assessment, and print dialog across ordinary Streamlit reruns.
 
-Upload one PNG/JPEG up to 10 MB, or choose the sample. **Analyze image** submits the original bytes to `/predict`. The results list shows all 14 scores and the API's threshold decisions. The dashboard fetches Grad-CAM from `/gradcam` per finding and caches responses for the current study. A successful replacement resets the study. Streamlit, Requests and Pillow provide the frontend runtime. The backend runs separately.
+Upload one PNG/JPEG up to 10 MB, or choose the sample. **Analyze image** submits the original bytes to `/predict`. The results list shows all 14 scores and the API's threshold decisions. `/predict` also computes a Top-1 overlay, which the dashboard currently discards. The dashboard fetches maps separately from `/gradcam` per finding and caches responses for the current study. Prediction failures retain the image but clear results; map failures retain scores but clear the overlay. A successful replacement resets the study. Streamlit, Requests and Pillow provide the frontend runtime. The backend runs separately.
+
+See the [dashboard documentation](../../docs/dashboard/README.md) for configuration, deployment, user workflow and verification.
