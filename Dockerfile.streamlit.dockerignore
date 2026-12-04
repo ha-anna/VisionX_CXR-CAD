@@ -13,3 +13,17 @@ notebooks/
 /models/
 **/visionx-ensemble-*.tar.gz
 **/hf_token
+
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+**/*.pem
+**/*.key
+**/credentials*.json
+**/service-account*.json
+
+# Local Python environments
+.venv/
+venv/
