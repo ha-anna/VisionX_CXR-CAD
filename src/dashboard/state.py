@@ -62,12 +62,43 @@ def load_map(view):
     cache = st.session_state["viewer_maps"]
     name = view["selected"]
 
+    view.pop("map_error", None)
+
     if name not in cache:
         try:
             raw, filename, mime = st.session_state["viewer_upload"]
             cache[name] = gradcam_request(raw, filename, mime, name)
+
+        except requests.HTTPError as exc:
+            view.update(
+                map_status="error",
+                map_error=http_error_reason(exc),
+                overlay=None,
+            )
+            return
+
+        except requests.Timeout:
+            view.update(
+                map_status="error",
+                map_error="timeout",
+                overlay=None,
+            )
+            return
+
+        except requests.ConnectionError:
+            view.update(
+                map_status="error",
+                map_error="connection",
+                overlay=None,
+            )
+            return
+
         except (requests.RequestException, ValueError, KeyError, TypeError):
-            view.update(map_status="error", overlay=None)
+            view.update(
+                map_status="error",
+                map_error="service",
+                overlay=None,
+            )
             return
 
     encoded = cache[name]
@@ -83,8 +114,7 @@ def analyze(view):
     except requests.ConnectionError:
         reason = "connection"
     except requests.HTTPError as exc:
-        status = exc.response.status_code if exc.response is not None else None
-        reason = "rejected" if status in {400, 413, 415, 422} else "service"
+        reason = http_error_reason(exc)
     except (ValueError, KeyError, TypeError):
         reason = "invalid_response"
     except requests.RequestException:
@@ -119,3 +149,32 @@ def analyze(view):
     # a generated overlay. Cache that decision for subsequent selections.
     view["map_status"] = "loading" if detected else "idle"
     view["overlay"] = None
+
+
+def http_error_reason(exc: requests.HTTPError) -> str:
+    response = exc.response
+
+    if response is None:
+        return "service"
+
+    status = response.status_code
+
+    if status == 429:
+        return "rate_limited"
+
+    if status == 503 and "Retry-After" in response.headers:
+        return "busy"
+
+    if status == 413:
+        return "too_large"
+
+    if status == 415:
+        return "unsupported_format"
+
+    if status == 400:
+        return "unreadable"
+
+    if status == 422:
+        return "rejected"
+
+    return "service"

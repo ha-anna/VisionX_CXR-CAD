@@ -11,6 +11,10 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
+from src.api.middleware.inference_guard import (
+    InferenceGuardMiddleware,
+)
+from src.api.middleware.rate_limit import RateLimitMiddleware
 from src.api.schemas import (
     Detection,
     HealthResponse,
@@ -86,6 +90,9 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(InferenceGuardMiddleware)
+app.add_middleware(RateLimitMiddleware)
+
 
 @app.get("/", response_class=FileResponse, include_in_schema=False)
 def root():
@@ -159,6 +166,12 @@ async def predict(file: UploadFile = File(...)):
             cutoffs=cutoffs,
         )
 
+    if predictor is None:
+        raise HTTPException(
+            status_code=503,
+            detail="The model is currently unavailable.",
+        )
+
     try:
         result = await run_in_threadpool(
             predictor.analyze,
@@ -216,8 +229,17 @@ async def gradcam(disease: str, file: UploadFile = File(...)):
                 app.state.ensemble_lock,
                 disease,
             )
+        elif predictor is not None:
+            explanation = await run_in_threadpool(
+                predictor.grad_cam,
+                image,
+                disease,
+            )
         else:
-            explanation = await run_in_threadpool(predictor.grad_cam, image, disease)
+            raise HTTPException(
+                status_code=503,
+                detail="The model is currently unavailable.",
+            )
 
         print("[gradcam] overlay returned", flush=True)
         if explanation["empty"]:
