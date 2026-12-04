@@ -128,21 +128,59 @@ jobs:
           # Keep the existing API running during the build.
           compose build api
 
-          # Replace the API and wait for model startup.
+          # Pull the reverse proxy image.
+          compose pull caddy
+
+          # Deploy the API and reverse proxy.
           if ! compose up \
             --detach \
             --no-build \
             --pull never \
             --wait \
             --wait-timeout 300 \
-            api; then
-            echo "API startup failed. Automatic rollback is not configured yet."
+            api caddy; then
+            echo "Deployment failed. Automatic rollback is not configured yet."
             compose ps
+            compose logs --tail=50 api caddy
+            exit 1
+          fi
+
+          # Validate and reload the reverse proxy configuration.
+          compose exec -T caddy \
+            caddy validate \
+            --config /etc/caddy/Caddyfile \
+            --adapter caddyfile
+
+          compose exec -T caddy \
+            caddy reload \
+            --config /etc/caddy/Caddyfile \
+            --adapter caddyfile
+
+          # Verify the public HTTPS endpoint.
+          API_DOMAIN="$(compose exec -T caddy printenv API_DOMAIN)"
+
+          if ! curl \
+            --fail \
+            --silent \
+            --show-error \
+            --retry 12 \
+            --retry-all-errors \
+            --retry-delay 5 \
+            --max-time 10 \
+            "https://${API_DOMAIN}/health"; then
+            echo "Public HTTPS health check failed."
+            compose logs --tail=50 caddy
             exit 1
           fi
 
           echo "Deployment healthy: $DEPLOY_SHA"
           REMOTE
+
+      - name: Remove SSH credentials
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$HOME/.ssh/visionx_deploy"
 
       - name: Remove SSH credentials
         if: always()

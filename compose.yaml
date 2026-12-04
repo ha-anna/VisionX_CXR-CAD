@@ -13,8 +13,8 @@ services:
       - 0.0.0.0
       - --port
       - "8000"
-    ports:
-      - "10000"
+    expose:
+      - "8000"
     environment:
       MODEL_BUNDLE_DIR: "${MODEL_BUNDLE_DIR:-/workspace/models/test}"
     volumes:
@@ -65,7 +65,8 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   caddy_data:
