@@ -22,6 +22,17 @@ models/         local weights and checkpoints — ignored by Git
 
 Datasets, model weights (`*.pt`, `*.pth`, `*.ckpt`, `*.onnx`), and generated outputs (`outputs/`, `predictions/`, `gradcam_outputs/`, `runs/`, `wandb/`) are excluded by `.gitignore`. Never commit patient data.
 
+## Documentation
+
+| Guide | Contents |
+| --- | --- |
+| [Documentation index](docs/README.md) | Overview of the project guides |
+| [API](docs/api/README.md) | Architecture, endpoints, model management, configuration, security, and operations |
+| [Streamlit dashboard](docs/dashboard/README.md) | Architecture, user workflow, local development, configuration, and troubleshooting |
+| [Deployment overview](docs/deployment.md) | API and dashboard hosting and deployment |
+| [Dataset](docs/dataset/nih-chestxray14.md) | NIH ChestX-ray14 dataset documentation |
+| [GitHub workflow](docs/github-workflow/README.md) | Contribution and collaboration conventions |
+
 ## Development commands
 
 Run these from the repository root inside the Dev Container:
@@ -83,5 +94,14 @@ We are a team of Computer Science and Engineering students at Sogang University 
 
 ## Deployment
 
-See [Deploy VisionX on Render](docs/deployment.md) for ensemble packaging,
-Hugging Face access, and Render setup.
+VisionX deploys the dashboard and inference API separately:
+
+- **Streamlit dashboard on Render:** [Dashboard deployment guide](docs/dashboard/deployment.md).
+- **FastAPI inference service on a VPS:** [API deployment guide](docs/api/deployment.md).
+- **Model bundles hosted on Hugging Face:** [Model management guide](docs/api/model-management.md).
+
+The dashboard connects to the API through its `API_URL` environment variable. See the [deployment overview](docs/deployment.md) for deployment order and verification.
+
+Running the API locally requires a compatible model bundle. To develop the dashboard against an existing API, set `API_URL` before running `make dashboard`.
+
+The root Docker Compose configuration still needs its model build arguments, build secret, and model mount aligned before it can serve as a working local quick-start. See the [API deployment guide](docs/api/deployment.md).
