@@ -18,8 +18,3 @@ select = ["E", "F", "I"]
 [tool.mypy]
 python_version = "3.11"
 ignore_missing_imports = true
-
-[tool.pytest.ini_options]
-pythonpath = [".", "src/dashboard"]
-testpaths = ["tests"]
-addopts = "--import-mode=importlib"
