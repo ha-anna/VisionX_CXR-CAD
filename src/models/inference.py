@@ -251,9 +251,14 @@ def grad_cam_overlay(model, target_layer, batch, image, class_index, label):
         color = cv2.cvtColor(color, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
         alpha = 0.45 * cam[..., None]
         overlay = Image.fromarray(np.uint8(np.clip(base * (1 - alpha) + color * alpha, 0, 1) * 255))
+        # Colors only, transparent where the influence is low. Lets the dashboard adjust the
+        # X-ray (brightness, invert) without changing the heatmap colors.
+        layer = Image.fromarray(np.dstack([np.uint8(color * 255), np.uint8(cam * 255)]), "RGBA")
+        layer.thumbnail((512, 512))
         return {
             "label": label,
             "heatmap": cam,
+            "layer": layer,
             "overlay": overlay,
             "empty": empty,
             "target_layer": "features.denseblock4.denselayer16.conv2",

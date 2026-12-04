@@ -19,4 +19,14 @@ Run `make api` and `make dashboard` from the repository root in separate termina
 
 The viewer's HTML is served by Streamlit as part of the registered component. The same viewer handles onboarding, loaded images, analysis and review. The browser maintains the interactive divider, zoom/pan, theme, language, patient details, reviewer assessment, and print dialog across ordinary Streamlit reruns.
 
-Upload one PNG/JPEG up to 10 MB, or choose the sample. **Analyze image** submits the original bytes to `/predict`. The results list shows all 14 scores and the API's threshold decisions. The dashboard fetches Grad-CAM from `/gradcam` per finding and caches responses for the current study. A successful replacement resets the study. Streamlit, Requests and Pillow provide the frontend runtime. The backend runs separately.
+Upload one PNG/JPEG up to 10 MB, one DICOM up to 17 MB, or choose the sample. **Analyze image** submits the original bytes to `/predict`. The results list shows all 14 scores and the API's threshold decisions. The dashboard fetches Grad-CAM from `/gradcam` per finding and caches responses for the current study. A successful replacement resets the study. Streamlit, Requests and Pillow provide the frontend runtime. The backend runs separately.
+
+## DICOM
+
+`src/api/dicom.py` is the only DICOM reader; the API and the dashboard both use it. The dashboard converts a DICOM to one PNG and uses that same PNG for the preview, the model, Grad-CAM and the PDF. The header and the original file name are dropped.
+
+Supported: one uncompressed grayscale image with modality CR, DX, RG, OT or none. Rejected with an English/Korean message: CT, MRI and other modalities, several frames, color, unsupported compression, rotated images, and files marked `BurnedInAnnotation = YES`. Text printed on an image without that mark cannot be detected.
+
+## PDF report
+
+`services/report.py` writes the PDF on the server with embedded Korean fonts. Page 1 is a summary and each chosen finding gets its own page. Zoom, brightness, invert and opacity never change the report.

@@ -22,6 +22,7 @@ python-dotenv==1.2.4
 
 # Dashboard
 streamlit==1.65.0
+reportlab==5.1.0
 
 # Testing
 pytest==9.1.1

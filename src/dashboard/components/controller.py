@@ -2,8 +2,8 @@
 
 import streamlit as st
 from components.bridge import render_component
-from components.events import FindingSelection, ImageSelection, UploadProblem
-from state import analyze, load_image, load_map
+from components.events import FindingSelection, ImageSelection, ReportRequest, UploadProblem
+from state import advance_report, analyze, load_image, load_map, start_report
 
 
 def render_viewer():
@@ -27,6 +27,14 @@ def render_viewer():
         load_image(event)
         st.rerun()
 
+    if event == "close_report":
+        view.pop("report", None)
+        st.rerun()
+
+    if isinstance(event, ReportRequest):
+        start_report(view, event)
+        st.rerun()
+
     if event == "analyze" and view["phase"] in {"ready", "error"}:
         view.update(phase="analyzing", result=None)
         st.rerun()
@@ -41,4 +49,8 @@ def render_viewer():
 
     if view.get("map_status") == "loading":
         load_map(view)
+        st.rerun()
+
+    if (view.get("report") or {}).get("status") == "building":
+        advance_report(view)
         st.rerun()

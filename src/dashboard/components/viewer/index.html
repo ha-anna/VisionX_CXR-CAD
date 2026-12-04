@@ -219,6 +219,7 @@
         <div class="tool-row">
           <div class="tools" role="group" aria-label="Image tools">
             <button id="zoom-out" type="button" aria-label="Zoom out" disabled>−</button>
+            <output id="zoom-value">100%</output>
             <button id="zoom-in" type="button" aria-label="Zoom in" disabled>+</button>
 
             <button id="invert-image" type="button" aria-label="Invert image" title="Invert image" aria-pressed="false"
@@ -313,6 +314,23 @@
     </div>
   </dialog>
 
+  <dialog id="report-dialog" class="study-dialog" aria-labelledby="report-title">
+    <h2 id="report-title"></h2>
+    <p id="report-description"></p>
+    <div class="report-presets">
+      <button id="report-none" type="button"></button>
+      <button id="report-flagged" type="button"></button>
+      <button id="report-all" type="button"></button>
+    </div>
+    <div id="report-findings"></div>
+    <p id="report-status" role="status"></p>
+    <progress id="report-progress" hidden></progress>
+    <div class="dialog-actions">
+      <button id="cancel-report" type="button"></button>
+      <button id="create-report" class="dialog-primary" type="button"></button>
+    </div>
+  </dialog>
+
   <dialog id="patient-dialog" class="study-dialog" aria-labelledby="patient-title">
     <form id="patient-form">
       <h2 id="patient-title"></h2>
@@ -355,7 +373,7 @@
       </div>
     </form>
   </dialog>
-  <input id="file" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden>
+  <input id="file" type="file" accept=".png,.jpg,.jpeg,.dcm,.dicom,image/png,image/jpeg,application/dicom" hidden>
   <dialog id="model-info-dialog" class="study-dialog" aria-labelledby="model-info-title">
     <h2 id="model-info-title" data-i18n="modelInfo"></h2>
     <p data-i18n="modelDescription"></p>

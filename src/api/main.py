@@ -87,6 +87,12 @@ app = FastAPI(
 )
 
 
+def png_base64(image):
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
 @app.get("/", response_class=FileResponse, include_in_schema=False)
 def root():
     return FileResponse(Path(__file__).with_name("index.html"), media_type="text/html")
@@ -159,6 +165,7 @@ async def predict(file: UploadFile = File(...)):
             cutoffs=cutoffs,
         )
 
+    assert predictor is not None  # checked above: either the ensemble or the predictor exists
     try:
         result = await run_in_threadpool(
             predictor.analyze,
@@ -217,21 +224,19 @@ async def gradcam(disease: str, file: UploadFile = File(...)):
                 disease,
             )
         else:
+            assert predictor is not None
             explanation = await run_in_threadpool(predictor.grad_cam, image, disease)
 
         print("[gradcam] overlay returned", flush=True)
         if explanation["empty"]:
-            return {"disease": disease, "heatmap_base64": None}
+            return {"disease": disease, "heatmap_base64": None, "layer_base64": None}
 
-        buffer = io.BytesIO()
-        explanation["overlay"].save(buffer, format="PNG")
+        overlay = png_base64(explanation["overlay"])
+        layer = png_base64(explanation["layer"])
     except (RuntimeError, OSError) as exc:
         raise HTTPException(status_code=503, detail="Grad-CAM generation failed.") from exc
 
-    return {
-        "disease": disease,
-        "heatmap_base64": base64.b64encode(buffer.getvalue()).decode("ascii"),
-    }
+    return {"disease": disease, "heatmap_base64": overlay, "layer_base64": layer}
 
 
 @app.get("/uptime")
