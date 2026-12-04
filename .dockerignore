@@ -71,3 +71,30 @@ temp/
 **/.DS_Store
 .vscode/
 .idea/
+
+# Local databases
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+
+# Generated numerical data
+**/*.npy
+**/*.npz
+
+# Build artifacts
+build/
+dist/
+**/*.egg-info/
+
+# Experiment artifacts
+results/generated/
+artifacts/
+reports/
+splits/
+tensorboard/
+tb_logs/
+
+# Development files
+.devcontainer/
+**/node_modules/
+**/.streamlit/secrets.toml

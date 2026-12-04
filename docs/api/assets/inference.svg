@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1210" viewBox="0 0 960 1210" role="img" aria-labelledby="title desc">
+<title id="title">Model inference</title>
+<desc id="desc">Ensemble aggregation, calibration and prediction response.. All flow directions and labels are preserved from the accompanying DOT source.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#64758b" stroke-width="1.7" stroke-linejoin="round"/></marker></defs>
+<rect width="960" height="1210" rx="20" fill="#f6f8fb"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="36" y="36" width="5" height="61" rx="2" fill="#087b82"/>
+<text x="55" y="50" font-size="13" font-weight="700" letter-spacing="2" fill="#087b82">VISIONX / API ENGINEERING</text>
+<text x="55" y="85" font-size="30" font-weight="700" fill="#172b45">Model inference</text>
+<text x="55" y="115" font-size="17" fill="#42566f">Ensemble aggregation, calibration and prediction response.</text>
+<path d="M 480.0,230 L 480.0,280" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 480.0,350 L 480,380 L 250,380 L 250.0,420" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="187.0" y="371" width="126" height="24" rx="5" fill="#f6f8fb"/><text x="250" y="389" text-anchor="middle" font-size="17" fill="#42566f">optional TTA</text>
+<path d="M 480.0,350 L 480,380 L 710,380 L 710.0,420" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="647.0" y="371" width="126" height="24" rx="5" fill="#f6f8fb"/><text x="710" y="389" text-anchor="middle" font-size="17" fill="#42566f">optional TTA</text>
+<path d="M 250.0,490 L 250,525 L 480,525 L 480.0,560" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 710.0,490 L 710,525 L 480,525 L 480.0,560" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 480.0,630 L 480.0,680" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 480.0,750 L 480.0,800" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 480.0,870 L 480,905 L 250,905 L 250.0,940" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 480.0,870 L 480,905 L 710,905 L 710.0,940" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="660.5" y="893" width="99" height="24" rx="5" fill="#f6f8fb"/><text x="710" y="911" text-anchor="middle" font-size="17" fill="#42566f">top label</text>
+<path d="M 250.0,1010 L 250,1035 L 480,1035 L 480.0,1060" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 710.0,1010 L 710,1035 L 480,1035 L 480.0,1060" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<g id="node-i"><rect x="245" y="160" width="470" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="480.0" y="202.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Validated image</text>
+</g>
+<g id="node-p"><rect x="245" y="280" width="470" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="480.0" y="322.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Configured preprocessing</text>
+</g>
+<g id="node-d"><rect x="70" y="420" width="360" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="250.0" y="462.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">DenseNet models</text>
+</g>
+<g id="node-e"><rect x="530" y="420" width="360" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="710.0" y="462.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">EfficientNet models</text>
+</g>
+<g id="node-a"><rect x="245" y="560" width="470" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="480.0" y="602.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Average within each architecture</text>
+</g>
+<g id="node-b"><rect x="245" y="680" width="470" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="480.0" y="722.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Average architecture scores</text>
+</g>
+<g id="node-t"><rect x="245" y="800" width="470" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="480.0" y="842.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Per-label temperature calibration</text>
+</g>
+<g id="node-f"><rect x="70" y="940" width="360" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="250.0" y="982.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Compare finding thresholds</text>
+</g>
+<g id="node-g"><rect x="530" y="940" width="360" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="710.0" y="970.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Grad-CAM</text>
+<text x="710.0" y="994.0" text-anchor="middle" font-size="20" font-weight="400" fill="#172b45">first DenseNet</text>
+</g>
+<g id="node-r"><rect x="245" y="1060" width="470" height="70" rx="12" fill="#e6f3f3" stroke="#087b82" stroke-width="1.5"/>
+<text x="480.0" y="1102.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Prediction response</text>
+</g>
+<path d="M36 1165 H924" stroke="#d4dce6"/><text x="36" y="1190" font-size="13" fill="#42566f">VISIONX</text><text x="924" y="1190" text-anchor="end" font-size="13" fill="#42566f">inference / schematic</text></g></svg>
