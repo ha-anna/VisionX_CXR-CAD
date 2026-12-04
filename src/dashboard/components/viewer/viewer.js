@@ -20,6 +20,7 @@ let savedReportId = null;
 let view = { phase: "empty" };
 let fileError = "";
 let pendingSample = null;
+let pendingUpload = null;
 
 function send(type, fields = {}) {
   window.parent.postMessage({ isStreamlitMessage: true, type: "streamlit:" + type, ...fields }, parentOrigin);
@@ -37,7 +38,9 @@ function translate() {
   updateMessage(messageKey, filename);
 }
 function emit(value) {
-  send("setComponentValue", { dataType: "json", value: { ...value, id: crypto.randomUUID?.() ?? Date.now() + "-" + Math.random() } });
+  const id = crypto.randomUUID?.() ?? Date.now() + "-" + Math.random();
+  send("setComponentValue", { dataType: "json", value: { ...value, id } });
+  return id;
 }
 function rejectUpload(reason, file) {
   if (replaceDialog.open) replaceDialog.close();
@@ -50,6 +53,7 @@ function rejectUpload(reason, file) {
 }
 
 function selectFile(file) {
+  if (pendingUpload) return;
   if (!file) return;
 
   const ticket = ++revision;
@@ -74,6 +78,16 @@ function selectFile(file) {
 }
 
 async function sendSelectedFile({ file, ticket, imageId }) {
+  if (pendingUpload) return;
+
+  const loading = byId("upload-loading");
+
+  const request = { id: null };
+  pendingUpload = request;
+
+  loading.hidden = false;
+  paint();
+
   try {
     const encoded = await new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -82,11 +96,23 @@ async function sendSelectedFile({ file, ticket, imageId }) {
       reader.readAsDataURL(file);
     });
 
-    // Discard a read if another selection or study superseded it.
-    if (ticket !== revision || imageId !== view.image_id) return;
+    if (ticket !== revision || imageId !== view.image_id) {
+      if (pendingUpload === request) {
+        pendingUpload = null;
+        loading.hidden = true;
+        paint();
+      }
+      return;
+    }
 
-    emit({ kind: "upload", name: file.name, content: encoded });
+    request.id = emit({ kind: "upload", name: file.name, content: encoded });
   } catch {
+    if (pendingUpload === request) {
+      pendingUpload = null;
+      loading.hidden = true;
+      paint();
+    }
+
     if (ticket === revision && imageId === view.image_id) {
       rejectUpload("unreadable", file);
     }
@@ -294,7 +320,7 @@ loadedViewer.ondrop = event => {
   if (!byId("upload").disabled) drop.ondrop(event);
 };
 byId("sample").onclick = () => {
-  if (pendingSample) return;
+  if (pendingSample || pendingUpload) return;
 
   revision++;
   const request = { previousImageId: view.image_id };
@@ -370,10 +396,43 @@ window.addEventListener("message", event => {
     if (!registered && !failed) return;
     pendingSample = null;
   }
-  view = args.view;
+    view = args.view;
   showFileError(view.phase === "invalid_image" ? "invalidImage" : "");
   paint();
   saveFinishedReport();
+
+  if (pendingUpload && args.view.upload_event_id === pendingUpload.id) {
+    const request = pendingUpload;
+
+    if (view.upload_problem || !view.image_url) {
+      pendingUpload = null;
+      byId("upload-loading").hidden = true;
+      paint();
+    } else {
+      // Wait for the browser to decode the returned image.
+      const image = byId("xray");
+
+      const finishUpload = () => {
+        if (pendingUpload !== request) return;
+        pendingUpload = null;
+        byId("upload-loading").hidden = true;
+        paint();
+      };
+
+      if (image.complete && image.naturalWidth > 0) {
+        finishUpload();
+      } else {
+        image.addEventListener("load", finishUpload, { once: true });
+        image.addEventListener("error", () => {
+          if (pendingUpload !== request) return;
+          pendingUpload = null;
+          byId("upload-loading").hidden = true;
+          showFileError("invalidImage");
+          paint();
+        }, { once: true });
+      }
+    }
+  }
   window.visionXStartup?.markReady();
 });
 if (recall("language") === "ko") locale = "ko";
@@ -1023,7 +1082,7 @@ function paint() {
   const busy = view.phase === "analyzing";
   const done = Boolean(view.result);
   const fetching = view.map_status === "loading";
-  const registering = Boolean(pendingSample);
+  const registering = Boolean(pendingSample || pendingUpload);
 
   if (imageId !== view.image_id) {
     imageId = view.image_id;

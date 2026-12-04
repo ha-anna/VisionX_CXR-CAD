@@ -17,6 +17,8 @@ def render_viewer():
             "name": event.name,
             "size": event.size,
         }
+        # Lets the browser close its "Loading image" cover for this upload.
+        view["upload_event_id"] = state.get("_before_upload_last_event")
         st.rerun()
 
     if event == "dismiss_upload":
@@ -25,6 +27,7 @@ def render_viewer():
 
     if isinstance(event, ImageSelection):
         load_image(event)
+        state["viewer_state"]["upload_event_id"] = state["_before_upload_last_event"]
         st.rerun()
 
     if event == "close_report":
