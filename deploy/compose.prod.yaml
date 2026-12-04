@@ -17,7 +17,7 @@ services:
 
     restart: unless-stopped
 
-    ports:
+    expose:
       - "8000"
 
     environment:
