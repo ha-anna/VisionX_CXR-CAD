@@ -1,0 +1,22 @@
+digraph G { graph [rankdir=TB,bgcolor="transparent",pad="0.25",nodesep="0.35",ranksep="0.5"]; node [shape=box,style="rounded,filled",fillcolor="#eef3fa",color="#8195af",fontname="DejaVu Sans",fontsize=12,margin="0.2,0.12",fontcolor="#182b43"]; edge [color="#64748b",fontname="DejaVu Sans",fontsize=10];
+g [label="GitHub Actions"];
+ci [label="Ruff CI"];
+s [label="SSH with host verification"];
+v [label="Lock and checkout exact commit"];
+b [label="Build API image"];
+hf [label="Hugging Face archive"];
+u [label="Compose up and wait"];
+c [label="Validate and reload Caddy"];
+h [label="Public HTTPS health check"];
+f [label="Report failure | manual recovery"];
+g -> ci [label=""];
+ci -> s [label="pass"];
+s -> v [label=""];
+v -> b [label=""];
+hf -> b [label="SHA-256"];
+b -> u [label=""];
+u -> c [label="healthy"];
+u -> f [label="failure"];
+c -> h [label=""];
+h -> f [label="failure"];
+}
