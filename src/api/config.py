@@ -9,7 +9,7 @@ RATE_LIMIT_WINDOW_SECONDS = 60
 
 RATE_LIMITS = {
     "/predict": 10,
-    "/gradcam": 20,
+    "/gradcam": 40,
 }
 
 # Inference capacity
