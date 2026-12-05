@@ -197,17 +197,14 @@ def predict_ensemble_raw(image_bytes, config, models_by_arch):
     _, batch = prepare_ensemble_image(image_bytes, config)
     first_model = models_by_arch[config["archs"][0]][0]
     batch = batch.to(next(first_model.parameters()).device)
-    flipped = batch.flip(-1) if config["use_tta"] else None
+    views = torch.cat((batch, batch.flip(-1)), dim=0) if config["use_tta"] else batch
 
     architecture_scores = []
     for architecture in config["archs"]:
         fold_scores = []
         for model in models_by_arch[architecture]:
-            scores = torch.sigmoid(model(batch).float())
-            if flipped is not None:
-                flipped_scores = torch.sigmoid(model(flipped).float())
-                scores = (scores + flipped_scores) / 2
-            fold_scores.append(scores)
+            view_scores = torch.sigmoid(model(views).float())
+            fold_scores.append(view_scores.mean(dim=0, keepdim=True))
         architecture_scores.append(torch.stack(fold_scores).mean(dim=0))
 
     return torch.stack(architecture_scores).mean(dim=0)[0].cpu()
@@ -279,13 +276,16 @@ def ensemble_grad_cam(image_bytes, config, models_by_arch, lock, label):
             label=label,
         )
 
-def analyze_ensemble(image_bytes, config, models_by_arch, lock):
+def analyze_ensemble(image_bytes, config, models_by_arch, lock, *, include_heatmap=True):
     with lock:
         raw_scores = predict_ensemble_raw(image_bytes, config, models_by_arch)
         calibrated = calibrate_ensemble_scores(raw_scores, config)
         labels = config["class_names"]
         scores = dict(zip(labels, calibrated.tolist()))
         top_label = max(scores, key=scores.__getitem__)
+
+    if not include_heatmap:
+        return scores, top_label, None
 
     explanation = ensemble_grad_cam(
         image_bytes, config, models_by_arch, lock, top_label

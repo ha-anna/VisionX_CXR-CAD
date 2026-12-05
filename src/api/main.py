@@ -109,7 +109,7 @@ def health():
 
 
 @app.post("/predict", response_model=PredictResponse)
-async def predict(file: UploadFile = File(...)):
+async def predict(file: UploadFile = File(...), include_heatmap: bool = True):
     start = time.perf_counter()
 
     predictor = getattr(app.state, "predictor", None)
@@ -133,6 +133,7 @@ async def predict(file: UploadFile = File(...)):
                 config,
                 models_by_arch,
                 app.state.ensemble_lock,
+                include_heatmap=include_heatmap,
             )
         except ValueError as exc:
             raise HTTPException(

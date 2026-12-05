@@ -145,9 +145,9 @@ def analyze(view):
         max(detected, key=scores.__getitem__) if detected else response["top1_disease"]
     )
 
-    # The per-finding endpoint explicitly distinguishes an empty map from
-    # a generated overlay. Cache that decision for subsequent selections.
-    view["map_status"] = "loading" if detected else "idle"
+    view["phase"] = "done"
+    view["selected"] = response["top1_disease"]
+    view["map_status"] = "loading"
     view["overlay"] = None
 
 

@@ -35,6 +35,7 @@ def validate_response(data):
 def prediction_request(raw, name, mime):
     response = requests.post(
         f"{API_URL}/predict",
+        params={"include_heatmap": "false"},
         files={"file": (name, raw, mime)},
         timeout=(5, 60),
     )
