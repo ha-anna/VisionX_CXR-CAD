@@ -8,7 +8,7 @@ scikit-learn==1.9.1
 matplotlib==3.11.2
 
 # Medical / image processing
-opencv-python-headless==5.0.0.93
+opencv-python-headless==5.1.0.95
 
 # API
 fastapi==0.142.2
