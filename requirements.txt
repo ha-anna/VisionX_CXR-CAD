@@ -22,6 +22,7 @@ anyio==4.15.1
 
 # Dashboard
 streamlit==1.65.0
+reportlab==5.1.0
 requests==2.34.2
 
 # Testing

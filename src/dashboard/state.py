@@ -1,15 +1,20 @@
 """Study transitions, prediction results and the session-local Grad-CAM cache."""
 
+import logging
 from base64 import b64encode
+from datetime import UTC, datetime
 from io import BytesIO
 from uuid import uuid4
 
 import requests
 import streamlit as st
-from components.events import ImageSelection
+from components.events import ImageSelection, ReportRequest
 from PIL import Image
 from services.api_client import gradcam_request, prediction_request
-from services.images import decode_image
+from services.images import DICOM_NAME, decode_image, dicom_as_png, is_dicom
+from services.report import build_report
+
+from src.api.dicom import DicomError
 
 
 def image_view(selection: ImageSelection, mime: str, image_id: str) -> dict:
@@ -26,11 +31,22 @@ def image_view(selection: ImageSelection, mime: str, image_id: str) -> dict:
 def load_image(selection):
     state = st.session_state
 
+    from_dicom = is_dicom(selection.data, selection.name)
     try:
+        if from_dicom:
+            # From here on only the converted image exists; the DICOM header is dropped.
+            selection = ImageSelection(DICOM_NAME, dicom_as_png(selection.data))
         image = decode_image(selection.data)
         with Image.open(BytesIO(selection.data)) as source:
             image_format = source.format
             color_mode = source.mode
+    except DicomError as exc:
+        state["viewer_state"]["upload_problem"] = {
+            "reason": exc.reason,
+            "name": selection.name,
+            "size": len(selection.data),
+        }
+        return
     except (ValueError, OSError, Image.DecompressionBombError):
         state["viewer_state"]["upload_problem"] = {
             "reason": "unreadable",
@@ -46,7 +62,7 @@ def load_image(selection):
         height=image.height,
         dimensions=f"{image.width} × {image.height} px",
         size_bytes=len(selection.data),
-        image_format=image_format,
+        image_format="DICOM" if from_dicom else image_format,
         color_mode=color_mode,
         selected=None,
         map_status="idle",
@@ -54,56 +70,101 @@ def load_image(selection):
     )
 
     state["viewer_maps"] = {}
-    state["viewer_upload"] = (selection.data, selection.name, mime)
+    name = "dicom-xray.png" if from_dicom else selection.name
+    state["viewer_upload"] = (selection.data, name, mime)
     state["viewer_state"] = view
 
 
-def load_map(view):
+def fetch_map(name, view=None):
+    """Return a finding's Grad-CAM and cache successful responses."""
     cache = st.session_state["viewer_maps"]
-    name = view["selected"]
 
-    view.pop("map_error", None)
+    if view is not None:
+        view.pop("map_error", None)
 
-    if name not in cache:
-        try:
-            raw, filename, mime = st.session_state["viewer_upload"]
-            cache[name] = gradcam_request(raw, filename, mime, name)
+    if name in cache:
+        return cache[name]
 
-        except requests.HTTPError as exc:
-            view.update(
-                map_status="error",
-                map_error=http_error_reason(exc),
-                overlay=None,
-            )
-            return
+    try:
+        raw, filename, mime = st.session_state["viewer_upload"]
+        cache[name] = gradcam_request(raw, filename, mime, name)
 
-        except requests.Timeout:
-            view.update(
-                map_status="error",
-                map_error="timeout",
-                overlay=None,
-            )
-            return
+    except requests.HTTPError as exc:
+        reason = http_error_reason(exc)
+    except requests.Timeout:
+        reason = "timeout"
+    except requests.ConnectionError:
+        reason = "connection"
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        reason = "service"
+    else:
+        return cache[name]
 
-        except requests.ConnectionError:
-            view.update(
-                map_status="error",
-                map_error="connection",
-                overlay=None,
-            )
-            return
+    if view is not None:
+        view.update(
+            map_status="error",
+            map_error=reason,
+            overlay=None,
+        )
 
-        except (requests.RequestException, ValueError, KeyError, TypeError):
-            view.update(
-                map_status="error",
-                map_error="service",
-                overlay=None,
-            )
-            return
+    return None
 
-    encoded = cache[name]
+
+def load_map(view):
+    found = fetch_map(view["selected"], view=view)
+
+    if found is None:
+        view.update(
+            map_status="error",
+            overlay=None,
+            overlay_is_layer=False,
+        )
+        return
+
+    encoded = found["layer"] or found["heatmap"]
     view["map_status"] = "available" if encoded else "unavailable"
     view["overlay"] = f"data:image/png;base64,{encoded}" if encoded else None
+    view["overlay_is_layer"] = bool(found["layer"])
+
+
+def start_report(view, request: ReportRequest):
+    if (view.get("report") or {}).get("status") == "building":
+        return
+    st.session_state["viewer_report_request"] = request
+    view["report"] = {
+        "status": "building",
+        "id": uuid4().hex,
+        "done": 0,
+        "total": len(request.findings) + 1,
+    }
+
+
+def advance_report(view):
+    """Fetch one heatmap per rerun so the browser can show progress, then build the PDF."""
+    report = view["report"]
+    request = st.session_state["viewer_report_request"]
+    if report["done"] < len(request.findings):
+        fetch_map(request.findings[report["done"]])
+        report["done"] += 1
+        return
+
+    try:
+        pdf = build_report(
+            decode_image(st.session_state["viewer_upload"][0]),
+            view,
+            request,
+            st.session_state["viewer_maps"],
+        )
+    except Exception:  # Any layout or font failure must leave the review usable.
+        logging.getLogger(__name__).exception("PDF report failed")
+        report["status"] = "error"
+        return
+    report.update(
+        status="ready",
+        done=report["total"],
+        name=f"visionx-report-{datetime.now(UTC):%Y%m%d-%H%M%S}.pdf",
+        data=b64encode(pdf).decode("ascii"),
+    )
 
 
 def analyze(view):
@@ -140,6 +201,7 @@ def analyze(view):
         "model_version": response["model_version"],
         "inference_time_ms": response["inference_time_ms"],
     }
+    view["analyzed_at"] = datetime.now(UTC).isoformat()
     view["phase"] = "done"
     view["selected"] = response["top1_disease"]
     view["map_status"] = "loading"

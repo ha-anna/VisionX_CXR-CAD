@@ -139,6 +139,12 @@ app = FastAPI(
 app.add_middleware(RateLimitMiddleware)
 
 
+def png_base64(image):
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
 @app.get("/", response_class=FileResponse, include_in_schema=False)
 def root():
     return FileResponse(Path(__file__).with_name("index.html"), media_type="text/html")
@@ -290,10 +296,10 @@ async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
 
         logger.debug("Grad-CAM overlay ready for %s", disease)
         if explanation["empty"]:
-            return {"disease": disease, "heatmap_base64": None}
+            return {"disease": disease, "heatmap_base64": None, "layer_base64": None}
 
-        buffer = io.BytesIO()
-        explanation["overlay"].save(buffer, format="PNG")
+        overlay = png_base64(explanation["overlay"])
+        layer = png_base64(explanation["layer"])
     except ValueError as exc:
         raise HTTPException(
             status_code=400, detail="File could not be decoded for inference."
@@ -301,10 +307,7 @@ async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
     except (RuntimeError, OSError) as exc:
         raise HTTPException(status_code=503, detail="Grad-CAM generation failed.") from exc
 
-    return {
-        "disease": disease,
-        "heatmap_base64": base64.b64encode(buffer.getvalue()).decode("ascii"),
-    }
+    return {"disease": disease, "heatmap_base64": overlay, "layer_base64": layer}
 
 
 @app.get("/uptime")

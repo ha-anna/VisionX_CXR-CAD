@@ -20,7 +20,7 @@ Expected: `{"status":"ok","model_loaded":true,"mode":"ensemble","model_version":
 
 ## Prediction
 
-Set `SAMPLE_IMAGE` to a permitted, non-identifiable PNG or JPEG file.
+Set `SAMPLE_IMAGE` to a permitted, non-identifiable PNG, JPEG or DICOM file.
 
 ```bash
 curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/predict"
@@ -50,6 +50,10 @@ curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/gradcam?disease=Infiltration"
 
 The query parameter `disease` must match an active label. Returns `{disease, heatmap_base64}`; the overlay is null when the explanation is empty. Ensemble explanations use one DenseNet member.
 
+## DICOM uploads
+
+`/predict` and `/gradcam` also accept DICOM files (detected by the `DICM` marker or a `.dcm`/`.dicom` name). The API removes patient identifiers and private tags, converts the pixels to an 8-bit PNG and continues as for any PNG; the DICOM header is not kept. Supported: single-frame, uncompressed grayscale images with modality CR, DX, RG, OT or none. Other files return 400 with a reason (for example CT, multi-frame, colour, compressed, rotated, or marked `BurnedInAnnotation = YES`). The 10 MB upload limit also applies; the dashboard shrinks larger DICOM images before sending them. See [dicom.py](../../src/api/dicom.py).
+
 ## Uptime
 
 Returns `status`, `uptime` (percentage or null), and `days` (records with `date` and `uptime`). The window is 30 UTC calendar days including today. Pending or unavailable history is null, not zero. See [uptime.py](../../src/api/uptime.py). Results are cached for 60 seconds; failures are not cached.
@@ -58,7 +62,7 @@ Returns `status`, `uptime` (percentage or null), and `days` (records with `date`
 
 | Status | Meaning |
 |---|---|
-| 400 | Invalid image / decoding failure (same on /predict and /gradcam) |
+| 400 | Invalid image, decoding failure or unsupported DICOM (same on /predict and /gradcam) |
 | 413 | Request, file or image exceeds limit |
 | 415 | Unsupported format |
 | 422 | Missing parameters or unknown finding |

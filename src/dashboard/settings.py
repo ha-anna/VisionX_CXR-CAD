@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 LABELS = (
@@ -17,10 +18,17 @@ LABELS = (
     "Pleural_Thickening",
     "Hernia",
 )
+# The dashboard runs from its own folder. Make the shared DICOM reader (src/api) importable.
+sys.path.append(str(Path(__file__).resolve().parents[2]))
+
 API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/")
 MAX_BYTES = 10 * 1024 * 1024
+# DICOM files are converted to a smaller PNG before they reach the API. Streamlit closes the
+# connection on browser messages above 25 MB, which is about 18 MB before base64.
+MAX_DICOM_BYTES = 17 * 1024 * 1024
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
+FONTS_DIR = ASSETS_DIR / "fonts"
 FAVICON = ASSETS_DIR / "favicon.ico"
 SAMPLE_IMAGE = (
     Path(__file__).resolve().parent / "components" / "viewer" / "assets" / "sample-xray.png"

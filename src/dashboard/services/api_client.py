@@ -88,4 +88,8 @@ def gradcam_request(raw, name, mime, disease):
     if heatmap is not None and (not isinstance(heatmap, str) or not heatmap):
         raise ValueError("The API returned an invalid Grad-CAM image.")
 
-    return heatmap
+    layer = data.get("layer_base64")  # Older APIs do not send it.
+    return {
+        "heatmap": heatmap,
+        "layer": layer if heatmap and isinstance(layer, str) and layer else None,
+    }

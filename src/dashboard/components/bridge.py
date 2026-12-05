@@ -1,15 +1,55 @@
 """Render the viewer and validate browser events before changing session state."""
 
+import re
 from base64 import b64decode
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 
 import streamlit as st
 from before_upload import viewer_component
-from components.events import FindingSelection, ImageSelection, UploadProblem
-from settings import MAX_BYTES, SAMPLE_IMAGE
+from components.events import FindingSelection, ImageSelection, ReportRequest, UploadProblem
+from services.images import size_limit
+from settings import LABELS, MAX_BYTES, MAX_DICOM_BYTES, SAMPLE_IMAGE
 
-ALLOWED = {".png", ".jpg", ".jpeg"}
+ALLOWED = {".png", ".jpg", ".jpeg", ".dcm", ".dicom"}
+SEXES = {"", "female", "male", "other"}
+PROJECTIONS = {"", "PA", "AP"}
+
+
+def valid_study_date(value: str) -> str:
+    """Keep a YYYY-MM-DD date that is not in the future (one day of time-zone slack)."""
+    if not re.fullmatch(r"\d{4}-\d\d-\d\d", value):
+        return ""
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:  # e.g. 2026-02-30
+        return ""
+    return value if parsed <= date.today() + timedelta(days=1) else ""
+
+
+def read_report_request(event: dict) -> ReportRequest:
+    """Keep only known values; everything else falls back to empty."""
+    raw = event.get("patient")
+    raw = raw if isinstance(raw, dict) else {}
+    age, sex = str(raw.get("age") or ""), raw.get("sex")
+    projection, study_date = raw.get("projection"), str(raw.get("studyDate") or "")
+    chosen = event.get("findings")
+    chosen = chosen if isinstance(chosen, list) else []
+    offset = event.get("utc_offset_minutes")
+    assessment = event.get("assessment")
+    return ReportRequest(
+        locale="ko" if event.get("locale") == "ko" else "en",
+        findings=tuple(name for name in LABELS if name in chosen),
+        patient={
+            "age": age if re.fullmatch(r"\d{1,3}", age) else "",
+            "sex": sex if sex in SEXES else "",
+            "projection": projection if projection in PROJECTIONS else "",
+            "study_date": valid_study_date(study_date),
+        },
+        assessment=assessment if assessment in {"normal", "abnormal"} else "",
+        utc_offset_minutes=offset if type(offset) is int and abs(offset) <= 900 else 0,
+    )
 
 
 def render_component(
@@ -17,7 +57,12 @@ def render_component(
     view: dict,
     key: str = "before_upload",
 ) -> (
-    ImageSelection | FindingSelection | UploadProblem | Literal["analyze", "dismiss_upload"] | None
+    ImageSelection
+    | FindingSelection
+    | ReportRequest
+    | UploadProblem
+    | Literal["analyze", "dismiss_upload", "close_report"]
+    | None
 ):
     """Render the full page. Return a new selection once per user action."""
     # Streamlit owns the document. Scope its layout overrides to this page only.
@@ -46,7 +91,9 @@ def render_component(
         </style>
         """
     )
-    event = viewer_component(key=key, default=None, view=view, max_bytes=MAX_BYTES)
+    event = viewer_component(
+        key=key, default=None, view=view, max_bytes=MAX_BYTES, max_dicom_bytes=MAX_DICOM_BYTES
+    )
     last_key = f"_{key}_last_event"
     if not isinstance(event, dict):
         return None
@@ -58,6 +105,14 @@ def render_component(
 
     if event.get("kind") == "dismiss_upload":
         return "dismiss_upload"
+
+    if event.get("kind") == "close_report":
+        return "close_report"
+
+    if event.get("kind") == "create_report":
+        if view.get("phase") == "done" and event.get("image_id") == view.get("image_id"):
+            return read_report_request(event)
+        return None
 
     if event.get("kind") == "reject_upload":
         reason = event.get("reason")
@@ -109,7 +164,8 @@ def render_component(
         return UploadProblem("unsupported", name)
     if not isinstance(encoded, str):
         return UploadProblem("unreadable", name)
-    if len(encoded) > 4 * ((MAX_BYTES + 2) // 3):
+    limit = size_limit(name)
+    if len(encoded) > 4 * ((limit + 2) // 3):
         return UploadProblem("too_large", name)
 
     try:
@@ -119,7 +175,7 @@ def render_component(
 
     if not data:
         return UploadProblem("empty", name, 0)
-    if len(data) > MAX_BYTES:
+    if len(data) > limit:
         return UploadProblem("too_large", name, len(data))
 
     return ImageSelection(name, data)
