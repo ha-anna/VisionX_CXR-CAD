@@ -42,6 +42,7 @@ Run these from the repository root inside the Dev Container:
 | --- | --- |
 | `make help` | Show the command help |
 | `make install` | Install dependencies from `requirements.txt` |
+| `make download-models` | Download the production model bundle from Hugging Face into `models/` (needs the `HF_*` and `MODEL_ARCHIVE_*` values in `.env`) |
 | `make lint` | Check Python lint rules |
 | `make lint-fix` | Automatically fix supported lint issues |
 | `make format` | Format Python files |
