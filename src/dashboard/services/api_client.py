@@ -1,3 +1,4 @@
+import logging
 import math
 
 import requests
@@ -29,10 +30,14 @@ def request_headers():
     """
     if not DASHBOARD_API_KEY:
         return {}
-    context = st.context
-    viewer = viewer_ip(
-        context.headers.get_all("X-Forwarded-For"), context.ip_address, DASHBOARD_PROXY_HOPS
-    )
+    try:
+        context = st.context
+        viewer = viewer_ip(
+            context.headers.get_all("X-Forwarded-For"), context.ip_address, DASHBOARD_PROXY_HOPS
+        )
+    except Exception:  # a rate-limit detail must never block an analysis
+        logging.getLogger(__name__).warning("Could not read the viewer IP", exc_info=True)
+        viewer = ""  # the API counts these requests in one shared quota
     return {"X-VisionX-Key": DASHBOARD_API_KEY, "X-VisionX-Client": viewer}
 
 
