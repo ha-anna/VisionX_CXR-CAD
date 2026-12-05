@@ -10,12 +10,13 @@
 | `MAX_BYTES` | Dashboard upload byte limit | [settings.py](../../src/dashboard/settings.py) |
 | `LABELS` | Expected disease labels in the prediction response | [settings.py](../../src/dashboard/settings.py) |
 | `SAMPLE_IMAGE` and `FAVICON` | Bundled asset paths | [settings.py](../../src/dashboard/settings.py) |
+| `MAX_DICOM_BYTES` | DICOM upload limit | [settings.py](../../src/dashboard/settings.py) |
 
 When `API_URL` is unset, the code defaults to `http://localhost:8000` and removes trailing slashes. An explicitly empty value does not use that default. Set a nonempty HTTPS base URL in Render; `localhost` would refer to the dashboard container.
 
 The dashboard reads the process environment directly. Merely editing a local `.env` file does not load it into the dashboard. Export the value before starting Streamlit, or set it in Render's environment settings. Restart or redeploy after changing it.
 
-The current dashboard limit is `10 * 1024 * 1024` bytes (10 MiB; shown as 10 MB in the UI). PNG and JPEG files are accepted. The API and reverse proxy enforce their own limits; consult [API configuration](../api/configuration.md) instead of assuming the frontend limit is the only restriction.
+The dashboard accepts PNG and JPEG up to `MAX_BYTES` (10 MiB) and DICOM up to `MAX_DICOM_BYTES` (17 MiB). The DICOM limit stays below Streamlit's 25 MB browser-message limit after base64 encoding; DICOM images are converted and, if needed, shrunk to fit `MAX_BYTES` before they are sent to the API. The API and reverse proxy enforce their own limits; consult [API configuration](../api/configuration.md) instead of assuming the frontend limit is the only restriction.
 
 ## API requests
 
