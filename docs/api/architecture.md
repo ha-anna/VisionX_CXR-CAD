@@ -12,7 +12,7 @@ The FastAPI lifespan resolves `MODEL_BUNDLE_DIR` and loads the ensemble describe
 
 ![Request protection](assets/request-protection.svg)
 
-Rate limiting runs first, as middleware, per client and endpoint. FastAPI then receives and parses the multipart upload, and the endpoint validates it. Only valid requests take the shared inference slot, waiting up to `INFERENCE_QUEUE_TIMEOUT_SECONDS` before a 503; the slot covers model work and is released in a finally block. Expensive model operations run in a thread pool; model locks protect shared operations. Health requests bypass rate limiting and the slot. Caddy enforces its body limit during reads, not necessarily before middleware executes.
+Rate limiting runs first, as middleware, per client and endpoint. FastAPI then receives and parses the multipart upload, and the endpoint validates and decodes it in a worker thread, at most `MAX_CONCURRENT_DECODES` at a time, so the event loop keeps answering other requests. Only valid requests take the shared inference slot, waiting up to `INFERENCE_QUEUE_TIMEOUT_SECONDS` before a 503; the slot covers model work and is released in a finally block. Expensive model operations run in a thread pool; model locks protect shared operations. Health requests bypass rate limiting and the slot. Caddy enforces its body limit during reads, not necessarily before middleware executes.
 
 ## Inference
 

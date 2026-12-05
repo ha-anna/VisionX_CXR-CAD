@@ -14,5 +14,8 @@ RATE_LIMITS = {
 
 # Inference capacity
 MAX_CONCURRENT_INFERENCES = 1
+# Upload decoding (PNG/JPEG load, DICOM conversion) runs in worker threads; this caps how many
+# decode at once, and so the memory they use together.
+MAX_CONCURRENT_DECODES = 2
 INFERENCE_QUEUE_TIMEOUT_SECONDS = 5
 INFERENCE_RETRY_AFTER_SECONDS = 10

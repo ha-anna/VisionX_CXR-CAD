@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
-from src.api.config import MAX_CONCURRENT_INFERENCES
+from src.api.config import MAX_CONCURRENT_DECODES, MAX_CONCURRENT_INFERENCES
 from src.api.inference_slot import inference_slot
 from src.api.middleware.rate_limit import RateLimitMiddleware
 from src.api.schemas import (
@@ -93,6 +93,7 @@ async def lifespan(app: FastAPI):
     app.state.model_version = bundle_dir.name
     app.state.ensemble_lock = Lock()
     app.state.inference_limiter = CapacityLimiter(MAX_CONCURRENT_INFERENCES)
+    app.state.decode_limiter = CapacityLimiter(MAX_CONCURRENT_DECODES)
 
     app.state.model_ready = False
     started = time.perf_counter()
@@ -111,6 +112,7 @@ async def lifespan(app: FastAPI):
         del app.state.model_version
         del app.state.ensemble_lock
         del app.state.inference_limiter
+        del app.state.decode_limiter
         del app.state.model_ready
 
 
@@ -160,7 +162,8 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
     start = time.perf_counter()
     config, models_by_arch = loaded_ensemble()
 
-    data, _ = await read_upload(file)  # validation happens before taking the slot
+    # Validation happens before taking the inference slot.
+    data, _ = await read_upload(file, app.state.decode_limiter)
     try:
         async with inference_slot(request):
             scores, top_label, heatmap_base64 = await run_in_threadpool(
@@ -210,7 +213,8 @@ async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
     if disease not in config["class_names"]:
         raise HTTPException(status_code=422, detail="Unknown disease label.")
 
-    data, _ = await read_upload(file)  # validation happens before taking the slot
+    # Validation happens before taking the inference slot.
+    data, _ = await read_upload(file, app.state.decode_limiter)
 
     try:
         async with inference_slot(request):
