@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Installed from the CPU wheel index in the Dockerfile, CI and the audit workflow. A bump
+      # here alone would make `pip install -r requirements.txt` pull the CUDA build from PyPI.
+      - dependency-name: torch
+      - dependency-name: torchvision
+
+  - package-ecosystem: pip
+    directory: /requirements
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
