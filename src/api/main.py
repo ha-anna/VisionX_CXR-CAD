@@ -18,6 +18,7 @@ from src.api.config import MAX_CONCURRENT_INFERENCES
 from src.api.inference_slot import inference_slot
 from src.api.middleware.rate_limit import RateLimitMiddleware
 from src.api.schemas import (
+    LABELS,
     Detection,
     HealthResponse,
     PredictResponse,
@@ -76,6 +77,7 @@ async def lifespan(app: FastAPI):
         app.state.predictor = None
         app.state.ensemble = load_ensemble_models(bundle_dir, device="cpu")
         config, _ = app.state.ensemble
+        bundle_labels = config["class_names"]
         calibrated_thresholds = config.get("thresholds_calibrated")
         if calibrated_thresholds is not None:
             if set(calibrated_thresholds) != set(config["class_names"]):
@@ -96,6 +98,13 @@ async def lifespan(app: FastAPI):
 
         app.state.predictor = VisionXPredictor(bundle_dir, device="cpu")
         app.state.ensemble = None
+        bundle_labels = app.state.predictor.labels
+
+    if set(bundle_labels) != set(LABELS):
+        raise ValueError(
+            "Model bundle labels must match DISEASES in src/data/labels.py; "
+            "the dashboard expects exactly these 14."
+        )
 
     app.state.model_version = bundle_dir.name
     app.state.ensemble_lock = Lock()

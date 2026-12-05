@@ -1,8 +1,24 @@
+import importlib.util
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from src.api.schemas import LABELS
 from src.data.labels import DISEASES, encode_labels
+
+
+def load_dashboard_settings():
+    path = Path(__file__).resolve().parents[2] / "src" / "dashboard" / "settings.py"
+    spec = importlib.util.spec_from_file_location("dashboard_settings", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_dashboard_labels_match():
+    assert tuple(load_dashboard_settings().LABELS) == DISEASES
 
 
 def test_label_order_matches_api():

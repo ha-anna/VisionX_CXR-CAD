@@ -1,21 +1,8 @@
 from pydantic import BaseModel, Field
 
-LABELS = [
-    "Atelectasis",
-    "Cardiomegaly",
-    "Effusion",
-    "Infiltration",
-    "Mass",
-    "Nodule",
-    "Pneumonia",
-    "Pneumothorax",
-    "Consolidation",
-    "Edema",
-    "Emphysema",
-    "Fibrosis",
-    "Pleural_Thickening",
-    "Hernia",
-]
+from src.data.labels import DISEASES
+
+LABELS = list(DISEASES)
 
 
 class Detection(BaseModel):
