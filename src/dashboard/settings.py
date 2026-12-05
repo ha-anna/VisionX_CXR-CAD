@@ -36,3 +36,6 @@ SAMPLE_IMAGE = (
 SAMPLE_DICOM = Path(__file__).resolve().parents[2] / "samples" / "sample-xray.dcm"
 
 DASHBOARD_API_KEY = os.getenv("DASHBOARD_API_KEY", "")
+# Number of proxies in front of the dashboard that append to X-Forwarded-For (Render: 1).
+# The viewer's IP is read that many entries from the right; see services/api_client.py.
+DASHBOARD_PROXY_HOPS = int(os.getenv("DASHBOARD_PROXY_HOPS", "1"))

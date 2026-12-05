@@ -5,7 +5,8 @@
 | Setting | Purpose | Source |
 | --- | --- | --- |
 | `API_URL` | FastAPI base URL, reachable from the Streamlit server | [settings.py](../../src/dashboard/settings.py) |
-| `DASHBOARD_API_KEY` | Optional secret matching the API's value; lets the API rate-limit each browser session separately | [settings.py](../../src/dashboard/settings.py) |
+| `DASHBOARD_API_KEY` | Optional secret matching the API's value; lets the API rate-limit each viewer IP separately | [settings.py](../../src/dashboard/settings.py) |
+| `DASHBOARD_PROXY_HOPS` | Number of proxies in front of the dashboard that append to `X-Forwarded-For` (default `1`, for Render); the viewer IP is read that many entries from the right | [settings.py](../../src/dashboard/settings.py) |
 | `PORT` | Listening port supplied by Render and consumed by the start command | [Deployment guide](deployment.md) |
 | `MAX_BYTES` | Dashboard upload byte limit | [settings.py](../../src/dashboard/settings.py) |
 | `LABELS` | Expected disease labels in the prediction response | [settings.py](../../src/dashboard/settings.py) |
@@ -20,7 +21,7 @@ The dashboard accepts PNG and JPEG up to `MAX_BYTES` (10 MiB) and DICOM up to `M
 
 ## API requests
 
-Both prediction and Grad-CAM use a 5-second connection timeout and a 60-second read timeout. These values are implemented in [api_client.py](../../src/dashboard/services/api_client.py), not environment variables. A read timeout is not a guaranteed total execution deadline. When `DASHBOARD_API_KEY` is set, both requests also send `X-VisionX-Key` and `X-VisionX-Session`, a random ID kept in Streamlit session state. Without it, all dashboard users share the dashboard host's rate limit.
+Both prediction and Grad-CAM use a 5-second connection timeout and a 60-second read timeout. These values are implemented in [api_client.py](../../src/dashboard/services/api_client.py), not environment variables. A read timeout is not a guaranteed total execution deadline. When `DASHBOARD_API_KEY` is set, both requests also send `X-VisionX-Key` and `X-VisionX-Client`, the viewer's IP (see [api_client.py](../../src/dashboard/services/api_client.py)). Entries further left in `X-Forwarded-For` were written by the browser and are ignored. Without the key, all dashboard users share the dashboard host's rate limit.
 
 The dashboard does not need a model bundle, Hugging Face download token, API-domain setting or UptimeRobot key to make these requests. Those belong to the API deployment. Its Dockerfile currently installs the shared project requirements, including ML packages, even though inference runs elsewhere.
 

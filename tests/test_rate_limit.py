@@ -129,16 +129,76 @@ def test_concurrent_requests_respect_rate_limit(client):
     assert statuses.count(429) == total_requests - limit
 
 
-def test_dashboard_sessions_have_separate_limits(client, monkeypatch):
+def exhaust(post):
+    for _ in range(RATE_LIMITS["/predict"]):
+        assert post().status_code == 200
+    assert post().status_code == 429
+
+
+def dashboard_post(client, viewer, key="secret", **extra_headers):
+    headers = {"X-VisionX-Key": key, "X-VisionX-Client": viewer, **extra_headers}
+    return client.post("/predict", headers=headers)
+
+
+def test_dashboard_viewers_have_separate_limits(client, monkeypatch):
     monkeypatch.setenv("DASHBOARD_API_KEY", "secret")
 
-    def post(session, key="secret"):
-        return client.post("/predict", headers={"X-VisionX-Key": key, "X-VisionX-Session": session})
+    exhaust(lambda: dashboard_post(client, "198.51.100.1"))
 
-    for _ in range(RATE_LIMITS["/predict"]):
-        assert post("a").status_code == 200
+    assert dashboard_post(client, "198.51.100.2").status_code == 200
 
-    assert post("a").status_code == 429
-    assert post("b").status_code == 200
-    # A wrong key falls back to the IP limit, so a session ID can't be forged.
-    assert post("c", key="wrong").status_code == 200
+
+def test_a_new_dashboard_session_does_not_reset_the_limit(client, monkeypatch):
+    monkeypatch.setenv("DASHBOARD_API_KEY", "secret")
+
+    exhaust(lambda: dashboard_post(client, "198.51.100.1", **{"X-VisionX-Session": "a"}))
+
+    # Reloading the dashboard used to start a new session with a fresh quota.
+    response = dashboard_post(client, "198.51.100.1", **{"X-VisionX-Session": "b"})
+    assert response.status_code == 429
+
+
+def test_forwarded_viewer_ip_needs_the_dashboard_key(client, monkeypatch):
+    monkeypatch.setenv("DASHBOARD_API_KEY", "secret")
+
+    exhaust(lambda: dashboard_post(client, "198.51.100.1", key="wrong"))
+
+    # Without the key the header is ignored and the connection's own IP is limited.
+    assert dashboard_post(client, "198.51.100.2", key="wrong").status_code == 429
+    assert dashboard_post(client, "198.51.100.2").status_code == 200
+
+
+def test_dashboard_requests_without_a_viewer_ip_share_one_limit(client, monkeypatch):
+    monkeypatch.setenv("DASHBOARD_API_KEY", "secret")
+
+    exhaust(lambda: dashboard_post(client, ""))
+
+    assert dashboard_post(client, "not an address").status_code == 429
+
+
+def test_ipv6_clients_share_a_limit_per_64(app):
+    with (
+        TestClient(app, client=("2001:db8::1", 50000)) as first,
+        TestClient(app, client=("2001:db8::ffff:2", 50000)) as same_64,
+        TestClient(app, client=("2001:db8:0:1::1", 50000)) as other_64,
+    ):
+        exhaust(lambda: first.post("/predict"))
+
+        assert same_64.post("/predict").status_code == 429
+        assert other_64.post("/predict").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("address", "key"),
+    [
+        ("203.0.113.7", "203.0.113.7"),
+        (" 203.0.113.7 ", "203.0.113.7"),
+        ("2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64"),
+        ("::ffff:203.0.113.7", "203.0.113.7"),
+        ("", "unknown"),
+        ("testclient", "unknown"),
+        ("203.0.113.7, 198.51.100.1", "unknown"),
+    ],
+)
+def test_network_key(address, key):
+    assert rate_limit.network_key(address) == key

@@ -1,4 +1,5 @@
 import hmac
+import ipaddress
 import math
 import os
 import time
@@ -10,16 +11,36 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from src.api.config import RATE_LIMIT_WINDOW_SECONDS, RATE_LIMITS
 
 
+def network_key(address: str) -> str:
+    """One quota per IPv4 address or IPv6 /64, the block one subscriber is usually given.
+
+    Counting single IPv6 addresses would let one client rotate through its /64 for a fresh
+    quota on every request.
+    """
+    try:
+        ip = ipaddress.ip_address(address.strip())
+        if ip.version == 6:
+            if ip.ipv4_mapped is not None:
+                return str(ip.ipv4_mapped)
+            return str(ipaddress.ip_network(f"{ip}/64", strict=False))
+        return str(ip)
+    except ValueError:
+        return "unknown"
+
+
 def client_id(scope: Scope) -> str:
     headers = dict(scope["headers"])  # ASGI header names are lowercase bytes
     key = os.getenv("DASHBOARD_API_KEY", "")
-    session = headers.get(b"x-visionx-session", b"")
 
-    if key and session and hmac.compare_digest(headers.get(b"x-visionx-key", b""), key.encode()):
-        return "session:" + session.decode("latin-1")[:64]
+    if key and hmac.compare_digest(headers.get(b"x-visionx-key", b""), key.encode()):
+        # All dashboard traffic arrives from the dashboard host, so the dashboard forwards its
+        # viewer's IP. Trusted only with the shared key; a missing or invalid value shares one
+        # "unknown" quota. Keyed by IP, not by session: a new session must not reset the quota.
+        viewer = headers.get(b"x-visionx-client", b"").decode("latin-1")
+        return "dashboard:" + network_key(viewer)
 
     client = scope.get("client")
-    return "ip:" + (client[0] if client else "unknown")
+    return "ip:" + (network_key(client[0]) if client else "unknown")
 
 
 class RateLimitMiddleware:

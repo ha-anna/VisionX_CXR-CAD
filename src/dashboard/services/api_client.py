@@ -1,16 +1,39 @@
 import math
-from uuid import uuid4
 
 import requests
 import streamlit as st
-from settings import API_URL, DASHBOARD_API_KEY, LABELS
+from settings import API_URL, DASHBOARD_API_KEY, DASHBOARD_PROXY_HOPS, LABELS
+
+
+def viewer_ip(forwarded_for: list[str], peer: str | None, hops: int) -> str:
+    """The viewer's IP: the X-Forwarded-For entry ``hops`` places from the right.
+
+    Each proxy appends the address it received the request from, and Render keeps whatever
+    X-Forwarded-For the browser sent, so only entries added by our own proxies can be
+    trusted. Counting from the right skips anything the viewer wrote. With fewer entries
+    than hops the request did not pass those proxies (local development): the address of
+    the connection itself is used.
+    """
+    entries = [entry.strip() for value in forwarded_for for entry in value.split(",")]
+    entries = [entry for entry in entries if entry]
+    if hops > 0 and len(entries) >= hops:
+        return entries[-hops]
+    return peer or ""
 
 
 def request_headers():
+    """Identify the viewer to the API so each one gets its own rate limit.
+
+    Without the shared key the API cannot trust the forwarded IP, and every dashboard
+    viewer shares the dashboard host's limit.
+    """
     if not DASHBOARD_API_KEY:
         return {}
-    session_id = st.session_state.setdefault("visionx_session_id", uuid4().hex)
-    return {"X-VisionX-Key": DASHBOARD_API_KEY, "X-VisionX-Session": session_id}
+    context = st.context
+    viewer = viewer_ip(
+        context.headers.get_all("X-Forwarded-For"), context.ip_address, DASHBOARD_PROXY_HOPS
+    )
+    return {"X-VisionX-Key": DASHBOARD_API_KEY, "X-VisionX-Client": viewer}
 
 
 def validate_response(data):

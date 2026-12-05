@@ -9,7 +9,7 @@ make typecheck
 make test
 ```
 
-[CI](../../.github/workflows/ci.yaml) runs Ruff lint and formatting, pytest and mypy on every pull request to `main` and before each deployment; deployment stops if any check fails. Tests use synthetic images and a random-weight DenseNet bundle (CPU PyTorch in CI). They cover per-client and per-session rate windows, endpoint independence, the shared inference slot (busy 503, validation before the slot), image formats, bytes and dimensions, API response schemas and error codes, preprocessing and label encoding. They do not load the full production ensemble.
+[CI](../../.github/workflows/ci.yaml) runs Ruff lint and formatting, pytest and mypy on every pull request to `main` and before each deployment; deployment stops if any check fails. Tests use synthetic images and a random-weight DenseNet bundle (CPU PyTorch in CI). They cover per-client and per-dashboard-viewer rate windows, IPv6 /64 grouping, endpoint independence, the shared inference slot (busy 503, validation before the slot), image formats, bytes and dimensions, API response schemas and error codes, preprocessing and label encoding. They do not load the full production ensemble.
 
 ## Production smoke checks
 
