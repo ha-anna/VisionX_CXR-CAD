@@ -17,7 +17,7 @@ When `API_URL` is unset, the code defaults to `http://localhost:8000` and remove
 
 The dashboard reads the process environment directly. Merely editing a local `.env` file does not load it into the dashboard. Export the value before starting Streamlit, or set it in Render's environment settings. Restart or redeploy after changing it.
 
-The dashboard accepts PNG and JPEG up to `MAX_BYTES` (10 MiB) and DICOM up to `MAX_DICOM_BYTES` (17 MiB). The DICOM limit stays below Streamlit's 25 MB browser-message limit after base64 encoding; DICOM images are converted and, if needed, shrunk to fit `MAX_BYTES` before they are sent to the API. The API and reverse proxy enforce their own limits; consult [API configuration](../api/configuration.md) instead of assuming the frontend limit is the only restriction.
+The dashboard accepts PNG and JPEG up to `MAX_BYTES` (10 MiB) and DICOM up to `MAX_DICOM_BYTES` (17 MiB), and images within the API's dimension limits (8192 px per side, 16 MP; see [images.py](../../src/dashboard/services/images.py)). The DICOM limit stays below Streamlit's 25 MB browser-message limit after base64 encoding; DICOM images are converted and, if needed, shrunk to fit `MAX_BYTES` before they are sent to the API. The API and reverse proxy enforce their own limits; consult [API configuration](../api/configuration.md) instead of assuming the frontend limit is the only restriction.
 
 ## API requests
 

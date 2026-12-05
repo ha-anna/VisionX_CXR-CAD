@@ -31,7 +31,7 @@ Keep the component identity `before_upload.visionx_before_upload` stable. The st
 ## Image and prediction lifecycle
 
 1. The browser reads an upload and sends its bytes as Base64 in a component event. The bridge checks the filename extension, encoded size, decoded size and event ID.
-2. Python decodes the image, creates a new image ID, clears the old Grad-CAM cache and stores the original upload bytes in session state. Invalid replacement images leave the current study in place and show an upload problem.
+2. Python checks the image dimensions against the API's limits (8192 px per side, 16 MP) before decoding, then creates a new image ID, clears the old Grad-CAM cache and stores the original upload bytes in session state. The browser gets the upload itself when it is at most 2048 px and 2 MB, otherwise a JPEG preview of at most 2048 px; the view, preview included, is sent again on every rerun. The API and the PDF report always use the original. Invalid replacement images leave the current study in place and show an upload problem.
 3. **Analyze image** changes the phase to `analyzing`. A rerun renders that state before Python performs `/predict`.
 4. `/predict` also computes and returns a Top-1 Grad-CAM overlay. The API client reads that field, but the dashboard state does not display or cache it. The API client normalizes the response. Scores must contain exactly the configured 14 labels, with finite numeric values between zero and one; the detection names and Top-1 label are also validated.
 5. Successful analysis changes the phase to `done`. Threshold detections are used only when `thresholds_applied` is true. Otherwise the dashboard selects the Top-1 label without claiming a threshold detection.
