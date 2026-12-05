@@ -13,7 +13,7 @@ docker system df
 
 ## Monitoring
 
-The Compose health check targets internal API health, and the deployment workflow checks public HTTPS. External UptimeRobot monitoring is configured outside the repository and was reported by the operator during the earlier deployment. `/uptime` retrieves 30 UTC calendar days using a monitor-specific key and an eight-second upstream timeout. Missing or invalid history is null. Monitoring failure may return 503 independently of inference health.
+The Compose health check targets internal API health, and the deployment workflow checks public HTTPS. External UptimeRobot monitoring is configured outside the repository and was reported by the operator during the earlier deployment. `/uptime` retrieves 30 UTC calendar days using a monitor-specific key and an eight-second upstream timeout. Successful results are cached for 60 seconds. Missing or invalid history is null. Monitoring failure may return 503 independently of inference health.
 
 ## Troubleshooting
 
