@@ -56,7 +56,7 @@ The query parameter `disease` must match an active label. Returns `{disease, hea
 
 ## Uptime
 
-Returns `status`, `uptime` (percentage or null), and `days` (records with `date` and `uptime`). The window is 30 UTC calendar days including today. Pending or unavailable history is null, not zero. See [uptime.py](../../src/api/uptime.py). Results are cached for 60 seconds; failures are not cached.
+Returns `status`, `uptime` (percentage or null), and `days` (records with `date` and `uptime`). The window is 30 UTC calendar days including today. Pending or unavailable history is null, not zero. See [uptime.py](../../src/api/uptime.py). Results are cached for 60 seconds. At most one UptimeRobot request runs at a time and none for 30 seconds after a failure; meanwhile other requests get the last result if it is under 10 minutes old, otherwise 503.
 
 ## Errors
 

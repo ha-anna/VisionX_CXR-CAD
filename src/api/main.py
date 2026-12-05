@@ -25,7 +25,7 @@ from src.api.schemas import (
     Top1,
 )
 from src.api.uploads import read_upload
-from src.api.uptime import get_uptime
+from src.api.uptime import UptimeUnavailable, get_uptime
 from src.models.inference import (
     analyze_ensemble,
     ensemble_grad_cam,
@@ -244,10 +244,10 @@ async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
 
 
 @app.get("/uptime")
-def uptime():
+async def uptime():
     try:
-        return get_uptime()
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return await get_uptime()
+    except UptimeUnavailable as exc:
         raise HTTPException(
             status_code=503,
             detail="Uptime history is temporarily unavailable.",
