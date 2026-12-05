@@ -1,3 +1,5 @@
+[English](testing-and-operations.md) | [한국어](testing-and-operations.ko.md)
+
 # Dashboard testing and operations
 
 ## Release checklist

@@ -1,3 +1,5 @@
+[English](configuration.md) | [한국어](configuration.ko.md)
+
 # Dashboard configuration
 
 ## Runtime settings

@@ -1,3 +1,5 @@
+[English](local-development.md) | [한국어](local-development.ko.md)
+
 # Dashboard local development
 
 Run commands from the repository root. Use Python 3.11, matching [Dockerfile.streamlit](../../Dockerfile.streamlit), and an API that is already running.
