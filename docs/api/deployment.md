@@ -8,7 +8,7 @@ A Linux VPS with Git, Docker Engine, Compose and BuildKit; repository access; DN
 
 ## Automated deployment
 
-[deploy-api.yaml](../../.github/workflows/deploy-api.yaml) is authoritative. The workflow runs CI, validates the branch and commit, connects using strict SSH host verification, acquires a server-side lock, rejects dirty checkouts, fetches main and checks out the exact commit. It validates Compose without printing secrets, builds the API while the old service runs, checks that the new image's model gives the recorded scores for the sample X-ray (`python -m src.models.score_check`, see [model management](model-management.md)) and stops before replacing anything if it does not, pulls Caddy, replaces services and waits for health. It validates/reloads Caddy and checks public HTTPS health. Temporary SSH credentials are cleaned up.
+[deploy-api.yaml](../../.github/workflows/deploy-api.yaml) is authoritative. The workflow runs CI, validates the branch and commit, connects using strict SSH host verification, acquires a server-side lock, rejects dirty checkouts, fetches main and checks out the exact commit. It validates Compose without printing secrets, builds the API while the old service runs, checks that the new image's model gives the recorded scores for the sample X-ray (`python -m src.models.score_check`, see [model management](model-management.md)) and stops before replacing anything if it does not, pulls Caddy, replaces services and waits for health; if the new services do not become healthy, it starts the previous API image again and the run still fails. It validates/reloads Caddy and checks public HTTPS health. Temporary SSH credentials are cleaned up.
 
 The build downloads and verifies the model archive; the API starts with the embedded artifacts. Caddy publishes HTTP/HTTPS and forwards internally. Named volumes preserve Caddy state.
 
@@ -26,7 +26,7 @@ Follow [testing](testing.md) for functional smoke checks. Do not assume a succes
 
 ## Failure and recovery
 
-Automatic rollback is not implemented. Inspect workflow logs and running containers before intervening. Record the last known-good commit, image and model settings. Restore compatible source and artifact settings using an approved recovery deployment; a revert on main can trigger the normal workflow. Do not blindly run `compose up` with an unspecified image tag. A tested rollback procedure remains a follow-up.
+Before replacing the API, the workflow records the tag of the running API image. If `compose up --wait` fails, it starts that image again and reports whether the rollback became healthy; the workflow run fails either way, so the failed commit stays visible. There is nothing to roll back to on a first deployment, and a failure of the rollback itself needs manual recovery: inspect workflow logs and running containers, then start a known-good image with `IMAGE_TAG=<commit> compose up --detach --no-build --wait api`, or revert on main to trigger the normal workflow. Images of earlier deployments stay on the host until pruned. The workflow stops earlier, before anything is replaced, if the score check fails.
 
 ## Local development caveat
 

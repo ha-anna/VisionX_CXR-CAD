@@ -135,6 +135,14 @@ jobs:
           # Pull the reverse proxy image.
           compose pull caddy
 
+          # Remember the running API image, so a failed deployment can return to it.
+          PREVIOUS_TAG=""
+          RUNNING_API="$(compose ps --quiet api || true)"
+          if [ -n "$RUNNING_API" ]; then
+            PREVIOUS_IMAGE="$(docker inspect --format '{{.Config.Image}}' "$RUNNING_API")"
+            PREVIOUS_TAG="${PREVIOUS_IMAGE##*:}"
+          fi
+
           # Deploy the API and reverse proxy.
           if ! compose up \
             --detach \
@@ -143,9 +151,22 @@ jobs:
             --wait \
             --wait-timeout 300 \
             api caddy; then
-            echo "Deployment failed. Automatic rollback is not configured yet."
+            echo "Deployment failed."
             compose ps
             compose logs --tail=50 api caddy
+
+            if [ -n "$PREVIOUS_TAG" ] && [ "$PREVIOUS_TAG" != "$DEPLOY_SHA" ]; then
+              echo "Rolling the API back to the previous image ($PREVIOUS_TAG)."
+              IMAGE_TAG="$PREVIOUS_TAG"
+              export IMAGE_TAG
+              if compose up --detach --no-build --pull never --wait --wait-timeout 300 api; then
+                echo "Rollback healthy: the previous API is serving again."
+              else
+                echo "Rollback failed: the API needs manual recovery."
+              fi
+            else
+              echo "No previous API image to roll back to."
+            fi
             exit 1
           fi
 
