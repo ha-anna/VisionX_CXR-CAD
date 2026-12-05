@@ -2,15 +2,13 @@
 line-length = 100
 target-version = "py311"
 extend-exclude = [
-    "models",
-    "data",
-    "notebooks",
-    "metadata",
-    "configs",
-    "checkpoints",
-    "i18n.py",
-    "styles.py",
-    "docs"
+    "./models",
+    "./data",
+    "./notebooks",
+    "./metadata",
+    "./configs",
+    "./checkpoints",
+    "./docs",
 ]
 
 [tool.ruff.lint]
