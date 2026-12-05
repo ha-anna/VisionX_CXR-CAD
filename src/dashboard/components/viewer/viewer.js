@@ -4,6 +4,12 @@ byId("home").href =
   new URLSearchParams(window.location.search).get("streamlitUrl")
   || document.referrer
   || "/";
+// The viewer runs in Streamlit's sandboxed iframe, which may not navigate the main page.
+// Reset the study inside the app instead.
+byId("home").onclick = event => {
+  event.preventDefault();
+  emit({ kind: "reset" });
+};
 const page = document.querySelector(".page");
 const picker = byId("file");
 const drop = byId("drop");

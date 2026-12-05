@@ -61,7 +61,7 @@ def render_component(
     | FindingSelection
     | ReportRequest
     | UploadProblem
-    | Literal["analyze", "dismiss_upload", "close_report"]
+    | Literal["analyze", "dismiss_upload", "close_report", "reset"]
     | None
 ):
     """Render the full page. Return a new selection once per user action."""
@@ -102,6 +102,9 @@ def render_component(
     if not isinstance(event_id, str) or not event_id or event_id == st.session_state.get(last_key):
         return None
     st.session_state[last_key] = event_id
+
+    if event.get("kind") == "reset":
+        return "reset"
 
     if event.get("kind") == "dismiss_upload":
         return "dismiss_upload"
