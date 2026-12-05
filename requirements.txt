@@ -3,15 +3,12 @@ torch==2.14.1
 torchvision==0.29.1
 
 # Data handling and evaluation
-numpy==2.4.6
 pandas==3.0.6
 scikit-learn==1.9.1
 matplotlib==3.11.2
 
 # Medical / image processing
-pydicom==3.0.2
 opencv-python-headless==5.0.0.93
-Pillow==12.3.0
 
 # API
 fastapi==0.142.2
@@ -20,10 +17,8 @@ python-multipart==0.0.32
 python-dotenv==1.2.4
 anyio==4.15.1
 
-# Dashboard
-streamlit==1.65.0
-reportlab==5.1.0
-requests==2.34.2
+# Dashboard runtime (also used by the Dev Container, CI and tests)
+-r requirements/dashboard.txt
 
 # Testing
 pytest==9.1.1
