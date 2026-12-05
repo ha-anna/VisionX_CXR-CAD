@@ -182,8 +182,3 @@ jobs:
         run: |
           rm -f "$HOME/.ssh/visionx_deploy"
 
-      - name: Remove SSH credentials
-        if: always()
-        shell: bash
-        run: |
-          rm -f "$HOME/.ssh/visionx_deploy"
