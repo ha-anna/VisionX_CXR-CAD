@@ -1,21 +1,34 @@
 version: 2
 updates:
+  # One pull request for all Python packages in both requirements files, monthly. Each pull
+  # request runs CI and the dependency audit, so one grouped update keeps that to two runs.
   - package-ecosystem: pip
-    directory: /
+    directories:
+      - /
+      - /requirements
     schedule:
-      interval: weekly
+      interval: monthly
     ignore:
       # Installed from the CPU wheel index in the Dockerfile, CI and the audit workflow. A bump
       # here alone would make `pip install -r requirements.txt` pull the CUDA build from PyPI.
       - dependency-name: torch
       - dependency-name: torchvision
-
-  - package-ecosystem: pip
-    directory: /requirements
-    schedule:
-      interval: weekly
+      # numpy 2.5 requires Python 3.12; the images and CI run Python 3.11 (.python-version).
+      - dependency-name: numpy
+        versions: [">=2.5"]
+    groups:
+      python-packages:
+        applies-to: version-updates
+        patterns: ["*"]
+      # Fixes for known vulnerabilities also arrive together, as soon as they are published.
+      python-security-fixes:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]

@@ -3,9 +3,16 @@ name: Dependency audit
 # Separate from CI on purpose: deploys run CI, and a newly published advisory in any package
 # should be reported, not block an urgent deploy.
 on:
+  # Only pull requests that can change what gets installed; the weekly run covers new advisories.
   pull_request:
     branches:
       - main
+    paths:
+      - requirements.txt
+      - requirements/**
+      - Dockerfile
+      - Dockerfile.streamlit
+      - .github/workflows/dependency-audit.yaml
   schedule:
     - cron: "17 3 * * 1" # Mondays 03:17 UTC
   workflow_dispatch:

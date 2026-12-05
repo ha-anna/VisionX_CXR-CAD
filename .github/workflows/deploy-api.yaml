@@ -199,6 +199,10 @@ jobs:
           fi
 
           echo "Deployment healthy: $DEPLOY_SHA"
+          # Keep the running image and the one before it (the rollback target); remove older ones.
+          docker image ls visionx-api --format '{{.CreatedAt}}\t{{.Repository}}:{{.Tag}}' \
+            | sort -r | tail -n +3 | cut -f2 | xargs -r docker image rm || true
+          docker builder prune --force --filter until=168h || true
           REMOTE
 
       - name: Remove SSH credentials

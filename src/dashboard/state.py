@@ -1,6 +1,7 @@
 """Study transitions, prediction results and the session-local Grad-CAM cache."""
 
 import logging
+import time
 from base64 import b64encode
 from datetime import UTC, datetime
 from io import BytesIO
@@ -82,39 +83,63 @@ def load_image(selection):
     state["viewer_state"] = view
 
 
-def fetch_map(name, view=None):
-    """Return a finding's Grad-CAM and cache successful responses."""
+# A report heatmap refused for the rate limit or a busy model is fetched again after the
+# API's Retry-After instead of being left out of the PDF: at most this many times per finding,
+# waiting at most this long each time. Everyone behind one public IP shares the rate limit.
+REPORT_MAP_RETRIES = 3
+REPORT_MAX_WAIT_SECONDS = 30
+RETRYABLE_REASONS = {"rate_limited", "busy"}
+
+
+def request_map(name):
+    """Return (Grad-CAM or None, failure reason or None, seconds the API asked to wait).
+
+    Successful responses are cached for the session.
+    """
     cache = st.session_state["viewer_maps"]
-
-    if view is not None:
-        view.pop("map_error", None)
-
     if name in cache:
-        return cache[name]
+        return cache[name], None, 0.0
 
     try:
         raw, filename, mime = st.session_state["viewer_upload"]
         cache[name] = gradcam_request(raw, filename, mime, name)
-
     except requests.HTTPError as exc:
-        reason = http_error_reason(exc)
+        return None, http_error_reason(exc), retry_after_seconds(exc)
     except requests.Timeout:
-        reason = "timeout"
+        return None, "timeout", 0.0
     except requests.ConnectionError:
-        reason = "connection"
+        return None, "connection", 0.0
     except (requests.RequestException, ValueError, KeyError, TypeError):
-        reason = "service"
-    else:
-        return cache[name]
+        return None, "service", 0.0
 
+    return cache[name], None, 0.0
+
+
+def retry_after_seconds(exc: requests.HTTPError) -> float:
+    """The API's Retry-After in seconds; 0 when missing or not a number."""
+    if exc.response is None:
+        return 0.0
+    try:
+        return max(0.0, float(exc.response.headers.get("Retry-After", 0)))
+    except ValueError:
+        return 0.0
+
+
+def fetch_map(name, view=None):
+    """Return a finding's Grad-CAM, or None after recording the failure on the view."""
     if view is not None:
+        view.pop("map_error", None)
+
+    found, reason, _ = request_map(name)
+
+    if found is None and view is not None:
         view.update(
             map_status="error",
             map_error=reason,
             overlay=None,
         )
 
-    return None
+    return found
 
 
 def load_map(view):
@@ -151,8 +176,16 @@ def advance_report(view):
     report = view["report"]
     request = st.session_state["viewer_report_request"]
     if report["done"] < len(request.findings):
-        fetch_map(request.findings[report["done"]])
+        found, reason, wait = request_map(request.findings[report["done"]])
+        retries = report.get("retries", 0)
+        if found is None and reason in RETRYABLE_REASONS and retries < REPORT_MAP_RETRIES:
+            # Refused, not failed: wait as the API asks, then fetch the same finding on the
+            # next rerun. The sliding window usually frees a slot within seconds.
+            report["retries"] = retries + 1
+            time.sleep(min(wait or 1.0, REPORT_MAX_WAIT_SECONDS))
+            return
         report["done"] += 1
+        report["retries"] = 0
         return
 
     try:
