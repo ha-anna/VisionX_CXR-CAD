@@ -9,7 +9,7 @@ from src.models.inference import decode_grayscale, preprocess_tensor
 
 
 def preprocessing(apply_before_resize):
-    """Same settings as the deployed bundles (models/best and the ensemble export)."""
+    """Same settings as the deployed ensemble export."""
     return {
         "resize_strategy": "direct_resize",
         "grayscale": True,

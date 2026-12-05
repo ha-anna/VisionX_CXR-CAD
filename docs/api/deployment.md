@@ -32,4 +32,4 @@ Automatic rollback is not implemented. Inspect workflow logs and running contain
 
 The supplied root `compose.yaml` builds the production Dockerfile without required artifact arguments and BuildKit secret. Its local model mount also differs from the default bundle path. It is not a verified quick-start. Align those settings or use a separately verified local workflow before documenting local startup.
 
-See the [deployment overview](../deployment.md) for the API and dashboard hosting arrangement. The earlier FastAPI-on-Render guide is preserved under [legacy documentation](../legacy/render-api-deployment.md). `deploy/deploy.sh` and `deploy/nginx.conf` are empty placeholders in the reviewed checkout; the GitHub Actions workflow and Caddyfile implement the production deployment.
+See the [deployment overview](../deployment.md) for the API and dashboard hosting arrangement. The earlier FastAPI-on-Render guide is preserved under [legacy documentation](../legacy/render-api-deployment.md). The GitHub Actions workflow and Caddyfile implement the production deployment.
