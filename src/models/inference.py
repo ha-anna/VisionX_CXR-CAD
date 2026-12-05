@@ -1,5 +1,5 @@
-import hashlib
 import base64
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -12,57 +12,18 @@ from PIL import Image
 from torchvision.models import densenet121
 
 
-
-def normalize_bundle_config(raw, bundle_name):
-    """Expand compact config in memory; do not modify the user's config.json."""
-    import copy
-    p = raw.get("preprocessing", {})
-    if "architecture" in raw or "bundle_version" in raw:
-        return copy.deepcopy(raw)  # Full-format validation happens in the loader.
-    if raw.get("model_name") != "densenet121":
-        raise ValueError("Compact config supports model_name=densenet121 only.")
-    if type(raw.get("num_classes")) is not int or raw["num_classes"] != 14:
-        raise ValueError("Compact config requires num_classes=14.")
-    if type(raw.get("in_channels")) is not int or raw["in_channels"] != 3:
-        raise ValueError("Compact config requires in_channels=3.")
-    if type(p.get("use_clahe")) is not bool:
-        raise ValueError("preprocessing.use_clahe must be true or false.")
-    size = p.get("image_size")
-    if type(size) is not int or size < 32:
-        raise ValueError("preprocessing.image_size must be an integer >=32.")
-    unknown = set(p) - {"use_clahe", "image_size"}
-    if unknown:
-        raise ValueError(f"Unknown compact preprocessing keys: {sorted(unknown)}. Use the full format for explicit settings.")
-    defaults = copy.deepcopy(COMPACT_DEFAULTS)
-    preprocessing = {
-        "grayscale": True, "clahe": p["use_clahe"], "resize": [size, size],
-        "interpolation": defaults["interpolation"], "channels": "repeat_grayscale_3_times",
-        "mean": defaults["mean"], "std": defaults["std"],
-    }
-    if p["use_clahe"]:
-        preprocessing["clahe_settings"] = defaults["clahe_settings"]
-    return {
-        "bundle_version": 1, "model_version": bundle_name,
-        "architecture": raw["model_name"], "num_classes": raw["num_classes"],
-        "labels": defaults["labels"], "preprocessing": preprocessing,
-        "output_activation": "sigmoid", "decision_thresholds": None,
-        "score_interpretation": "Uncalibrated model scores, not disease-risk estimates.",
-        "loss": copy.deepcopy(raw.get("loss", {})),
-        "training_info": copy.deepcopy(raw.get("training_info", {})),
-        "compact_config_defaults_applied": True,
-    }
-
-
 def validate_preprocessing(p):
     """Validate supported operations without fixing experiment parameter values."""
     if p.get("resize_strategy") != "direct_resize":
-        raise ValueError(
-            "preprocessing.resize_strategy must be 'direct_resize'."
-        )
+        raise ValueError("preprocessing.resize_strategy must be 'direct_resize'.")
     if p.get("grayscale") is not True or p.get("channels") != "repeat_grayscale_3_times":
         raise ValueError("Supported inputs: grayscale repeated into three channels.")
     size = p.get("resize")
-    if not isinstance(size, (list, tuple)) or len(size) != 2 or any(type(v) is not int or v < 32 for v in size):
+    if (
+        not isinstance(size, (list, tuple))
+        or len(size) != 2
+        or any(type(v) is not int or v < 32 for v in size)
+    ):
         raise ValueError("resize must be [height, width], each at least 32 pixels.")
     if p.get("interpolation") not in {"INTER_AREA", "INTER_LINEAR", "INTER_CUBIC", "INTER_NEAREST"}:
         raise ValueError("Unsupported resize interpolation.")
@@ -72,9 +33,18 @@ def validate_preprocessing(p):
         c = p.get("clahe_settings", {})
         clip = c.get("clip_limit")
         grid = c.get("tile_grid_size")
-        if isinstance(clip, bool) or not isinstance(clip, (float, int)) or not np.isfinite(clip) or clip <= 0:
+        if (
+            isinstance(clip, bool)
+            or not isinstance(clip, (float, int))
+            or not np.isfinite(clip)
+            or clip <= 0
+        ):
             raise ValueError("CLAHE clip_limit must be positive and finite.")
-        if not isinstance(grid, (list, tuple)) or len(grid) != 2 or any(type(v) is not int or v <= 0 for v in grid):
+        if (
+            not isinstance(grid, (list, tuple))
+            or len(grid) != 2
+            or any(type(v) is not int or v <= 0 for v in grid)
+        ):
             raise ValueError("CLAHE tile_grid_size must contain two positive integers.")
         if type(c.get("apply_before_resize")) is not bool:
             raise ValueError("CLAHE apply_before_resize must be a boolean.")
@@ -82,7 +52,10 @@ def validate_preprocessing(p):
         values = p.get(key)
         if not isinstance(values, (list, tuple)) or len(values) != 3:
             raise ValueError(f"{key} must contain three numbers.")
-        if not all(isinstance(v, (float, int)) and not isinstance(v, bool) and np.isfinite(v) for v in values):
+        if not all(
+            isinstance(v, (float, int)) and not isinstance(v, bool) and np.isfinite(v)
+            for v in values
+        ):
             raise ValueError(f"{key} must contain finite numbers.")
     if any(v <= 0 for v in p["std"]):
         raise ValueError("Normalization standard deviations must be positive.")
@@ -124,25 +97,20 @@ def build_model(architecture, num_classes, pretrained=False):
     if architecture == "densenet121":
         weights = DenseNet121_Weights.IMAGENET1K_V1 if pretrained else None
         model = densenet121(weights=weights)
-        model.classifier = torch.nn.Linear(
-            model.classifier.in_features, num_classes
-        )
+        model.classifier = torch.nn.Linear(model.classifier.in_features, num_classes)
     elif architecture == "efficientnet_b0":
         weights = EfficientNet_B0_Weights.IMAGENET1K_V1 if pretrained else None
         model = efficientnet_b0(weights=weights)
-        model.classifier[1] = torch.nn.Linear(
-            model.classifier[1].in_features, num_classes
-        )
+        model.classifier[1] = torch.nn.Linear(model.classifier[1].in_features, num_classes)
     else:
         raise ValueError(f"Unsupported architecture: {architecture}")
 
     return model
 
+
 def load_ensemble_models(bundle_dir, device="cpu"):
     bundle = Path(bundle_dir)
-    config = json.loads(
-        (bundle / "inference_config.json").read_text(encoding="utf-8")
-    )
+    config = json.loads((bundle / "inference_config.json").read_text(encoding="utf-8"))
     num_classes = len(config["class_names"])
     models_by_arch = {arch: [] for arch in config["archs"]}
 
@@ -209,13 +177,14 @@ def predict_ensemble_raw(image_bytes, config, models_by_arch):
 
     return torch.stack(architecture_scores).mean(dim=0)[0].cpu()
 
+
 def calibrate_ensemble_scores(raw_scores, config):
-    temperatures = raw_scores.new_tensor([
-        config["temperatures"][label]
-        for label in config["class_names"]
-    ])
+    temperatures = raw_scores.new_tensor(
+        [config["temperatures"][label] for label in config["class_names"]]
+    )
     logits = torch.logit(raw_scores.clamp(1e-6, 1 - 1e-6))
     return torch.sigmoid(logits / temperatures)
+
 
 def grad_cam_overlay(model, target_layer, batch, image, class_index, label):
     with torch.inference_mode(False), torch.enable_grad():
@@ -238,7 +207,7 @@ def grad_cam_overlay(model, target_layer, batch, image, class_index, label):
 
         if not np.isfinite(raw).all():
             raise RuntimeError("Non-finite Grad-CAM values.")
-        
+
         empty = float(raw.max()) <= 1e-12
         cam = np.zeros_like(raw) if empty else raw / raw.max()
         cam = cv2.resize(cam, image.size, interpolation=cv2.INTER_LINEAR)
@@ -255,6 +224,7 @@ def grad_cam_overlay(model, target_layer, batch, image, class_index, label):
             "empty": empty,
             "target_layer": "features.denseblock4.denselayer16.conv2",
         }
+
 
 def ensemble_grad_cam(image_bytes, config, models_by_arch, lock, label):
     labels = config["class_names"]
@@ -276,6 +246,7 @@ def ensemble_grad_cam(image_bytes, config, models_by_arch, lock, label):
             label=label,
         )
 
+
 def analyze_ensemble(image_bytes, config, models_by_arch, lock, *, include_heatmap=True):
     with lock:
         raw_scores = predict_ensemble_raw(image_bytes, config, models_by_arch)
@@ -287,9 +258,7 @@ def analyze_ensemble(image_bytes, config, models_by_arch, lock, *, include_heatm
     if not include_heatmap:
         return scores, top_label, None
 
-    explanation = ensemble_grad_cam(
-        image_bytes, config, models_by_arch, lock, top_label
-    )
+    explanation = ensemble_grad_cam(image_bytes, config, models_by_arch, lock, top_label)
 
     buffer = io.BytesIO()
     explanation["overlay"].save(buffer, format="PNG")
@@ -302,9 +271,7 @@ class VisionXPredictor:
         """Reads config.json, builds DenseNet-121, and loads the trained weights from model.pth.
         Sets the model to evaluation mode."""
         bundle = Path(bundle_dir)
-        self.config = json.loads(
-            (bundle / "config.json").read_text(encoding="utf-8")
-        )
+        self.config = json.loads((bundle / "config.json").read_text(encoding="utf-8"))
 
         required = {
             "model_version",
@@ -318,13 +285,6 @@ class VisionXPredictor:
         missing = required - self.config.keys()
         if missing:
             raise ValueError(f"Missing config fields: {', '.join(sorted(missing))}")
-        if self.config.get("compact_config_defaults_applied"):
-            import logging
-            logging.getLogger(__name__).warning(
-                "Compact model config: using fixed label order and preprocessing defaults. "
-                "Verify COMPACT_DEFAULTS against training before interpreting scores. Resolved preprocessing: %s",
-                self.config["preprocessing"],
-            )
         if self.config.get("bundle_version", 1) not in {1, 2}:
             raise ValueError("Unsupported model bundle version.")
         self.labels = self.config["labels"]
@@ -346,10 +306,12 @@ class VisionXPredictor:
             or len(self.labels) != num_classes
             or len(set(self.labels)) != num_classes
         ):
-            raise ValueError(
-                "labels must contain exactly num_classes unique, non-empty strings."
-            )
-        default_device = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
+            raise ValueError("labels must contain exactly num_classes unique, non-empty strings.")
+        default_device = (
+            "cuda"
+            if torch.cuda.is_available()
+            else ("mps" if torch.backends.mps.is_available() else "cpu")
+        )
         self.device = torch.device(device or default_device)
         self.mean = torch.tensor(p["mean"], dtype=torch.float32).reshape(3, 1, 1)
         self.std = torch.tensor(p["std"], dtype=torch.float32).reshape(3, 1, 1)
@@ -363,8 +325,14 @@ class VisionXPredictor:
         weights_path = bundle / "model.pth"
         if self.config.get("bundle_version", 1) == 2:
             expected_hash = self.config.get("weights_sha256")
-            if not isinstance(expected_hash, str) or hashlib.sha256(weights_path.read_bytes()).hexdigest() != expected_hash:
-                raise ValueError("Model weights do not match this bundle config. Deploy the matching files together.")
+            if (
+                not isinstance(expected_hash, str)
+                or hashlib.sha256(weights_path.read_bytes()).hexdigest() != expected_hash
+            ):
+                raise ValueError(
+                    "Model weights do not match this bundle config. "
+                    "Deploy the matching files together."
+                )
         state = torch.load(weights_path, map_location="cpu", weights_only=True)
         self.model.load_state_dict(state, strict=True)
         self.model.to(self.device).eval()

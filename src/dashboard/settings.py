@@ -25,3 +25,5 @@ FAVICON = ASSETS_DIR / "favicon.ico"
 SAMPLE_IMAGE = (
     Path(__file__).resolve().parent / "components" / "viewer" / "assets" / "sample-xray.png"
 )
+
+DASHBOARD_API_KEY = os.getenv("DASHBOARD_API_KEY", "")

@@ -11,7 +11,7 @@ from src.api.middleware.rate_limit import RateLimitMiddleware
 
 
 @pytest.fixture
-def client():
+def app():
     app = FastAPI()
     app.add_middleware(RateLimitMiddleware)
 
@@ -27,8 +27,25 @@ def client():
     def health():
         return {"status": "ok"}
 
+    return app
+
+
+@pytest.fixture
+def client(app):
     with TestClient(app) as test_client:
         yield test_client
+
+
+def test_limits_are_per_client(app):
+    with (
+        TestClient(app, client=("203.0.113.1", 50000)) as first,
+        TestClient(app, client=("203.0.113.2", 50000)) as second,
+    ):
+        for _ in range(RATE_LIMITS["/predict"]):
+            assert first.post("/predict").status_code == 200
+
+        assert first.post("/predict").status_code == 429
+        assert second.post("/predict").status_code == 200
 
 
 @pytest.mark.parametrize("path", ["/predict", "/gradcam"])
@@ -110,3 +127,18 @@ def test_concurrent_requests_respect_rate_limit(client):
 
     assert statuses.count(200) == limit
     assert statuses.count(429) == total_requests - limit
+
+
+def test_dashboard_sessions_have_separate_limits(client, monkeypatch):
+    monkeypatch.setenv("DASHBOARD_API_KEY", "secret")
+
+    def post(session, key="secret"):
+        return client.post("/predict", headers={"X-VisionX-Key": key, "X-VisionX-Session": session})
+
+    for _ in range(RATE_LIMITS["/predict"]):
+        assert post("a").status_code == 200
+
+    assert post("a").status_code == 429
+    assert post("b").status_code == 200
+    # A wrong key falls back to the IP limit, so a session ID can't be forged.
+    assert post("c", key="wrong").status_code == 200
