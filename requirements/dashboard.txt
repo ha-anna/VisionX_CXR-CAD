@@ -2,7 +2,7 @@
 # 1.66.1 is the first Streamlit that allows Pillow 13 (earlier releases require pillow<13).
 streamlit==1.66.1
 requests==2.34.2
-reportlab==5.1.0
+reportlab==5.1.3
 Pillow==13.0.0
 numpy==2.4.6
 pydicom==3.0.2
