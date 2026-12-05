@@ -141,9 +141,7 @@ def analyze(view):
         "inference_time_ms": response["inference_time_ms"],
     }
     view["phase"] = "done"
-    view["selected"] = (
-        max(detected, key=scores.__getitem__) if detected else response["top1_disease"]
-    )
+    view["selected"] = response["top1_disease"]
     view["map_status"] = "loading"
     view["overlay"] = None
 
