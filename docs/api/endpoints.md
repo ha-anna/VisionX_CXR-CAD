@@ -33,7 +33,7 @@ curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/predict"
 | `scores` | mapping of label to score |
 | `detected_diseases` | array of `{name, score}` |
 | `top1` | `{name, score, detected}` |
-| `heatmap_base64` | PNG overlay as Base64; the schema permits null, but the current prediction paths encode an overlay even when the activation map is empty |
+| `heatmap_base64` | Top-1 overlay as Base64 PNG, at most 1024 px on its long side; null when called with `include_heatmap=false` |
 | `inference_time_ms` | Time measured inside the prediction handler, including inference and, unless include_heatmap=false, Top-1 Grad-CAM; excludes earlier multipart parsing, response serialization and network transit |
 | `thresholds_applied` | boolean |
 | `cutoffs` | mapping of label to cutoff |
@@ -48,7 +48,7 @@ A finding is flagged if its score meets its cutoff. Highest score does not imply
 curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/gradcam?disease=Infiltration"
 ```
 
-The query parameter `disease` must match an active label. Returns `{disease, heatmap_base64}`; the overlay is null when the explanation is empty. Ensemble explanations use one DenseNet member.
+The query parameter `disease` must match an active label. Returns `{disease, heatmap_base64, layer_base64}`: `heatmap_base64` is the overlay, scaled down to at most 1024 px on its long side (smaller images keep their size), and `layer_base64` is a transparent RGBA heatmap of at most 512 px that the dashboard places over the image itself. Both are null when the explanation is empty. Ensemble explanations use one DenseNet member.
 
 ## DICOM uploads
 
