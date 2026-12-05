@@ -52,7 +52,7 @@ The query parameter `disease` must match an active label. Returns `{disease, hea
 
 ## DICOM uploads
 
-`/predict` and `/gradcam` also accept DICOM files (detected by the `DICM` marker or a `.dcm`/`.dicom` name). The API removes patient identifiers and private tags, converts the pixels to an 8-bit PNG and continues as for any PNG; the DICOM header is not kept. Supported: single-frame, uncompressed grayscale images with modality CR, DX, RG, OT or none. Other files return 400 with a reason (for example CT, multi-frame, colour, compressed, rotated, or marked `BurnedInAnnotation = YES`). The 10 MB upload limit also applies; the dashboard shrinks larger DICOM images before sending them. See [dicom.py](../../src/api/dicom.py).
+`/predict` and `/gradcam` also accept DICOM files (detected by the `DICM` marker or a `.dcm`/`.dicom` name). The API removes patient identifiers and private tags, converts the pixels to an 8-bit PNG and continues as for any PNG; the DICOM header is not kept. Supported: single-frame, uncompressed grayscale images with modality CR, DX, RG, OT or none, within the same size limits as PNG and JPEG (8192 px per side, 16 MP). Compressed files, deflated ones included, are refused from the file header before the image is read. Other files return 400 with a reason (for example CT, multi-frame, colour, compressed, rotated, or marked `BurnedInAnnotation = YES`). The 10 MB upload limit also applies; the dashboard shrinks larger DICOM images before sending them. See [dicom.py](../../src/api/dicom.py).
 
 ## Uptime
 

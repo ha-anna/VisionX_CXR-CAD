@@ -8,11 +8,20 @@ import numpy as np
 import pytest
 from fastapi import HTTPException, UploadFile
 from PIL import Image
-from pydicom.dataset import FileDataset, FileMetaDataset
-from pydicom.uid import ExplicitVRLittleEndian, SecondaryCaptureImageStorage, generate_uid
+from pydicom.dataset import Dataset, FileDataset, FileMetaDataset
+from pydicom.uid import (
+    DeflatedExplicitVRLittleEndian,
+    ExplicitVRLittleEndian,
+    JPEGBaseline8Bit,
+    RLELossless,
+    SecondaryCaptureImageStorage,
+    generate_uid,
+)
 
+from src.api.config import MAX_IMAGE_WIDTH
 from src.api.dicom import (
     DicomError,
+    check_supported,
     dicom_to_png,
     looks_like_dicom,
     read_dicom,
@@ -23,13 +32,18 @@ from src.api.uploads import read_upload
 SAMPLE_DICOM = Path(__file__).resolve().parents[2] / "samples" / "sample-xray.dcm"
 
 
-def make_dicom(pixels=None, photometric="MONOCHROME2", with_pixels=True) -> bytes:
+def make_dicom(
+    pixels=None,
+    photometric="MONOCHROME2",
+    with_pixels=True,
+    transfer_syntax=ExplicitVRLittleEndian,
+) -> bytes:
     if pixels is None:
         pixels = np.tile(np.arange(0, 4096, 16, dtype=np.uint16), (200, 1))  # 200 x 256 ramp
     meta = FileMetaDataset()
     meta.MediaStorageSOPClassUID = SecondaryCaptureImageStorage
     meta.MediaStorageSOPInstanceUID = generate_uid()
-    meta.TransferSyntaxUID = ExplicitVRLittleEndian
+    meta.TransferSyntaxUID = transfer_syntax
 
     ds = FileDataset(None, {}, file_meta=meta, preamble=b"\0" * 128)
     ds.SOPClassUID = meta.MediaStorageSOPClassUID
@@ -140,3 +154,67 @@ def test_bundled_sample_dicom_converts_without_identifiers():
     _, image = dicom_to_png(data)
     assert image.mode == "L"
     assert image.size == (1022, 1098)
+
+
+COMPRESSED_SYNTAXES = [DeflatedExplicitVRLittleEndian, RLELossless, JPEGBaseline8Bit]
+
+
+@pytest.fixture
+def no_dataset_parsing(monkeypatch):
+    """Fail the test if pydicom parses (and so decompresses) the dataset."""
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("the dataset was parsed before the transfer syntax was checked")
+
+    monkeypatch.setattr("src.api.dicom.pydicom.dcmread", refuse)
+
+
+@pytest.mark.parametrize("syntax", COMPRESSED_SYNTAXES)
+def test_compressed_dicom_is_rejected_before_parsing(syntax, no_dataset_parsing):
+    data = make_dicom(with_pixels=False, transfer_syntax=syntax)
+
+    with pytest.raises(DicomError) as error:
+        read_dicom(data)
+
+    assert error.value.reason == "dicom_compressed"
+
+
+@pytest.mark.parametrize("syntax", COMPRESSED_SYNTAXES)
+def test_compressed_dicom_without_preamble_is_rejected(syntax, no_dataset_parsing):
+    # pydicom also reads a file meta group at the very start of a file with no 'DICM' marker.
+    data = make_dicom(with_pixels=False, transfer_syntax=syntax)[132:]
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(read_upload(upload(data, "scan.dcm")))
+
+    assert error.value.status_code == 400
+
+
+@pytest.mark.parametrize(
+    ("rows", "columns"),
+    [
+        (MAX_IMAGE_WIDTH + 1, 1),
+        (1, MAX_IMAGE_WIDTH + 1),
+        (4001, 4001),  # within width and height, above MAX_IMAGE_PIXELS
+    ],
+)
+def test_dicom_size_matches_png_limits(rows, columns):
+    ds = Dataset()
+    ds.Rows, ds.Columns, ds.Modality = rows, columns, "DX"
+    ds.PixelData = b""
+
+    with pytest.raises(DicomError) as error:
+        check_supported(ds)
+
+    assert error.value.reason == "dicom_size"
+
+
+def test_truncated_pixel_data_is_rejected():
+    ds = Dataset()
+    ds.Rows, ds.Columns, ds.Modality, ds.BitsAllocated = 10, 10, "DX", 16
+    ds.PixelData = b"\0" * 100  # 16-bit pixels need 200 bytes
+
+    with pytest.raises(DicomError) as error:
+        check_supported(ds)
+
+    assert error.value.reason == "dicom_invalid"

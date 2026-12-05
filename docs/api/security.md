@@ -12,7 +12,7 @@ The sliding-window limiter tracks timestamps in memory per client and protected 
 
 ## Uploads and artifacts
 
-Validate byte size, decoded format, dimensions, total pixels and decodability. DICOM uploads are de-identified before any processing: patient and visit identifiers and private tags are removed, and only the converted PNG continues, so no DICOM metadata reaches the model, logs, Grad-CAM or the PDF report. Text burned into the image pixels cannot be removed; such files are rejected only when they declare `BurnedInAnnotation = YES`. Pillow decompression bomb errors are handled. Caddy independently limits request body size. These checks do not establish that an image is a chest X-ray. Model downloads use a BuildKit secret and SHA-256 integrity check; trust the source of the expected digest.
+Validate byte size, decoded format, dimensions, total pixels and decodability. DICOM uploads are de-identified before any processing: patient and visit identifiers and private tags are removed, and only the converted PNG continues, so no DICOM metadata reaches the model, logs, Grad-CAM or the PDF report. Text burned into the image pixels cannot be removed; such files are rejected only when they declare `BurnedInAnnotation = YES`. Pillow decompression bomb errors are handled. Compressed DICOM transfer syntaxes (deflate, RLE, JPEG and others) are refused from the file meta header before pydicom parses the dataset, and DICOM images share the PNG/JPEG dimension and pixel limits. Caddy independently limits request body size. These checks do not establish that an image is a chest X-ray. Model downloads use a BuildKit secret and SHA-256 integrity check; trust the source of the expected digest.
 
 ## Remaining risks
 
