@@ -129,6 +129,18 @@ def load_ensemble_models(bundle_dir, device="cpu"):
     return config, models_by_arch
 
 
+def decode_grayscale(image_bytes):
+    """The only decoder for model input. Uploads are validated with Pillow beforehand."""
+    if not image_bytes:
+        raise ValueError("Image is empty.")
+
+    gray = cv2.imdecode(np.frombuffer(image_bytes, dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
+    if gray is None:
+        raise ValueError("Could not decode image.")
+
+    return Image.fromarray(gray)
+
+
 def prepare_ensemble_image(image_bytes, config):
     exported = config["preprocessing"]
     clahe = exported["clahe"]
@@ -148,15 +160,7 @@ def prepare_ensemble_image(image_bytes, config):
         "std": exported["normalize_std"],
     }
 
-    if not image_bytes:
-        raise ValueError("Image is empty.")
-
-    encoded = np.frombuffer(image_bytes, dtype=np.uint8)
-    gray = cv2.imdecode(encoded, cv2.IMREAD_GRAYSCALE)
-    if gray is None:
-        raise ValueError("Could not decode image.")
-
-    image = Image.fromarray(gray)
+    image = decode_grayscale(image_bytes)
     return image, preprocess_tensor(image, preprocessing).unsqueeze(0)
 
 

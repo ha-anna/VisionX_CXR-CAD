@@ -5,7 +5,7 @@ Set `API_URL` as described in [configuration](configuration.md). See the live Op
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/` | HTML landing page (excluded from schema) |
-| GET | `/health` | Startup readiness indicator |
+| GET | `/health` | Model readiness (warm-up prediction at startup) |
 | POST | `/predict` | Multi-label prediction |
 | POST | `/gradcam` | Selected finding explanation |
 | GET | `/uptime` | Availability history |
@@ -16,7 +16,7 @@ Set `API_URL` as described in [configuration](configuration.md). See the live Op
 curl "${API_URL}/health"
 ```
 
-Expected: `{"status":"ok","model_loaded":true,"mode":"model"}`. This is a static response after successful startup, not a fresh inference test.
+Expected: `{"status":"ok","model_loaded":true,"mode":"ensemble","model_version":"<bundle>"}`. At startup the API runs one prediction on a blank image; if that fails, `/health` returns 503 with `model_loaded: false`, so the container health check and deploy fail.
 
 ## Prediction
 
@@ -35,13 +35,13 @@ curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/predict"
 | `detected_diseases` | array of `{name, score}` |
 | `top1` | `{name, score, detected}` |
 | `heatmap_base64` | PNG overlay as Base64; the schema permits null, but the current prediction paths encode an overlay even when the activation map is empty |
-| `inference_time_ms` | Time measured inside the prediction handler, including inference and Top-1 Grad-CAM; excludes earlier multipart parsing, response serialization and network transit |
+| `inference_time_ms` | Time measured inside the prediction handler, including inference and, unless include_heatmap=false, Top-1 Grad-CAM; excludes earlier multipart parsing, response serialization and network transit |
 | `thresholds_applied` | boolean |
 | `cutoffs` | mapping of label to cutoff |
 
 A finding is flagged if its score meets its cutoff. Highest score does not imply flagged. Missing thresholds must not be presented as an all-clear. The single-model path returns no threshold detections. The active bundle defines labels and ordering; the dashboard requires exactly the 14 names in [dashboard settings](../../src/dashboard/settings.py). `LABELS` in [schemas.py](../../src/api/schemas.py) documents the standard set but does not constrain the response dictionary keys.
 
-`/predict` generates a Top-1 Grad-CAM overlay as part of the request. The current dashboard does not use that returned overlay; it requests maps separately through `/gradcam`. Unlike `/predict`, `/gradcam` returns null for an empty activation map.
+`/predict` generates a Top-1 Grad-CAM overlay unless called with `include_heatmap=false`. The dashboard uses that option and requests maps through `/gradcam`. Unlike `/predict`, `/gradcam` returns null for an empty activation map.
 
 ## Grad-CAM
 
@@ -53,13 +53,13 @@ The query parameter `disease` must match an active label. Returns `{disease, hea
 
 ## Uptime
 
-Returns `status`, `uptime` (percentage or null), and `days` (records with `date` and `uptime`). The window is 30 UTC calendar days including today. Pending or unavailable history is null, not zero. See [uptime.py](../../src/api/uptime.py).
+Returns `status`, `uptime` (percentage or null), and `days` (records with `date` and `uptime`). The window is 30 UTC calendar days including today. Pending or unavailable history is null, not zero. See [uptime.py](../../src/api/uptime.py). Results are cached for 60 seconds; failures are not cached.
 
 ## Errors
 
 | Status | Meaning |
 |---|---|
-| 400 | Invalid image / decoding failure |
+| 400 | Invalid image / decoding failure (same on /predict and /gradcam) |
 | 413 | Request, file or image exceeds limit |
 | 415 | Unsupported format |
 | 422 | Missing parameters or unknown finding |

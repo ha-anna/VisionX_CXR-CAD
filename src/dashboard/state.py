@@ -144,9 +144,6 @@ def analyze(view):
     view["selected"] = (
         max(detected, key=scores.__getitem__) if detected else response["top1_disease"]
     )
-
-    view["phase"] = "done"
-    view["selected"] = response["top1_disease"]
     view["map_status"] = "loading"
     view["overlay"] = None
 
