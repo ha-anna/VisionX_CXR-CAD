@@ -2,6 +2,10 @@
 streamlit==1.65.0
 requests==2.34.2
 reportlab==5.1.0
-Pillow==12.3.0
+Pillow==13.0.0
 numpy==2.4.6
 pydicom==3.0.2
+
+# Not used at runtime. Pinned because both images (python:3.11 bases) ship an older setuptools
+# with known vulnerabilities; this also covers the API image, whose requirements include this file.
+setuptools==84.1.0
