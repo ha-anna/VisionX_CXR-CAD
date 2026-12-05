@@ -21,7 +21,10 @@ class FocalLoss(nn.Module):
     def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
         logits = logits.float()
         bce = F.binary_cross_entropy_with_logits(
-            logits, targets, pos_weight=self.pos_weight, reduction="none"
+            logits,
+            targets,
+            pos_weight=self.pos_weight if isinstance(self.pos_weight, torch.Tensor) else None,
+            reduction="none",
         )
         p = torch.sigmoid(logits)
         p_t = p * targets + (1.0 - p) * (1.0 - targets)
