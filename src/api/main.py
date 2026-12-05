@@ -6,14 +6,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from threading import Lock
 
+from anyio import CapacityLimiter
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
-from src.api.middleware.inference_guard import (
-    InferenceGuardMiddleware,
-)
+from src.api.config import MAX_CONCURRENT_INFERENCES
+from src.api.inference_slot import inference_slot
 from src.api.middleware.rate_limit import RateLimitMiddleware
 from src.api.schemas import (
     Detection,
@@ -75,6 +75,7 @@ async def lifespan(app: FastAPI):
 
     app.state.model_version = bundle_dir.name
     app.state.ensemble_lock = Lock()
+    app.state.inference_limiter = CapacityLimiter(MAX_CONCURRENT_INFERENCES)
 
     try:
         yield
@@ -83,6 +84,7 @@ async def lifespan(app: FastAPI):
         del app.state.ensemble
         del app.state.model_version
         del app.state.ensemble_lock
+        del app.state.inference_limiter
 
 
 app = FastAPI(
@@ -90,7 +92,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_middleware(InferenceGuardMiddleware)
 app.add_middleware(RateLimitMiddleware)
 
 
@@ -109,7 +110,7 @@ def health():
 
 
 @app.post("/predict", response_model=PredictResponse)
-async def predict(file: UploadFile = File(...), include_heatmap: bool = True):
+async def predict(request: Request, file: UploadFile = File(...), include_heatmap: bool = True):
     start = time.perf_counter()
 
     predictor = getattr(app.state, "predictor", None)
@@ -121,20 +122,19 @@ async def predict(file: UploadFile = File(...), include_heatmap: bool = True):
         )
 
     print("[gradcam] decoding upload", flush=True)
-    data, image = await read_upload(file)
-    print("[gradcam] upload decoded", flush=True)
+    data, image = await read_upload(file)  # validation happens before taking the slot
     if ensemble is not None:
         config, models_by_arch = ensemble
-
         try:
-            scores, top_label, heatmap_base64 = await run_in_threadpool(
-                analyze_ensemble,
-                data,
-                config,
-                models_by_arch,
-                app.state.ensemble_lock,
-                include_heatmap=include_heatmap,
-            )
+            async with inference_slot(request):
+                scores, top_label, heatmap_base64 = await run_in_threadpool(
+                    analyze_ensemble,
+                    data,
+                    config,
+                    models_by_arch,
+                    app.state.ensemble_lock,
+                    include_heatmap=include_heatmap,
+                )
         except ValueError as exc:
             raise HTTPException(
                 status_code=400, detail="File could not be decoded for inference."
@@ -174,10 +174,11 @@ async def predict(file: UploadFile = File(...), include_heatmap: bool = True):
         )
 
     try:
-        result = await run_in_threadpool(
-            predictor.analyze,
-            image,
-        )
+        async with inference_slot(request):
+            result = await run_in_threadpool(
+                predictor.analyze,
+                image,
+            )
     except (RuntimeError, OSError):
         raise HTTPException(
             status_code=503,
@@ -203,7 +204,7 @@ async def predict(file: UploadFile = File(...), include_heatmap: bool = True):
 
 
 @app.post("/gradcam")
-async def gradcam(disease: str, file: UploadFile = File(...)):
+async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
     predictor = getattr(app.state, "predictor", None)
     ensemble = getattr(app.state, "ensemble", None)
 
@@ -218,29 +219,30 @@ async def gradcam(disease: str, file: UploadFile = File(...)):
     if disease not in labels:
         raise HTTPException(status_code=422, detail="Unknown disease label.")
 
-    data, image = await read_upload(file)
+    data, image = await read_upload(file)  # validation happens before taking the slot
 
     try:
-        if ensemble is not None:
-            explanation = await run_in_threadpool(
-                ensemble_grad_cam,
-                data,
-                config,
-                models_by_arch,
-                app.state.ensemble_lock,
-                disease,
-            )
-        elif predictor is not None:
-            explanation = await run_in_threadpool(
-                predictor.grad_cam,
-                image,
-                disease,
-            )
-        else:
-            raise HTTPException(
-                status_code=503,
-                detail="The model is currently unavailable.",
-            )
+        async with inference_slot(request):
+            if ensemble is not None:
+                explanation = await run_in_threadpool(
+                    ensemble_grad_cam,
+                    data,
+                    config,
+                    models_by_arch,
+                    app.state.ensemble_lock,
+                    disease,
+                )
+            elif predictor is not None:
+                explanation = await run_in_threadpool(
+                    predictor.grad_cam,
+                    image,
+                    disease,
+                )
+            else:
+                raise HTTPException(
+                    status_code=503,
+                    detail="The model is currently unavailable.",
+                )
 
         print("[gradcam] overlay returned", flush=True)
         if explanation["empty"]:
