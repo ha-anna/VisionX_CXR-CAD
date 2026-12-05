@@ -1,3 +1,5 @@
+from typing import cast
+
 """Model factory and input helpers."""
 
 import torch
@@ -26,10 +28,13 @@ def build_model(arch: str, pretrained: bool = True, num_classes: int = NUM_CLASS
 
 
 def get_target_layer(model: nn.Module, arch: str) -> nn.Module:
-    """Last convolutional feature map, used by Grad-CAM."""
     if arch == "densenet121":
-        return model.features
-    return model.features[-1]
+        features = cast(nn.Module, model.features)
+        return cast(nn.Module, features.denseblock4)
+    if arch == "efficientnet_b0":
+        features = cast(nn.Sequential, model.features)
+        return features[-1]
+    raise ValueError(f"Unknown arch: {arch}")
 
 
 def to_model_input(x01: torch.Tensor) -> torch.Tensor:
