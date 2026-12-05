@@ -39,4 +39,4 @@ Switching to a non-root runtime caused checkpoint loading to fail with Permissio
 
 ## Maintenance
 
-Deploy through GitHub Actions, keep the host checkout clean, track artifact versions, inspect logs and resource usage after changes, protect credentials, and preserve known-good images and artifact settings. Avoid indiscriminate Docker pruning. SSH hardening and tested rollback remain separate follow-ups.
+Deploy through GitHub Actions, keep the host checkout clean, track artifact versions, inspect logs and resource usage after changes, protect credentials, and preserve known-good images and artifact settings. Avoid indiscriminate Docker pruning. A tested rollback procedure remains a follow-up.

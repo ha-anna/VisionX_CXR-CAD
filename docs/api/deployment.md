@@ -4,7 +4,7 @@
 
 ## Prerequisites
 
-A Linux VPS with Git, Docker Engine, Compose and BuildKit; repository access; DNS pointing the configured API hostname to the host; HTTP/HTTPS reachability; SSH deployment credentials and verified host key; production `.env` and model token file. Use [configuration](configuration.md) for variable names. The current workflow uses root SSH and a fixed checkout path/project name defined in the workflow. Changing hosts requires updating those settings.
+A Linux VPS with Git, Docker Engine, Compose and BuildKit; repository access; DNS pointing the configured API hostname to the host; HTTP/HTTPS reachability; SSH deployment credentials and verified host key; production `.env` and model token file. Use [configuration](configuration.md) for variable names. The workflow connects as the `deploy` user, which owns the checkout and belongs to the `docker` group; the checkout path and project name are fixed in the workflow. Changing hosts requires updating those settings.
 
 ## Automated deployment
 
