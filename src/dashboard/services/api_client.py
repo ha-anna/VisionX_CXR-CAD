@@ -93,7 +93,7 @@ def prediction_request(raw, name, mime):
 def gradcam_request(raw, name, mime, disease):
     response = requests.post(
         f"{API_URL}/gradcam",
-        params={"disease": disease},
+        params={"disease": disease, "include_overlay": "false"},
         files={"file": (name, raw, mime)},
         timeout=(5, 60),
         headers=request_headers(),
@@ -108,11 +108,11 @@ def gradcam_request(raw, name, mime, disease):
         raise ValueError("The API response is missing the Grad-CAM image field.")
 
     heatmap = data["heatmap_base64"]
-    if heatmap is not None and (not isinstance(heatmap, str) or not heatmap):
-        raise ValueError("The API returned an invalid Grad-CAM image.")
-
     layer = data.get("layer_base64")  # Older APIs do not send it.
-    return {
-        "heatmap": heatmap,
-        "layer": layer if heatmap and isinstance(layer, str) and layer else None,
-    }
+    for image in (heatmap, layer):
+        if image is not None and (not isinstance(image, str) or not image):
+            raise ValueError("The API returned an invalid Grad-CAM image.")
+
+    # The viewer and the report draw the layer when there is one. The overlay is kept only for
+    # APIs without layers, so the session cache does not hold up to 14 images it never shows.
+    return {"heatmap": None if layer else heatmap, "layer": layer}

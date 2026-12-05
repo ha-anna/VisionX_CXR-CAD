@@ -48,7 +48,7 @@ A finding is flagged if its score meets its cutoff. Highest score does not imply
 curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/gradcam?disease=Infiltration"
 ```
 
-The query parameter `disease` must match an active label. Returns `{disease, heatmap_base64, layer_base64}`: `heatmap_base64` is the overlay, scaled down to at most 1024 px on its long side (smaller images keep their size), and `layer_base64` is a transparent RGBA heatmap of at most 512 px that the dashboard places over the image itself. Both are null when the explanation is empty. Explanations average Grad-CAM over all DenseNet-121 folds.
+The query parameter `disease` must match an active label. Returns `{disease, heatmap_base64, layer_base64}`: `heatmap_base64` is the overlay, scaled down to at most 1024 px on its long side (smaller images keep their size), and `layer_base64` is a transparent RGBA heatmap of at most 512 px that the dashboard places over the image itself. Both are null when the explanation is empty. With `include_overlay=false`, `heatmap_base64` is null and only the layer is returned; the dashboard uses this, because it draws the layer over its own copy of the image. Explanations average Grad-CAM over all DenseNet-121 folds.
 
 ## DICOM uploads
 

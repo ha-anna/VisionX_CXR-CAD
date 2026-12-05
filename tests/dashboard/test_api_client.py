@@ -49,3 +49,55 @@ def test_no_headers_without_the_key(monkeypatch):
     monkeypatch.setattr(api_client, "DASHBOARD_API_KEY", "")
 
     assert api_client.request_headers() == {}
+
+
+class Response:
+    def __init__(self, body):
+        self.body = body
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self.body
+
+
+@pytest.mark.parametrize(
+    ("images", "kept"),
+    [
+        # Older API that always sends the overlay too: only the drawn layer is kept.
+        ({"heatmap_base64": "OVERLAY", "layer_base64": "LAYER"}, (None, "LAYER")),
+        ({"heatmap_base64": None, "layer_base64": "LAYER"}, (None, "LAYER")),
+        # API without layers: the overlay is what gets drawn.
+        ({"heatmap_base64": "OVERLAY"}, ("OVERLAY", None)),
+        # Empty explanation.
+        ({"heatmap_base64": None, "layer_base64": None}, (None, None)),
+    ],
+)
+def test_gradcam_request_keeps_only_the_image_it_draws(monkeypatch, images, kept):
+    sent = {}
+
+    def post(url, **kwargs):
+        sent.update(kwargs)
+        return Response({"disease": "Mass", **images})
+
+    monkeypatch.setattr(api_client.requests, "post", post)
+    monkeypatch.setattr(api_client, "DASHBOARD_API_KEY", "")
+
+    result = api_client.gradcam_request(b"png", "x.png", "image/png", "Mass")
+
+    assert (result["heatmap"], result["layer"]) == kept
+    assert sent["params"] == {"disease": "Mass", "include_overlay": "false"}
+
+
+@pytest.mark.parametrize(
+    "images", [{"heatmap_base64": ""}, {"heatmap_base64": None, "layer_base64": 7}]
+)
+def test_gradcam_request_rejects_invalid_images(monkeypatch, images):
+    monkeypatch.setattr(
+        api_client.requests, "post", lambda url, **kwargs: Response({"disease": "Mass", **images})
+    )
+    monkeypatch.setattr(api_client, "DASHBOARD_API_KEY", "")
+
+    with pytest.raises(ValueError):
+        api_client.gradcam_request(b"png", "x.png", "image/png", "Mass")

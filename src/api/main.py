@@ -215,7 +215,11 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
 
 
 @app.post("/gradcam")
-async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
+async def gradcam(
+    request: Request, disease: str, file: UploadFile = File(...), include_overlay: bool = True
+):
+    """Grad-CAM for one finding. ``include_overlay=false`` returns only the transparent layer,
+    for clients that draw it over their own copy of the image (the dashboard does)."""
     config, models_by_arch = loaded_ensemble()
 
     if disease not in config["class_names"]:
@@ -239,7 +243,7 @@ async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
         if explanation["empty"]:
             return {"disease": disease, "heatmap_base64": None, "layer_base64": None}
 
-        overlay = png_base64(explanation["overlay"])
+        overlay = png_base64(explanation["overlay"]) if include_overlay else None
         layer = png_base64(explanation["layer"])
     except ValueError as exc:
         logger.warning("Upload could not be decoded for Grad-CAM: %s", exc)

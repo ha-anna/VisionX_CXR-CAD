@@ -143,3 +143,16 @@ def test_a_failing_model_is_logged(client, monkeypatch, caplog):
         f"Grad-CAM failed for {labels[0]}",
     ]
     assert all(record.exc_info for record in failures)  # with the traceback
+
+
+def test_gradcam_can_leave_out_the_overlay(client):
+    label = client.app.state.ensemble[0]["class_names"][0]
+    files = {"file": ("x.png", encode(xray(), "PNG"), "image/png")}
+
+    full = client.post("/gradcam", params={"disease": label}, files=files).json()
+    lean = client.post(
+        "/gradcam", params={"disease": label, "include_overlay": "false"}, files=files
+    ).json()
+
+    assert lean["heatmap_base64"] is None
+    assert lean["layer_base64"] == full["layer_base64"]

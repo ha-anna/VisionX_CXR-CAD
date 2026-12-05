@@ -59,6 +59,25 @@ def test_finding_pages_survive_missing_heatmaps():
     assert pages(build_report(XRAY, view(), request, maps)) == 4
 
 
+def test_a_layer_without_an_overlay_is_drawn(monkeypatch):
+    # The dashboard now keeps only the layer; the report must still draw the map.
+    from services import report
+
+    drawn = []
+
+    def record(xray, heatmap, layer):
+        drawn.append((heatmap, layer))
+        return heatmap_on_image(xray, heatmap, layer)
+
+    monkeypatch.setattr(report, "heatmap_on_image", record)
+    layer = png(Image.new("RGBA", (50, 60), (255, 0, 0, 255)))
+    request = ReportRequest("en", ("Mass",))
+
+    build_report(XRAY, view(), request, {"Mass": {"heatmap": None, "layer": layer}})
+
+    assert drawn == [(None, layer)]
+
+
 def test_report_without_cutoffs():
     assert pages(build_report(XRAY, view(applied=False), ReportRequest("en", ("Mass",)), {})) == 2
 
