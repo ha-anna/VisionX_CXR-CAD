@@ -130,7 +130,9 @@ jobs:
 
           # The new image's model must give the recorded scores for the sample X-ray
           # before it replaces the running API (see src/models/score_check.py).
-          compose run --rm --no-deps -T api python -m src.models.score_check
+          # This script arrives on stdin, and compose run/exec keep stdin open: without
+          # </dev/null they read the rest of the script and the deploy silently ends here.
+          compose run --rm --no-deps -T api python -m src.models.score_check </dev/null
 
           # Pull the reverse proxy image.
           compose pull caddy
@@ -174,15 +176,15 @@ jobs:
           compose exec -T caddy \
             caddy validate \
             --config /etc/caddy/Caddyfile \
-            --adapter caddyfile
+            --adapter caddyfile </dev/null
 
           compose exec -T caddy \
             caddy reload \
             --config /etc/caddy/Caddyfile \
-            --adapter caddyfile
+            --adapter caddyfile </dev/null
 
           # Verify the public HTTPS endpoint.
-          API_DOMAIN="$(compose exec -T caddy printenv API_DOMAIN)"
+          API_DOMAIN="$(compose exec -T caddy printenv API_DOMAIN </dev/null)"
 
           if ! curl \
             --fail \
