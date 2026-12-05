@@ -1,74 +1,92 @@
-# Capstone Requirements Audit (Issue #65)
+# Capstone requirements check (Issue #65)
 
-Source of requirements: official capstone page "36_흉부 X-ray 다중 질환 탐지 시스템 (CXR-CAD) 개발" (Notion) + mentor feedback.
-Evidence checked: `main` branch of visionx_cxr-cad (read-only), the Model Performance Report (PDF, 2026-12-04), and the project board as of 2026-12-04. Mentor feedback on the latest changes has NOT arrived yet; add rows when it does.
-Status: **Complete** / **Partial** / **Missing** / **Needs verification** (evidence may exist in Colab, slides, report or unmerged PRs, but not on `main`).
-Priority, Owner and Issue columns are PROPOSALS. Confirm with the lead.
+I compared the official capstone requirements with what we have: the repo (main branch), the Model Performance Report, and the project board (checked 2026-12-04). Each requirement has one status:
+
+- **Complete**: done and we can show it
+- **Partial**: some of it is done
+- **Missing**: not done
+- **Needs verification**: it may exist (slides, Colab, other PRs) but I could not find proof in the repo
+
+The Who column is only my suggestion. The lead should confirm it. Mentor feedback on our latest changes has not come yet.
+
+## Summary (30 items)
+
+- Complete: 6
+- Partial: 10
+- Needs verification: 8
+- Missing: 5
+- Waiting for mentor: 1
+
+Most important to do first:
+1. Write at least 3 pytest tests and run them in CI (E1)
+2. Add the results and Docker commands to the README (E2, D5)
+3. Measure how fast /predict is (D3)
+4. Build DICOM upload (A2)
+5. Fix the slides: the quality filter removed 5 images, not 0 (A5)
 
 ## A. Data and preprocessing
 
-| # | Requirement | Status | Evidence (what I found) | Next action | Priority | Owner | Issue |
-|---|---|---|---|---|---|---|---|
-| A1 | NIH ChestX-ray14 used, 14 labels, "No Finding" handled separately | Partial | `models/best/config.json` lists 14 labels. No data-loading code on `main` (`src/data/` is empty). | Merge data code or document where it lives. Link the label list in the report. | High | TBD | #46 |
-| A2 | DICOM parsing | **Missing** (planned) | `pydicom` is in `requirements.txt`, but no code uses it. The API accepts PNG/JPEG only. Issue #74 (Add DICOM upload) is written and self-assigned by ha-anna; not started. | Build #74 (validation, decoding, no patient metadata shown, KR/EN errors, Grad-CAM + PDF check). | High | ha-anna | #74, #60 |
-| A3 | CLAHE preprocessing (clip 2.0, 8x8) | Partial | Parameters are in `config.json` and applied in `inference.py`. | Keep. Link the preprocessing doc. | Medium | TBD | #45 |
-| A4 | CLAHE before/after examples (incl. Nodule visibility) | Needs verification | Images exist on the presentation slides, not in the repo. | Add before/after images + short explanation to `docs/` and link from README. | Medium | TBD | #45 |
-| A5 | Quality filter with counts | Needs verification | Decided with lead: use the report (5 removed, 112,115 left, 30,805 patients). Slides must be corrected from 0 to 5. No log in the repo. | Fix the slides (0 to 5). Save the list of the 5 removed images (CSV) in the repo. | High | TBD | #26 (done), new |
-| A6 | Patient-wise split, no patient overlap | Partial | Report: no patient shared between train/test or between folds (train 26,184 / test 4,621 patients). Check lives in the notebook, not on `main`. | Add an overlap check script and a pytest that fails if any patient appears in two splits. | High | TBD | #59, #46 |
-| A7 | Fixed 85/15 test split + GroupKFold on train | Needs verification | Described in the slides (fold 0). Code is in PR #46, not merged. | Merge #46 or link the code. | High | TBD | #46 |
+| # | Requirement | Status | What I found | What to do | Who | Issue |
+|---|---|---|---|---|---|---|
+| A1 | NIH ChestX-ray14, 14 labels, "No Finding" separate | Partial | The 14 labels are in `models/best/config.json`. There is no data loading code on main. | Merge or link the data code. | TBD | #46 |
+| A2 | DICOM parsing | Missing | `pydicom` is installed, but no code uses it. The API only takes PNG and JPEG. Issue #74 is written, not started. | Build #74. | ha-anna | #74, #60 |
+| A3 | CLAHE preprocessing | Partial | Settings are in the config and used in `inference.py`. | Link the preprocessing doc. | TBD | #45 |
+| A4 | CLAHE before/after pictures | Needs verification | The pictures are only on the slides. | Put the pictures in `docs/` with a short explanation. | TBD | #45 |
+| A5 | Quality filter counts | Needs verification | Report: 5 images removed, 112,115 left, 30,805 patients. Slides say 0, so the slides are wrong. No log in the repo. | Fix the slides. Save the list of the 5 images. | TBD | #26 |
+| A6 | Patient-wise split, no overlap | Partial | Report: no patient is shared between train and test or between folds. The check is in the notebook, not in the repo. | Add the check as a script or a test. | TBD | #59 |
+| A7 | 85/15 split and 5 folds | Needs verification | Described in the slides. The code is in PR #46, not merged. | Merge #46. | TBD | #46 |
 
 ## B. Model and training
 
-| # | Requirement | Status | Evidence | Next action | Priority | Owner | Issue |
-|---|---|---|---|---|---|---|---|
-| B1 | DenseNet-121 baseline | Partial | `models/best` is a DenseNet-121 (v1.0.0-densenet121-g1). Training script not on `main`. | Merge training scripts. | High | TBD | #46 |
-| B2 | EfficientNet-B0 + ensemble | Partial | Ensemble loading and prediction code is in `inference.py`. Deployed bundle `2026_11_23_ensemble` is on Hugging Face. Training code not on `main`. | Document bundle contents (which models, which folds). | High | TBD | #46, #76 |
-| B3 | Focal loss / pos_weight, gamma comparison (0/1/2) | Needs verification | No results table in README. | Put the gamma comparison table in the report and README. | Medium | TBD | #67 |
-| B4 | Test-time augmentation | Partial | Horizontal-flip TTA is in `predict_ensemble_raw` (`use_tta` flag). | Report whether TTA helped. | Low | TBD | #67 |
-| B5 | Probability calibration (temperature scaling, ECE) | Complete (in report) | Temperatures in `calibrate_ensemble_scores`. Report: mean ECE 0.0854 to 0.0428 (MCE did not improve). | Link the report in README. | Medium | TBD | #67 |
-| B6 | Operating points / thresholds (Youden, Spec@Sens90, Sens@Spec90) | Partial | Report: Youden J cutoff per finding (in the bundle's `inference_config.json`). Sens90/Spec90 computed in notebook but not used. `models/best/config.json` still has `null`. Bar colors 0.3/0.5 are display only. | Put the Sens90/Spec90 tables in the report. | Medium | TBD | #67 |
+| # | Requirement | Status | What I found | What to do | Who | Issue |
+|---|---|---|---|---|---|---|
+| B1 | DenseNet-121 baseline | Partial | `models/best` is DenseNet-121. Training code is not on main. | Merge the training scripts. | TBD | #46 |
+| B2 | EfficientNet-B0 and ensemble | Partial | Ensemble code is in `inference.py`. The 10-model bundle is on Hugging Face. Training code is not on main. | Write down what is in the bundle. | TBD | #46, #76 |
+| B3 | Focal loss and gamma 0/1/2 comparison | Needs verification | The report only says gamma 0 was best. No comparison table found. | Find the table and add it to the report. | TBD | #67 |
+| B4 | Test-time augmentation | Partial | Flip TTA is in the code. | Say in the report whether it helped. | TBD | #67 |
+| B5 | Calibration (temperature scaling, ECE) | Complete | Report: mean ECE went from 0.0854 to 0.0428. | Link the report in the README. | TBD | #67 |
+| B6 | Thresholds / operating points | Partial | Report: one Youden cutoff per disease, saved in the model bundle. The 90% sensitivity and 90% specificity points are computed but not used. | Add those two tables to the report. | TBD | #67 |
 
 ## C. Evaluation
 
-| # | Requirement | Status | Evidence | Next action | Priority | Owner | Issue |
-|---|---|---|---|---|---|---|---|
-| C1 | Per-disease AUROC / AUPRC on the test set | Complete (in report) | Report 2.2: ensemble mean AUROC 0.8478, AUPRC 0.2767. Per-finding table for baseline/best single is a TODO. Source CSVs are on Google Drive. | Commit the report + CSVs (or README summary). Fill the TODOs. | High | TBD | #67, #62 |
-| C2 | Subgroup analysis (e.g. sex, age, view) | Complete (in report) | Report section 7: age, sex, view gaps all under 0.10. | Put in README. | Low | TBD | #67 |
-| C3 | External validation (CheXpert) | Partial | Report: 202 images, 7 findings, mean AUROC 0.8536 vs 0.8589 on NIH. Too small for per-finding claims. | State the limit clearly. | Low | TBD | #67 |
-| C4 | Error analysis: at least 5 false positives, 5 false negatives, 5 cases where the heatmap lands outside the lungs | Needs verification | Decided with lead: use what exists. Report has one worked example; #33 (failure cases) is Done. Nothing in the repo shows the 5/5/5 cases. | Link #33's output in the audit. If it lacks the 5/5/5 cases, mention it as a known gap. | High | TBD | #33 |
+| # | Requirement | Status | What I found | What to do | Who | Issue |
+|---|---|---|---|---|---|---|
+| C1 | AUROC and AUPRC per disease | Complete | Report: ensemble mean AUROC 0.8478, AUPRC 0.2767. The table for the other models is still a TODO. The source CSVs are on Google Drive. | Commit the report. Fill the TODOs. | TBD | #67 |
+| C2 | Subgroup analysis | Complete | Report: age, sex and view gaps are all under 0.10. | Put a short version in the README. | TBD | #67 |
+| C3 | External check (CheXpert) | Partial | Only 202 images and 7 diseases. Mean AUROC 0.8536 vs 0.8589 on NIH. | Say clearly that the sample is small. | TBD | #67 |
+| C4 | Error analysis (5 false positives, 5 false negatives, 5 heatmaps outside the lungs) | Needs verification | Report has one example. Issue #33 is Done, but I found no 5/5/5 cases in the repo. The lead said to use what we already have. | Link the #33 output. Note the gap if it is not there. | TBD | #33 |
 
-## D. System (API, dashboard, deployment)
+## D. System
 
-| # | Requirement | Status | Evidence | Next action | Priority | Owner | Issue |
-|---|---|---|---|---|---|---|---|
-| D1 | FastAPI with /health, /predict | Complete | `src/api/main.py`: `/health`, `/predict`, `/docs`, plus `/uptime`. Upload validation with 400/413/415. | Verify on the deployed URL. | Low | TBD | #41 (merged) |
-| D2 | Grad-CAM explanation | Complete | `/gradcam` endpoint and `grad_cam_overlay` in `inference.py`. | None. | Low | TBD | - |
-| D3 | Prediction latency 500 ms or less | **Missing** (not measured) | No timing results anywhere. Grad-CAM and ensemble may be slow. | Measure /predict on the deployed server and write down the number. | High | TBD | #34 |
-| D4 | Dashboard | Complete | Streamlit dashboard in `src/dashboard/` calls the API over HTTP. | Verify on the deployed URL. | Low | TBD | - |
-| D5 | Dockerfile + docker run instructions | Partial | `Dockerfile`, `Dockerfile.streamlit`, `compose.yaml`, `deploy/` exist. README lacks the API build/run commands. | Add the exact `docker build` and `docker run` commands to README. | Medium | Madina1727 | #62 |
-| D6 | Deployed demo | Needs verification | New URL from the lead: https://visionx-viewer.onrender.com/ . I could not open it from my side. Deploy issues #47, #78 are Done; #83 (custom domain, HTTPS) is Ready. | Open the live URL and confirm /health, /predict, dashboard. | High | TBD | - |
-| D7 | Model file integrity (SHA-256) | Needs verification | Hashes are mentioned in the deployment docs. No comparison shown. | Compare the Hugging Face file hash with the one the server uses. | Medium | TBD | - |
+| # | Requirement | Status | What I found | What to do | Who | Issue |
+|---|---|---|---|---|---|---|
+| D1 | API with /health and /predict | Complete | `src/api/main.py` has both, plus /gradcam and /uptime. | Test it on the live link. | TBD | #41 |
+| D2 | Grad-CAM | Complete | The /gradcam endpoint exists. | None. | - | - |
+| D3 | /predict in 500 ms or less | Missing | Never measured. | Measure it on the live server and write the number down. | TBD | #34 |
+| D4 | Dashboard | Complete | The Streamlit dashboard calls the API. | Test it on the live link. | TBD | - |
+| D5 | Dockerfile and docker run commands | Partial | Dockerfiles, `compose.yaml` and `deploy/` exist. The README has no API build/run commands. | Add them to the README. | Madina1727 | #62 |
+| D6 | Live demo | Needs verification | New link: https://visionx-viewer.onrender.com/ . I could not open it. | Open it and test /health, /predict and the dashboard. | TBD | #83 |
+| D7 | Model file check (SHA-256) | Needs verification | Hashes are in the deployment docs. No comparison shown. | Compare the Hugging Face hash with the server's hash. | TBD | - |
 
-## E. Software quality and documentation
+## E. Tests and documents
 
-| # | Requirement | Status | Evidence | Next action | Priority | Owner | Issue |
-|---|---|---|---|---|---|---|---|
-| E1 | At least 3 pytest tests | **Missing** | `tests/` has only a README. CI runs lint and format checks only, not pytest. | Write 3+ tests (patient overlap, preprocessing shape, API /health). Add a pytest step to CI. | High | Madina1727 | #59 |
-| E2 | README with results (AUROC/AUPRC/ECE, operating point, subgroup, external validation, error cases) | **Missing** | README has structure, make commands, setup, team, deployment pointer. No results. | Fill in after C1-C4 are done. | High | TBD | #62, #67 |
-| E3 | Individual contribution summaries | **Missing** | Not in README. | Each member writes 3-5 lines. | Medium | All | new |
-| E4 | Final report / performance report | Partial | Model Performance Report exists (issue #67, still Ready on board). It has TODOs: dashboard model version, baseline per-finding table, no confidence intervals. | Confirm the format and deadline with the lead. | High | TBD | #67 |
-| E5 | Final presentation | Needs verification | Slides exist. | Update after results are final. | Medium | likamuradovna | - |
-| E6 | Mentor feedback on latest changes | Waiting | Not received yet. | Check back; add new rows. | High | Lead | - |
+| # | Requirement | Status | What I found | What to do | Who | Issue |
+|---|---|---|---|---|---|---|
+| E1 | At least 3 pytest tests | Missing | `tests/` only has a README. CI checks style only. | Write 3 or more tests. Add pytest to CI. | Madina1727 | #59 |
+| E2 | README with results | Missing | README has setup and structure but no results. | Add results after C1 to C4 are done. | TBD | #62, #67 |
+| E3 | Each member's contribution | Missing | Not in the README. | Everyone writes 3 to 5 lines. | All | new |
+| E4 | Model Performance Report | Partial | The report exists. TODOs left: dashboard model version, baseline table. No confidence intervals. | Finish the TODOs. | TBD | #67 |
+| E5 | Final presentation | Needs verification | Slides exist but need the quality filter fix (0 to 5). | Update slides after results are final. | likamuradovna | - |
+| E6 | Mentor feedback | Waiting | Not received yet. | Add new rows when it arrives. | Lead | - |
 
-## Four items you asked me to verify explicitly
+## The four items I was asked to check
 
-1. **DICOM parsing**: Missing. Only the library is installed, nothing uses it. Issue #74 (Ready, unassigned) covers it.
-2. **CLAHE before/after**: Partial. Method is in config and code, example images exist only on slides. Issue #45 (Backlog) covers the doc.
-3. **Quality-filter counts**: Needs verification. Report says 5 removed, slides say 0. No file in the repo.
-4. **Patient-split overlap**: Partial. Report confirms no overlap. The check is in the notebook, not a repo script or test. Issue #59 covers tests.
+1. **DICOM parsing:** Missing. Issue #74 will build it.
+2. **CLAHE before/after:** Partial. The method is in the code, the pictures are only on the slides.
+3. **Quality filter counts:** The report says 5 removed. The slides say 0, so the slides need fixing.
+4. **Patient overlap check:** Partial. The report says no overlap, but the check is not in the repo.
 
-## Notes and limits
+## Limits of this check
 
-- I only read `main`. Anything in PR #46, Colab, or the report may change a status from Missing or Needs verification to Complete.
+- I only looked at the main branch. PR #46, Colab and the report may change some statuses.
 - I did not test the live demo.
-- Owners are blank on purpose. Please agree on them with the lead.
