@@ -138,7 +138,7 @@ const copy = {
     "availableAfterAnalysis": "Available after analysis",
     "unavailable": "Unavailable",
     "ensembleArchitecture": "DenseNet-121 + EfficientNet-B0 ensemble",
-    "gradcamModel": "DenseNet-121, fold 0",
+    "gradcamModel": "DenseNet-121, all folds (averaged)",
 
     "grayscale": "Grayscale",
     "chestXray": "Chest X-ray",
@@ -320,7 +320,7 @@ const copy = {
     "availableAfterAnalysis": "분석 후 표시",
     "unavailable": "정보 없음",
     "ensembleArchitecture": "DenseNet-121 + EfficientNet-B0 앙상블",
-    "gradcamModel": "DenseNet-121, 폴드 0",
+    "gradcamModel": "DenseNet-121, 전체 폴드 평균",
 
     "grayscale": "회색조",
     "chestXray": "흉부 X선",

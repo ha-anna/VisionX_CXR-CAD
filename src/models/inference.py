@@ -195,7 +195,19 @@ def calibrate_ensemble_scores(raw_scores, config):
     return torch.sigmoid(logits / temperatures)
 
 
-def grad_cam_overlay(model, target_layer, batch, image, class_index, label):
+# Grad-CAM explains the DenseNet-121 members (all folds). The flipped TTA view is supported but
+# off: it doubles the cost (about 1.2 s -> 1.8 s per map on CPU) for little visible difference.
+GRADCAM_ARCH = "densenet121"
+GRADCAM_USE_TTA = False
+
+
+def densenet_target_layer(model):
+    """Last convolution of DenseNet-121; its 7 x 7 output is what Grad-CAM weights."""
+    return model.features.denseblock4.denselayer16.conv2
+
+
+def grad_cam_map(model, target_layer, batch, class_index):
+    """Raw Grad-CAM of one model for one input: ReLU of the gradient-weighted activations."""
     with torch.inference_mode(False), torch.enable_grad():
         captured = {}
 
@@ -214,52 +226,72 @@ def grad_cam_overlay(model, target_layer, batch, image, class_index, label):
         finally:
             handle.remove()
 
-        if not np.isfinite(raw).all():
-            raise RuntimeError("Non-finite Grad-CAM values.")
+    if not np.isfinite(raw).all():
+        raise RuntimeError("Non-finite Grad-CAM values.")
+    return raw
 
-        empty = float(raw.max()) <= 1e-12
-        cam = np.zeros_like(raw) if empty else raw / raw.max()
-        display = image.convert("L")
-        display.thumbnail((OVERLAY_MAX_SIDE, OVERLAY_MAX_SIDE), Image.Resampling.LANCZOS)
-        cam = cv2.resize(cam, display.size, interpolation=cv2.INTER_LINEAR)
-        cam = np.clip(cam, 0, 1)
-        base = np.asarray(display.convert("RGB"), dtype=np.float32) / 255.0
-        color = cv2.applyColorMap(np.uint8(cam * 255), cv2.COLORMAP_JET)
-        color = cv2.cvtColor(color, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
-        alpha = 0.45 * cam[..., None]
-        overlay = Image.fromarray(np.uint8(np.clip(base * (1 - alpha) + color * alpha, 0, 1) * 255))
-        # Colors only, transparent where the influence is low. Lets the dashboard adjust the
-        # X-ray (brightness, invert) without changing the heatmap colors.
-        layer = Image.fromarray(np.dstack([np.uint8(color * 255), np.uint8(cam * 255)]), "RGBA")
-        layer.thumbnail((LAYER_MAX_SIDE, LAYER_MAX_SIDE))
-        return {
-            "label": label,
-            "heatmap": cam,
-            "layer": layer,
-            "overlay": overlay,
-            "empty": empty,
-            "target_layer": "features.denseblock4.denselayer16.conv2",
-        }
+
+def averaged_cam(models, batch, class_index, use_tta):
+    """Average the Grad-CAM of every model, each scaled to 0-1 so every fold counts equally.
+
+    With test-time augmentation the flipped image is explained too, and its map is flipped
+    back so both line up with the original image.
+    """
+    views = [(batch, False)] + ([(batch.flip(-1), True)] if use_tta else [])
+    maps = []
+    for model in models:
+        target_layer = densenet_target_layer(model)
+        for view, flipped in views:
+            raw = grad_cam_map(model, target_layer, view, class_index)
+            if flipped:
+                raw = raw[:, ::-1]
+            peak = float(raw.max())
+            maps.append(raw / peak if peak > 1e-12 else np.zeros_like(raw))
+    return np.mean(maps, axis=0)
+
+
+def render_explanation(cam, image, label, source):
+    """Turn a low-resolution map into the overlay and transparent layer the API returns."""
+    empty = float(cam.max()) <= 1e-12
+    cam = np.zeros_like(cam) if empty else cam / cam.max()
+    display = image.convert("L")
+    display.thumbnail((OVERLAY_MAX_SIDE, OVERLAY_MAX_SIDE), Image.Resampling.LANCZOS)
+    cam = cv2.resize(cam.astype(np.float32), display.size, interpolation=cv2.INTER_LINEAR)
+    cam = np.clip(cam, 0, 1)
+    base = np.asarray(display.convert("RGB"), dtype=np.float32) / 255.0
+    color = cv2.applyColorMap(np.uint8(cam * 255), cv2.COLORMAP_JET)
+    color = cv2.cvtColor(color, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+    alpha = 0.45 * cam[..., None]
+    overlay = Image.fromarray(np.uint8(np.clip(base * (1 - alpha) + color * alpha, 0, 1) * 255))
+    # Colors only, transparent where the influence is low. Lets the dashboard adjust the
+    # X-ray (brightness, invert) without changing the heatmap colors.
+    layer = Image.fromarray(np.dstack([np.uint8(color * 255), np.uint8(cam * 255)]), "RGBA")
+    layer.thumbnail((LAYER_MAX_SIDE, LAYER_MAX_SIDE))
+    return {
+        "label": label,
+        "heatmap": cam,
+        "layer": layer,
+        "overlay": overlay,
+        "empty": empty,
+        "source": source,
+    }
 
 
 def ensemble_grad_cam(image_bytes, config, models_by_arch, lock, label):
-    labels = config["class_names"]
-    class_index = labels.index(label)
+    class_index = config["class_names"].index(label)
+    models = models_by_arch[GRADCAM_ARCH]
+    use_tta = bool(config.get("use_tta")) and GRADCAM_USE_TTA
 
     logger.debug("Grad-CAM %s: waiting for ensemble lock", label)
     with lock:
-        model = models_by_arch["densenet121"][0]
         image, batch = prepare_ensemble_image(image_bytes, config)
-        logger.debug("Grad-CAM %s: computing overlay", label)
+        batch = batch.to(next(models[0].parameters()).device)
+        logger.debug("Grad-CAM %s: %d models, TTA %s", label, len(models), use_tta)
+        cam = averaged_cam(models, batch, class_index, use_tta)
 
-        return grad_cam_overlay(
-            model=model,
-            target_layer=model.features.denseblock4.denselayer16.conv2,
-            batch=batch.to(next(model.parameters()).device),
-            image=image,
-            class_index=class_index,
-            label=label,
-        )
+    # Drawing the overlay does not use the models, so it runs after the lock is released.
+    source = f"{GRADCAM_ARCH}, {len(models)} folds" + (", flip TTA" if use_tta else "")
+    return render_explanation(cam, image, label, source)
 
 
 def analyze_ensemble(image_bytes, config, models_by_arch, lock, *, include_heatmap=True):

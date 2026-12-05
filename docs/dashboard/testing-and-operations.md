@@ -21,7 +21,7 @@ Use the bundled sample or synthetic/de-identified fixtures. Record the dashboard
 | Invalid replacement | Current study remains available after dismissing the error |
 | English and Korean | Controls, statuses and errors update in both languages |
 | Light and dark viewer | Text, controls and overlays remain legible |
-| PDF report | Downloads; summary and one page per chosen finding; Korean text renders; heatmap note names DenseNet-121, fold 0 |
+| PDF report | Downloads; summary and one page per chosen finding; Korean text renders; heatmap note names DenseNet-121, all folds |
 | Separate browser sessions | Uploaded studies and map caches are not mixed |
 | Prediction failure | Image remains; prediction results clear and the analysis error appears |
 | Grad-CAM failure | Scores remain; overlay clears and the map error appears |

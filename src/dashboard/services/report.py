@@ -75,8 +75,8 @@ TEXT = {
         "weak": "Lower influence",
         "strong": "Higher influence",
         "caption": "Warm colors mark areas that raised this score the most. They show what the "
-        "model looked at, not the exact place or outline of a disease. The heatmap comes from "
-        "one model (DenseNet-121, fold 0); the scores come from the full ensemble.",
+        "model looked at, not the exact place or outline of a disease. The heatmap averages the "
+        "DenseNet-121 models (all folds); the scores come from the full ensemble.",
         "cam_empty": "No heatmap: no area of the image raised this score.",
         "cam_error": "The heatmap could not be loaded. The original image is shown instead.",
         "page": "Page {} of {}",
@@ -118,8 +118,8 @@ TEXT = {
         "weak": "기여도 낮음",
         "strong": "기여도 높음",
         "caption": "따뜻한 색은 이 점수를 가장 크게 높인 영역입니다. 모델이 주목한 부분을 "
-        "나타내며, 질환의 정확한 위치나 경계를 뜻하지 않습니다. 히트맵은 하나의 모델"
-        "(DenseNet-121, 폴드 0)에서 만들며, 점수는 전체 앙상블에서 계산합니다.",
+        "나타내며, 질환의 정확한 위치나 경계를 뜻하지 않습니다. 히트맵은 DenseNet-121 "
+        "모델(전체 폴드)의 평균이며, 점수는 전체 앙상블에서 계산합니다.",
         "cam_empty": "히트맵 없음: 이 점수를 높인 영역이 없습니다.",
         "cam_error": "히트맵을 불러오지 못해 원본 영상만 표시합니다.",
         "page": "{} / {} 페이지",
