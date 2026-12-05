@@ -33,4 +33,4 @@ Keep the component's fonts, image assets and relative paths together. The sample
 
 ## Startup cover
 
-The [patch script](../../scripts/patch_streamlit_loading.py) currently requires Streamlit `1.65.0`. Review it together with [requirements.txt](../../requirements.txt) when upgrading Streamlit. The patch changes an internal package template and checks the version before writing it. Its original template backup supports `--restore` in an installed environment; the next Docker build applies the patch again.
+The [patch script](../../scripts/patch_streamlit_loading.py) currently requires Streamlit `1.66.1`. Review it together with [requirements.txt](../../requirements.txt) when upgrading Streamlit. The patch changes an internal package template and checks the version before writing it. Its original template backup supports `--restore` in an installed environment; the next Docker build applies the patch again.

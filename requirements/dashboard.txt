@@ -1,5 +1,6 @@
 # Dashboard runtime only. The dashboard calls the API over HTTP; it does not run the model.
-streamlit==1.65.0
+# 1.66.1 is the first Streamlit that allows Pillow 13 (earlier releases require pillow<13).
+streamlit==1.66.1
 requests==2.34.2
 reportlab==5.1.0
 Pillow==13.0.0
