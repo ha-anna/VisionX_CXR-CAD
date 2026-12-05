@@ -2,7 +2,7 @@
 
 ## Load an image
 
-Choose the sample or upload one PNG/JPEG (up to 10 MB) or DICOM file (up to 17 MB). A DICOM file is de-identified and converted to PNG in the dashboard; the converted image is used for the preview, prediction, Grad-CAM and report, and the original file name is replaced with a neutral one. Loading an image does not automatically request prediction.
+Choose the sample or upload one PNG/JPEG (up to 10 MB) or DICOM file (up to 17 MB). A DICOM file is de-identified and converted to PNG in the dashboard; the converted image is used for the preview, prediction, Grad-CAM and report, and the original file name is replaced with a neutral one. Loading an image does not automatically request prediction. To try a DICOM file, upload `samples/sample-xray.dcm`, a synthetic sample with fake patient details.
 
 Empty, unsupported, oversized, multiple or unreadable uploads produce an upload error. Replacing a loaded study opens a confirmation dialog. Cancel keeps the current study. A successful replacement resets the prediction, selected finding, cached maps, reviewer assessment and optional study details.
 

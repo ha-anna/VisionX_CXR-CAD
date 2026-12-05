@@ -163,6 +163,7 @@ datasets/**
 # The data/** and datasets/** rules above already cover them.
 
 *.dcm
+!samples/sample-xray.dcm
 
 
 # ------------------------------------------------------------
