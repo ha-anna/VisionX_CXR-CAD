@@ -12,6 +12,10 @@ from torchvision.models import densenet121
 
 logger = logging.getLogger(__name__)
 
+# Grad-CAM images are for display; the heatmap itself has only 7 x 7 cells.
+OVERLAY_MAX_SIDE = 1024
+LAYER_MAX_SIDE = 512
+
 
 def validate_preprocessing(p):
     """Validate supported operations without fixing experiment parameter values."""
@@ -215,9 +219,11 @@ def grad_cam_overlay(model, target_layer, batch, image, class_index, label):
 
         empty = float(raw.max()) <= 1e-12
         cam = np.zeros_like(raw) if empty else raw / raw.max()
-        cam = cv2.resize(cam, image.size, interpolation=cv2.INTER_LINEAR)
+        display = image.convert("L")
+        display.thumbnail((OVERLAY_MAX_SIDE, OVERLAY_MAX_SIDE), Image.Resampling.LANCZOS)
+        cam = cv2.resize(cam, display.size, interpolation=cv2.INTER_LINEAR)
         cam = np.clip(cam, 0, 1)
-        base = np.asarray(image.convert("L").convert("RGB"), dtype=np.float32) / 255.0
+        base = np.asarray(display.convert("RGB"), dtype=np.float32) / 255.0
         color = cv2.applyColorMap(np.uint8(cam * 255), cv2.COLORMAP_JET)
         color = cv2.cvtColor(color, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
         alpha = 0.45 * cam[..., None]
@@ -225,7 +231,7 @@ def grad_cam_overlay(model, target_layer, batch, image, class_index, label):
         # Colors only, transparent where the influence is low. Lets the dashboard adjust the
         # X-ray (brightness, invert) without changing the heatmap colors.
         layer = Image.fromarray(np.dstack([np.uint8(color * 255), np.uint8(cam * 255)]), "RGBA")
-        layer.thumbnail((512, 512))
+        layer.thumbnail((LAYER_MAX_SIDE, LAYER_MAX_SIDE))
         return {
             "label": label,
             "heatmap": cam,

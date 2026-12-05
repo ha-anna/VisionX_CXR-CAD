@@ -22,7 +22,7 @@ The loader does not explicitly validate every requirement above. Verify a comple
 
 The loader constructs models, loads weights with `weights_only=True`, validates state dictionaries and sets evaluation mode. Preprocessing uses grayscale decoding (OpenCV, one decoder for all paths; Pillow only validates uploads), configured CLAHE/resize ordering, three-channel conversion and normalization. Optional horizontal-flip TTA averages sigmoid scores per model; scores are averaged within architectures and then across architectures. Per-label calibration converts clamped scores to logits, divides by temperature and applies sigmoid. Youden J cutoffs are applied to calibrated scores when available.
 
-Grad-CAM uses the first DenseNet-121 model, not the ensemble as a whole. It captures activations and gradients, normalizes and resizes the map, blends it with the image and encodes a PNG overlay. The prediction path computes a Top-1 overlay unless include_heatmap=false; the dashboard skips it and requests finding-specific maps. Calibration and explanations do not establish clinical validity.
+Grad-CAM uses the first DenseNet-121 model, not the ensemble as a whole. It captures activations and gradients, normalizes and resizes the map, blends it with the image at display size (at most 1024 px) and encodes a PNG overlay. The prediction path computes a Top-1 overlay unless include_heatmap=false; the dashboard skips it and requests finding-specific maps. Calibration and explanations do not establish clinical validity.
 
 ## Updating artifacts
 
