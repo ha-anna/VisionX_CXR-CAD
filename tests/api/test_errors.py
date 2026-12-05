@@ -156,3 +156,30 @@ def test_gradcam_can_leave_out_the_overlay(client):
 
     assert lean["heatmap_base64"] is None
     assert lean["layer_base64"] == full["layer_base64"]
+
+
+def test_gradcam_by_image_id_matches_an_upload(client):
+    label = client.app.state.ensemble[0]["class_names"][0]
+    data = encode(xray(), "PNG")
+    files = {"file": ("x.png", data, "image/png")}
+
+    image_id = predict(client, data).json()["image_id"]
+    by_id = client.post("/gradcam", params={"disease": label, "image_id": image_id})
+    by_upload = client.post("/gradcam", params={"disease": label}, files=files)
+
+    assert by_id.status_code == 200
+    assert by_id.json() == by_upload.json()
+
+
+def test_gradcam_with_an_unknown_image_id_is_404(client):
+    label = client.app.state.ensemble[0]["class_names"][0]
+
+    response = client.post("/gradcam", params={"disease": label, "image_id": "expired"})
+
+    assert response.status_code == 404
+
+
+def test_gradcam_needs_a_file_or_an_image_id(client):
+    label = client.app.state.ensemble[0]["class_names"][0]
+
+    assert client.post("/gradcam", params={"disease": label}).status_code == 422

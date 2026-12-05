@@ -52,8 +52,9 @@ def test_no_headers_without_the_key(monkeypatch):
 
 
 class Response:
-    def __init__(self, body):
+    def __init__(self, body, status_code=200):
         self.body = body
+        self.status_code = status_code
 
     def raise_for_status(self):
         pass
@@ -81,7 +82,7 @@ def test_gradcam_request_keeps_only_the_image_it_draws(monkeypatch, images, kept
         sent.update(kwargs)
         return Response({"disease": "Mass", **images})
 
-    monkeypatch.setattr(api_client.requests, "post", post)
+    monkeypatch.setattr(api_client.SESSION, "post", post)
     monkeypatch.setattr(api_client, "DASHBOARD_API_KEY", "")
 
     result = api_client.gradcam_request(b"png", "x.png", "image/png", "Mass")
@@ -95,7 +96,7 @@ def test_gradcam_request_keeps_only_the_image_it_draws(monkeypatch, images, kept
 )
 def test_gradcam_request_rejects_invalid_images(monkeypatch, images):
     monkeypatch.setattr(
-        api_client.requests, "post", lambda url, **kwargs: Response({"disease": "Mass", **images})
+        api_client.SESSION, "post", lambda url, **kwargs: Response({"disease": "Mass", **images})
     )
     monkeypatch.setattr(api_client, "DASHBOARD_API_KEY", "")
 
@@ -111,7 +112,7 @@ def test_uploads_get_more_than_a_few_seconds(monkeypatch):
         sent.append(kwargs["timeout"])
         return Response({"disease": "Mass", "heatmap_base64": None, "layer_base64": None})
 
-    monkeypatch.setattr(api_client.requests, "post", post)
+    monkeypatch.setattr(api_client.SESSION, "post", post)
     monkeypatch.setattr(api_client, "DASHBOARD_API_KEY", "")
 
     api_client.gradcam_request(b"png", "x.png", "image/png", "Mass")
@@ -119,3 +120,51 @@ def test_uploads_get_more_than_a_few_seconds(monkeypatch):
     assert sent == [api_client.REQUEST_TIMEOUT]
     upload, response = api_client.REQUEST_TIMEOUT
     assert upload >= 30 and response >= 60
+
+
+LAYER_ONLY = {"disease": "Mass", "heatmap_base64": None, "layer_base64": "LAYER"}
+
+
+def record_posts(monkeypatch, *responses):
+    """Answer each SESSION.post with the next response; return what was sent."""
+    sent = []
+
+    def post(url, **kwargs):
+        sent.append(kwargs)
+        return responses[len(sent) - 1]
+
+    monkeypatch.setattr(api_client.SESSION, "post", post)
+    monkeypatch.setattr(api_client, "DASHBOARD_API_KEY", "")
+    return sent
+
+
+def test_gradcam_by_image_id_sends_no_file(monkeypatch):
+    sent = record_posts(monkeypatch, Response(LAYER_ONLY))
+
+    result = api_client.gradcam_request(b"png", "x.png", "image/png", "Mass", image_id="abc")
+
+    assert result["layer"] == "LAYER"
+    assert len(sent) == 1
+    assert sent[0]["params"]["image_id"] == "abc"
+    assert "files" not in sent[0]
+
+
+@pytest.mark.parametrize("status", [404, 422])  # expired ID; API without image IDs
+def test_gradcam_uploads_the_file_when_the_id_is_not_accepted(monkeypatch, status):
+    sent = record_posts(monkeypatch, Response({"detail": "no"}, status), Response(LAYER_ONLY))
+
+    result = api_client.gradcam_request(b"png", "x.png", "image/png", "Mass", image_id="old")
+
+    assert result["layer"] == "LAYER"
+    assert len(sent) == 2
+    assert sent[1]["files"]["file"][1] == b"png"
+    assert "image_id" not in sent[1]["params"]
+
+
+def test_gradcam_without_an_id_uploads_the_file(monkeypatch):
+    sent = record_posts(monkeypatch, Response(LAYER_ONLY))
+
+    api_client.gradcam_request(b"png", "x.png", "image/png", "Mass")
+
+    assert len(sent) == 1
+    assert "files" in sent[0]

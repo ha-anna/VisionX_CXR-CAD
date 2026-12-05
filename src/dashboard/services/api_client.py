@@ -11,6 +11,11 @@ from settings import API_URL, DASHBOARD_API_KEY, DASHBOARD_PROXY_HOPS, LABELS
 # dashboard reset the connection and showed "Could not reach the analysis service".
 REQUEST_TIMEOUT = (30, 60)
 
+# One connection pool for every API call, so later calls reuse an open HTTPS connection instead
+# of a new TCP and TLS handshake each time. Shared by all Streamlit sessions; urllib3's pool is
+# thread-safe.
+SESSION = requests.Session()
+
 
 def viewer_ip(forwarded_for: list[str], peer: str | None, hops: int) -> str:
     """The viewer's IP: the X-Forwarded-For entry ``hops`` places from the right.
@@ -76,7 +81,7 @@ def validate_response(data):
 
 
 def prediction_request(raw, name, mime):
-    response = requests.post(
+    response = SESSION.post(
         f"{API_URL}/predict",
         params={"include_heatmap": "false"},
         files={"file": (name, raw, mime)},
@@ -96,19 +101,38 @@ def prediction_request(raw, name, mime):
         "inference_time_ms": data["inference_time_ms"],
         "thresholds_applied": data.get("thresholds_applied", False),
         "cutoffs": data.get("cutoffs") or {},
+        # Lets /gradcam use the image the API already has; older APIs do not send it.
+        "image_id": data.get("image_id") if isinstance(data.get("image_id"), str) else None,
     }
 
     return validate_response(dashboard_data)
 
 
-def gradcam_request(raw, name, mime, disease):
-    response = requests.post(
-        f"{API_URL}/gradcam",
-        params={"disease": disease, "include_overlay": "false"},
-        files={"file": (name, raw, mime)},
-        timeout=REQUEST_TIMEOUT,
-        headers=request_headers(),
-    )
+def gradcam_request(raw, name, mime, disease, image_id=None):
+    """Grad-CAM for one finding, by image ID when there is one, otherwise by upload.
+
+    The ID avoids sending the whole X-ray again for every finding. If the API no longer knows
+    the ID (it expired, or the API restarted) or does not support IDs, the file is uploaded.
+    """
+    params = {"disease": disease, "include_overlay": "false"}
+    response = None
+    if image_id:
+        response = SESSION.post(
+            f"{API_URL}/gradcam",
+            params={**params, "image_id": image_id},
+            timeout=REQUEST_TIMEOUT,
+            headers=request_headers(),
+        )
+        if response.status_code in (404, 422):
+            response = None
+    if response is None:
+        response = SESSION.post(
+            f"{API_URL}/gradcam",
+            params=params,
+            files={"file": (name, raw, mime)},
+            timeout=REQUEST_TIMEOUT,
+            headers=request_headers(),
+        )
     response.raise_for_status()
 
     data = response.json()
