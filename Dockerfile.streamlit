@@ -1,0 +1,19 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /workspace
+
+# Only the dashboard's own packages: no PyTorch, OpenCV or test tools.
+COPY requirements/dashboard.txt requirements/dashboard.txt
+
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir -r requirements/dashboard.txt \
+    && python -m pip check
+
+COPY . .
+
+RUN python scripts/patch_streamlit_loading.py
+
+CMD ["python", "--version"]

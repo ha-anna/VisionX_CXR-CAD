@@ -1,0 +1,35 @@
+# Dashboard configuration
+
+## Runtime settings
+
+| Setting | Purpose | Source |
+| --- | --- | --- |
+| `API_URL` | FastAPI base URL, reachable from the Streamlit server | [settings.py](../../src/dashboard/settings.py) |
+| `DASHBOARD_API_KEY` | Optional secret matching the API's value; lets the API rate-limit each browser session separately | [settings.py](../../src/dashboard/settings.py) |
+| `PORT` | Listening port supplied by Render and consumed by the start command | [Deployment guide](deployment.md) |
+| `MAX_BYTES` | Dashboard upload byte limit | [settings.py](../../src/dashboard/settings.py) |
+| `LABELS` | Expected disease labels in the prediction response | [settings.py](../../src/dashboard/settings.py) |
+| `SAMPLE_IMAGE` and `FAVICON` | Bundled asset paths | [settings.py](../../src/dashboard/settings.py) |
+| `MAX_DICOM_BYTES` | DICOM upload limit | [settings.py](../../src/dashboard/settings.py) |
+
+When `API_URL` is unset, the code defaults to `http://localhost:8000` and removes trailing slashes. An explicitly empty value does not use that default. Set a nonempty HTTPS base URL in Render; `localhost` would refer to the dashboard container.
+
+The dashboard reads the process environment directly. Merely editing a local `.env` file does not load it into the dashboard. Export the value before starting Streamlit, or set it in Render's environment settings. Restart or redeploy after changing it.
+
+The dashboard accepts PNG and JPEG up to `MAX_BYTES` (10 MiB) and DICOM up to `MAX_DICOM_BYTES` (17 MiB). The DICOM limit stays below Streamlit's 25 MB browser-message limit after base64 encoding; DICOM images are converted and, if needed, shrunk to fit `MAX_BYTES` before they are sent to the API. The API and reverse proxy enforce their own limits; consult [API configuration](../api/configuration.md) instead of assuming the frontend limit is the only restriction.
+
+## API requests
+
+Both prediction and Grad-CAM use a 5-second connection timeout and a 60-second read timeout. These values are implemented in [api_client.py](../../src/dashboard/services/api_client.py), not environment variables. A read timeout is not a guaranteed total execution deadline. When `DASHBOARD_API_KEY` is set, both requests also send `X-VisionX-Key` and `X-VisionX-Session`, a random ID kept in Streamlit session state. Without it, all dashboard users share the dashboard host's rate limit.
+
+The dashboard does not need a model bundle, Hugging Face download token, API-domain setting or UptimeRobot key to make these requests. Those belong to the API deployment. Its Dockerfile currently installs the shared project requirements, including ML packages, even though inference runs elsewhere.
+
+## Appearance and assets
+
+[.streamlit/config.toml](../../.streamlit/config.toml) configures the outer Streamlit theme. The custom viewer has its own [stylesheet](../../src/dashboard/components/viewer/viewer.css), theme toggle and [English/Korean copy](../../src/dashboard/components/viewer/i18n/copy.js).
+
+Keep the component's fonts, image assets and relative paths together. The sample is under `src/dashboard/components/viewer/assets/`; page icons are under `src/dashboard/assets/`.
+
+## Startup cover
+
+The [patch script](../../scripts/patch_streamlit_loading.py) currently requires Streamlit `1.65.0`. Review it together with [requirements.txt](../../requirements.txt) when upgrading Streamlit. The patch changes an internal package template and checks the version before writing it. Its original template backup supports `--restore` in an installed environment; the next Docker build applies the patch again.

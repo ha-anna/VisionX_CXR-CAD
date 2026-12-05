@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="990" viewBox="0 0 960 990" role="img" aria-labelledby="title desc">
+<title id="title">Request protection</title>
+<desc id="desc">Admission checks and upload validation before the shared slot.. All flow directions and labels are preserved from the accompanying DOT source.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#64758b" stroke-width="1.7" stroke-linejoin="round"/></marker></defs>
+<rect width="960" height="990" rx="20" fill="#f6f8fb"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="36" y="36" width="5" height="61" rx="2" fill="#087b82"/>
+<text x="55" y="50" font-size="13" font-weight="700" letter-spacing="2" fill="#087b82">VISIONX / API ENGINEERING</text>
+<text x="55" y="85" font-size="30" font-weight="700" fill="#172b45">Request protection</text>
+<text x="55" y="115" font-size="17" fill="#42566f">Admission checks and upload validation before the shared slot.</text>
+<path d="M 280.0,230 L 280.0,300" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="239.5" y="253.0" width="81" height="24" rx="5" fill="#f6f8fb"/><text x="280.0" y="271.0" text-anchor="middle" font-size="17" fill="#42566f">forward</text>
+<path d="M 280.0,370 L 280.0,440" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="239.5" y="393.0" width="81" height="24" rx="5" fill="#f6f8fb"/><text x="280.0" y="411.0" text-anchor="middle" font-size="17" fill="#42566f">allowed</text>
+<path d="M 280.0,510 L 280.0,580" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="248.5" y="533.0" width="63" height="24" rx="5" fill="#f6f8fb"/><text x="280.0" y="551.0" text-anchor="middle" font-size="17" fill="#42566f">valid</text>
+<path d="M 280.0,650 L 280.0,720" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="235.0" y="673.0" width="90" height="24" rx="5" fill="#f6f8fb"/><text x="280.0" y="691.0" text-anchor="middle" font-size="17" fill="#42566f">acquired</text>
+<path d="M 280.0,790 L 280.0,840" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 490,335.0 L 650,335.0" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="520.5" y="323.0" width="99" height="24" rx="5" fill="#f6f8fb"/><text x="570.0" y="341.0" text-anchor="middle" font-size="17" fill="#42566f">exhausted</text>
+<path d="M 490,475.0 L 650,475.0" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="529.5" y="463.0" width="81" height="24" rx="5" fill="#f6f8fb"/><text x="570.0" y="481.0" text-anchor="middle" font-size="17" fill="#42566f">invalid</text>
+<path d="M 490,615.0 L 650,615.0" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="543.0" y="603.0" width="54" height="24" rx="5" fill="#f6f8fb"/><text x="570.0" y="621.0" text-anchor="middle" font-size="17" fill="#42566f">busy</text>
+<g id="node-c"><rect x="70" y="160" width="420" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="280.0" y="202.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Caddy body limit</text>
+</g>
+<g id="node-r"><rect x="70" y="300" width="420" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="280.0" y="342.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Per-client rate limiter</text>
+</g>
+<g id="node-v"><rect x="70" y="440" width="420" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="280.0" y="482.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Parse and validate upload</text>
+</g>
+<g id="node-g"><rect x="70" y="580" width="420" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="280.0" y="610.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Shared inference slot</text>
+<text x="280.0" y="634.0" text-anchor="middle" font-size="20" font-weight="400" fill="#172b45">waits up to 5 s</text>
+</g>
+<g id="node-i"><rect x="70" y="720" width="420" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="280.0" y="762.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Inference and response</text>
+</g>
+<g id="node-s"><rect x="70" y="840" width="420" height="70" rx="12" fill="#e6f3f3" stroke="#087b82" stroke-width="1.5"/>
+<text x="280.0" y="882.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Release slot</text>
+</g>
+<g id="node-x"><rect x="650" y="300" width="265" height="70" rx="12" fill="#fff1eb" stroke="#a64a21" stroke-width="1.5"/>
+<text x="782.5" y="330.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">429</text>
+<text x="782.5" y="354.0" text-anchor="middle" font-size="20" font-weight="400" fill="#172b45">Retry-After</text>
+</g>
+<g id="node-z"><rect x="650" y="440" width="265" height="70" rx="12" fill="#fff1eb" stroke="#a64a21" stroke-width="1.5"/>
+<text x="782.5" y="482.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">400 / 413 / 415 / 422</text>
+</g>
+<g id="node-y"><rect x="650" y="580" width="265" height="70" rx="12" fill="#fff1eb" stroke="#a64a21" stroke-width="1.5"/>
+<text x="782.5" y="610.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">503</text>
+<text x="782.5" y="634.0" text-anchor="middle" font-size="20" font-weight="400" fill="#172b45">Retry-After</text>
+</g>
+<path d="M36 945 H924" stroke="#d4dce6"/><text x="36" y="970" font-size="13" fill="#42566f">VISIONX</text><text x="924" y="970" text-anchor="end" font-size="13" fill="#42566f">request-protection / schematic</text></g></svg>

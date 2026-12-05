@@ -1,0 +1,184 @@
+name: Deploy API
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visionx-production
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: Run CI
+    uses: ./.github/workflows/ci.yaml
+  deploy:
+    needs: checks
+    if: >-
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+      DEPLOY_SHA: ${{ github.sha }}
+      DEPLOY_BRANCH: ${{ github.ref_name }}
+
+    steps:
+      - name: Configure SSH
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          : "${VPS_HOST:?Missing VPS_HOST}"
+          : "${VPS_SSH_KEY:?Missing VPS_SSH_KEY}"
+          : "${VPS_KNOWN_HOSTS:?Missing VPS_KNOWN_HOSTS}"
+
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/visionx_deploy"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/visionx_deploy" "$HOME/.ssh/known_hosts"
+
+      - name: Build and deploy on Hostinger
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Validate values before passing them to the remote shell.
+          [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+          case "$DEPLOY_BRANCH" in
+            main)
+              ;;
+            *)
+              echo "Deployment branch is not allowed."
+              exit 1
+              ;;
+          esac
+
+          ssh \
+            -i "$HOME/.ssh/visionx_deploy" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=10 \
+            "deploy@$VPS_HOST" \
+            bash -s -- "$DEPLOY_SHA" "$DEPLOY_BRANCH" <<'REMOTE'
+          set -euo pipefail
+
+          DEPLOY_SHA="$1"
+          DEPLOY_BRANCH="$2"
+
+          [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+          case "$DEPLOY_BRANCH" in
+            main)
+              ;;
+            *)
+              echo "Deployment branch is not allowed."
+              exit 1
+              ;;
+          esac
+
+          # Prevent overlapping deployments on the VPS.
+          exec 9>/var/lock/visionx-deploy.lock
+          flock -n 9 || {
+            echo "Another deployment is already running."
+            exit 1
+          }
+
+          cd /opt/visionx
+
+          # Preserve any local source changes.
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "The VPS checkout has local changes. Resolve them before deploying."
+            exit 1
+          fi
+
+          # Fetch the selected branch and deploy the exact workflow commit.
+          git fetch origin \
+            "+refs/heads/${DEPLOY_BRANCH}:refs/remotes/origin/${DEPLOY_BRANCH}"
+          git merge-base --is-ancestor \
+            "$DEPLOY_SHA" "refs/remotes/origin/$DEPLOY_BRANCH"
+          git checkout --detach "$DEPLOY_SHA"
+
+          test -f .env
+          export IMAGE_TAG="$DEPLOY_SHA"
+
+          compose() {
+            docker compose \
+              --project-name visionx \
+              --env-file .env \
+              -f deploy/compose.prod.yaml \
+              "$@"
+          }
+
+          # Validate without printing resolved secrets.
+          compose config --quiet
+
+          # Keep the existing API running during the build.
+          compose build api
+
+          # Pull the reverse proxy image.
+          compose pull caddy
+
+          # Deploy the API and reverse proxy.
+          if ! compose up \
+            --detach \
+            --no-build \
+            --pull never \
+            --wait \
+            --wait-timeout 300 \
+            api caddy; then
+            echo "Deployment failed. Automatic rollback is not configured yet."
+            compose ps
+            compose logs --tail=50 api caddy
+            exit 1
+          fi
+
+          # Validate and reload the reverse proxy configuration.
+          compose exec -T caddy \
+            caddy validate \
+            --config /etc/caddy/Caddyfile \
+            --adapter caddyfile
+
+          compose exec -T caddy \
+            caddy reload \
+            --config /etc/caddy/Caddyfile \
+            --adapter caddyfile
+
+          # Verify the public HTTPS endpoint.
+          API_DOMAIN="$(compose exec -T caddy printenv API_DOMAIN)"
+
+          if ! curl \
+            --fail \
+            --silent \
+            --show-error \
+            --retry 12 \
+            --retry-all-errors \
+            --retry-delay 5 \
+            --max-time 10 \
+            "https://${API_DOMAIN}/health"; then
+            echo "Public HTTPS health check failed."
+            compose logs --tail=50 caddy
+            exit 1
+          fi
+
+          echo "Deployment healthy: $DEPLOY_SHA"
+          REMOTE
+
+      - name: Remove SSH credentials
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$HOME/.ssh/visionx_deploy"
+

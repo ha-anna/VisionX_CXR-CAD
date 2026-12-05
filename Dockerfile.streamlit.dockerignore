@@ -1,0 +1,14 @@
+# Allowlist: the dashboard image gets only what it needs to run.
+# Everything else (models, checkpoints, data, .env, secrets) never enters the build.
+*
+
+!requirements/dashboard.txt
+!src/
+!samples/sample-xray.dcm
+!.streamlit/
+!scripts/patch_streamlit_loading.py
+
+# Never include caches, even inside allowed folders.
+**/__pycache__
+**/*.pyc
+**/.DS_Store

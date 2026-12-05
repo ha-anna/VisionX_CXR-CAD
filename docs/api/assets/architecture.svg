@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1060" viewBox="0 0 960 1060" role="img" aria-labelledby="title desc">
+<title id="title">Runtime architecture</title>
+<desc id="desc">From the browser to the verified model bundle.. All flow directions and labels are preserved from the accompanying DOT source.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#64758b" stroke-width="1.7" stroke-linejoin="round"/></marker></defs>
+<rect width="960" height="1060" rx="20" fill="#f6f8fb"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="36" y="36" width="5" height="61" rx="2" fill="#087b82"/>
+<text x="55" y="50" font-size="13" font-weight="700" letter-spacing="2" fill="#087b82">VISIONX / API ENGINEERING</text>
+<text x="55" y="85" font-size="30" font-weight="700" fill="#172b45">Runtime architecture</text>
+<text x="55" y="115" font-size="17" fill="#42566f">From the browser to the verified model bundle.</text>
+<path d="M 480.0,230 L 480.0,280" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="462.0" y="243.0" width="36" height="24" rx="5" fill="#f6f8fb"/><text x="480.0" y="261.0" text-anchor="middle" font-size="17" fill="#42566f">UI</text>
+<path d="M 480.0,350 L 480.0,400" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="448.5" y="363.0" width="63" height="24" rx="5" fill="#f6f8fb"/><text x="480.0" y="381.0" text-anchor="middle" font-size="17" fill="#42566f">HTTPS</text>
+<path d="M 480.0,470 L 480.0,520" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="412.5" y="483.0" width="135" height="24" rx="5" fill="#f6f8fb"/><text x="480.0" y="501.0" text-anchor="middle" font-size="17" fill="#42566f">internal HTTP</text>
+<path d="M 480.0,590 L 480.0,640" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 480.0,710 L 480.0,760" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="399.0" y="723.0" width="162" height="24" rx="5" fill="#f6f8fb"/><text x="480.0" y="741.0" text-anchor="middle" font-size="17" fill="#42566f">validated upload</text>
+<path d="M 480.0,830 L 480.0,880" fill="none" stroke="#64758b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="439.5" y="843.0" width="81" height="24" rx="5" fill="#f6f8fb"/><text x="480.0" y="861.0" text-anchor="middle" font-size="17" fill="#42566f">weights</text>
+<path d="M127.5 340 V435 H245" fill="none" stroke="#64758b" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="142.0" y="423" width="72" height="24" rx="5" fill="#f6f8fb"/><text x="178" y="441" text-anchor="middle" font-size="17" fill="#42566f">health</text>
+<g id="node-u"><rect x="245" y="160" width="470" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="480.0" y="202.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Browser</text>
+</g>
+<g id="node-d"><rect x="245" y="280" width="470" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="480.0" y="322.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Streamlit dashboard</text>
+</g>
+<g id="node-c"><rect x="245" y="400" width="470" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="480.0" y="430.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Caddy</text>
+<text x="480.0" y="454.0" text-anchor="middle" font-size="20" font-weight="400" fill="#172b45">TLS and body limit</text>
+</g>
+<g id="node-a"><rect x="245" y="520" width="470" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="480.0" y="550.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">FastAPI</text>
+<text x="480.0" y="574.0" text-anchor="middle" font-size="20" font-weight="400" fill="#172b45">private Docker network</text>
+</g>
+<g id="node-r"><rect x="245" y="640" width="470" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="480.0" y="670.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Per-client rate limiter</text>
+<text x="480.0" y="694.0" text-anchor="middle" font-size="20" font-weight="400" fill="#172b45">and inference slot</text>
+</g>
+<g id="node-m"><rect x="245" y="760" width="470" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="480.0" y="802.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">PyTorch inference</text>
+</g>
+<g id="node-b"><rect x="245" y="880" width="470" height="70" rx="12" fill="#e6f3f3" stroke="#087b82" stroke-width="1.5"/>
+<text x="480.0" y="922.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Verified model bundle</text>
+</g>
+<g id="node-o"><rect x="35" y="270" width="185" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
+<text x="127.5" y="300.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Availability</text>
+<text x="127.5" y="324.0" text-anchor="middle" font-size="20" font-weight="400" fill="#172b45">monitor</text>
+</g>
+<path d="M36 1015 H924" stroke="#d4dce6"/><text x="36" y="1040" font-size="13" fill="#42566f">VISIONX</text><text x="924" y="1040" text-anchor="end" font-size="13" fill="#42566f">architecture / schematic</text></g></svg>

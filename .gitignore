@@ -163,6 +163,7 @@ datasets/**
 # The data/** and datasets/** rules above already cover them.
 
 *.dcm
+!samples/sample-xray.dcm
 
 
 # ------------------------------------------------------------
@@ -172,6 +173,9 @@ datasets/**
 models/**
 checkpoints/
 weights/
+configs/
+splits/
+reports/
 
 !models/README.md
 !models/.gitkeep
@@ -248,3 +252,7 @@ docker-compose.override.yml
 *.rej
 
 .cache/
+*.gz
+
+# Hugging Face credentials
+hf_token

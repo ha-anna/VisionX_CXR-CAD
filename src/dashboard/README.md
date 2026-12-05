@@ -1,68 +1,67 @@
-# VisionX Streamlit UI
 
-Standalone starter matching the proposed two-column screen. No checkpoint is loaded in the dashboard. The API is a separate service and is not included here.
+# VisionX dashboard
 
-## Organized layout
+Run `make api` and `make dashboard` from the repository root in separate terminals. Open [http://localhost:8501](http://localhost:8501). Set `API_URL` to use a hosted backend. Make and Docker Compose both launch `src/dashboard/app.py`.
 
-- `dashboard.py`: page orchestration, upload handling, analysis action, and session state.
-- `api_client.py`: HTTP requests and response validation.
-- `image_utils.py`: upload/Base64 decoding.
-- `components.py`: image viewer, score bars, and result panels.
-- `styles.py`: centralized styling.
-- `settings.py`: labels, API URL, and upload limit.
-- `preview.py`: explicitly illustrative responses.
-- `app.py`: compatibility launcher for the original run command.
+## Where to make changes
 
-The Overview layout preserves the original two-column screen. Image focus uses a wider page and puts the results below the image viewer. In Image focus, select Compare both, Original only, or Grad-CAM only. A single image uses the full viewer width. Switching layouts retains the current API response and does not rerun inference. Images keep their aspect ratio; this is a larger viewer, not a pan/zoom tool and cannot recover detail absent from the supplied image.
+| Location | Responsibility |
+| --- | --- |
+| `app.py` | Page configuration, favicon, and viewer startup |
+| `settings.py` | API URL, disease labels, upload limits, and file paths |
+| `state.py` | Image loading, session state, prediction results, Grad-CAM caching, and report generation state |
+| `services/api_client.py` | FastAPI requests and response handling |
+| `services/images.py` | Image decoding and DICOM conversion |
+| `services/report.py` | PDF report generation |
+| `components/controller.py` | Streamlit reruns and event dispatch |
+| `components/bridge.py`, `components/events.py` | Component event validation and typed event handling |
+| `before_upload.py` | Register the custom component under its original Streamlit identity |
+| `components/viewer/` | Component template, viewer interactions, stylesheets, and fonts |
+| `components/viewer/i18n/copy.js` | Shared English/Korean translations and disease labels |
+| `assets/` | Page icons |
+| `components/viewer/assets/` | Bundled sample X-ray |
 
-## Run
+## Viewer behavior
 
-From this directory, using your project Python environment:
+The viewer's HTML is served by Streamlit as part of the registered component. The same viewer handles onboarding, loaded images, analysis, and review.
 
-```
-make dashboard
-```
+The browser maintains the interactive divider, zoom and pan, image adjustments, theme, language, patient details, reviewer assessment, and PDF report dialog across ordinary Streamlit reruns.
 
-For integration into the existing repository, merge only missing dependencies into its requirements file and preserve the team's agreed versions. Streamlit configuration is resolved from the working directory: copy `.streamlit/config.toml` to the repository root if launching from there.
+Upload one PNG/JPEG up to 10 MB, one DICOM up to 17 MB, or choose the sample. **Analyze image** submits the image to `/predict`. The results list shows all 14 scores and the API's threshold decisions.
 
-The default API URL is `http://localhost:8000`. Set `API_URL` to change it. Local Streamlit can reach a Docker API with port 8000 published. If Streamlit also runs in Docker, use the API's container/service hostname instead of localhost.
+The dashboard calls `/predict` with `include_heatmap=false` and fetches Grad-CAM separately from `/gradcam` per finding, caching successful responses for the current study.
 
-Use the preview toggle to inspect the design without an API. Its scores are explicitly illustrative; uploads do not generate simulated predictions. Analyze is disabled in preview mode.
+Prediction failures retain the image but clear results. Grad-CAM failures retain scores but clear the overlay. A successful image replacement resets the study.
 
-## API agreement
+Streamlit, Requests, and Pillow provide the frontend runtime. The backend runs separately.
 
-`POST /predict` must accept a multipart field named `file` and return:
+## DICOM
 
-```json
-{
-  "predictions": {
-    "Atelectasis": 0.1,
-    "Cardiomegaly": 0.1,
-    "Effusion": 0.1,
-    "Infiltration": 0.1,
-    "Mass": 0.1,
-    "Nodule": 0.1,
-    "Pneumonia": 0.1,
-    "Pneumothorax": 0.1,
-    "Consolidation": 0.1,
-    "Edema": 0.1,
-    "Emphysema": 0.1,
-    "Fibrosis": 0.1,
-    "Pleural_Thickening": 0.1,
-    "Hernia": 0.1
-  },
-  "detected_diseases": [],
-  "top1_disease": "Atelectasis",
-  "gradcam_heatmap": "data:image/png;base64,...",
-  "inference_time_ms": 123,
-  "model_version": "baseline-v1"
-}
-```
+`src/api/dicom.py` is the shared DICOM reader used by both the API and the dashboard.
 
-These are illustrative schema values, not model results. `gradcam_heatmap` accepts raw Base64 or a data URL. By default it is interpreted as an already blended overlay. If the API returns a colored heatmap alone, set `GRADCAM_IS_OVERLAY=false`; the app resizes and blends it onto the original image. Confirm map orientation/alignment with the model team. Grayscale activation matrices need to be converted to a colored PNG by the API.
+The dashboard converts a DICOM file to PNG and uses the same converted image for the preview, prediction, Grad-CAM, and PDF report. The DICOM header and original filename are discarded from the converted study.
 
-Detections are supplied by the API, not calculated from chart color bands. No findings does not mean a clinically normal image. Results are cleared when the upload or preview mode changes. The backend must independently validate uploads.
+Supported inputs are single-frame, uncompressed grayscale DICOM images with modality CR, DX, RG, OT, or no specified modality.
 
-## Validation status
+Unsupported inputs are rejected with an English/Korean error message, including:
 
-Python syntax and TOML configuration were checked. Streamlit/requests are not installed in the authoring runtime, so live rendering and real API integration remain unverified. Start in preview mode, then check real PNG/JPEG requests, Grad-CAM alignment, invalid uploads, API timeouts, and changing the uploaded image. The CSS intentionally keeps native uploader/button behavior; its internal Streamlit selectors may require adjustment after upgrades.
+- CT, MRI, and other unsupported modalities
+- Multi-frame images
+- Color images
+- Unsupported compression
+- Unsupported image orientation
+- Files marked `BurnedInAnnotation = YES`
+
+Text embedded in an image without the burned-in annotation marker cannot be automatically detected.
+
+## PDF report
+
+`services/report.py` generates PDF reports on the server with embedded Korean fonts.
+
+The first page contains a summary, followed by individual pages for each selected finding. Grad-CAM responses are retrieved using the existing session-local cache.
+
+Viewer adjustments such as zoom, brightness, contrast, inversion, and overlay opacity do not affect the generated report.
+
+## Documentation
+
+See the [dashboard documentation](../../docs/dashboard/README.md) for architecture, configuration, deployment, local development, user workflow, testing, and operations.
