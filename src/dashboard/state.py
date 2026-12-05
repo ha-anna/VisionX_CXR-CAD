@@ -127,7 +127,6 @@ def load_map(view):
     view["overlay_is_layer"] = bool(found["layer"])
 
 
-
 def start_report(view, request: ReportRequest):
     if (view.get("report") or {}).get("status") == "building":
         return

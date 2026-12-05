@@ -3,7 +3,6 @@ import io
 from fastapi import HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
 
-
 from src.api.config import (
     ALLOWED_FORMATS,
     MAX_IMAGE_HEIGHT,
