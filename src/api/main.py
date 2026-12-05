@@ -180,10 +180,13 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
                 include_heatmap=include_heatmap,
             )
     except ValueError as exc:
+        logger.warning("Upload could not be decoded for prediction: %s", exc)
         raise HTTPException(
             status_code=400, detail="File could not be decoded for inference."
         ) from exc
     except (RuntimeError, OSError) as exc:
+        # HTTPException is not logged by Starlette: without this a failing model is invisible.
+        logger.exception("Prediction failed")
         raise HTTPException(
             status_code=503, detail="The model could not process the image."
         ) from exc
@@ -239,10 +242,12 @@ async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
         overlay = png_base64(explanation["overlay"])
         layer = png_base64(explanation["layer"])
     except ValueError as exc:
+        logger.warning("Upload could not be decoded for Grad-CAM: %s", exc)
         raise HTTPException(
             status_code=400, detail="File could not be decoded for inference."
         ) from exc
     except (RuntimeError, OSError) as exc:
+        logger.exception("Grad-CAM failed for %s", disease)
         raise HTTPException(status_code=503, detail="Grad-CAM generation failed.") from exc
 
     return {"disease": disease, "heatmap_base64": overlay, "layer_base64": layer}
