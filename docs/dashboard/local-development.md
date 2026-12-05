@@ -31,7 +31,7 @@ make download-models
 make docker-up
 ```
 
-Open `http://localhost:8501`. The dashboard calls the local API at `http://api:8000`. Stop both with `make docker-down`.
+Open `http://localhost:8501`. The dashboard calls the local API at `http://api:8000`. Stop both with `make docker-down`. The Dev Container forwards the same ports (8000 and 8501); close it or stop forwarding those ports before running `make docker-up`.
 
 ## Match the Docker startup cover
 
