@@ -73,4 +73,12 @@ USER visionx
 
 EXPOSE 8000
 
-CMD ["python", "-m", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# Trust X-Forwarded-For only from Docker's private networks, where Caddy runs. Clients that reach
+# the port directly cannot choose their IP, and so cannot get fresh rate-limit quotas.
+# Override in compose if Docker uses another address pool on the host.
+ENV FORWARDED_ALLOW_IPS="172.16.0.0/12,192.168.0.0/16"
+
+# Exactly one worker: rate limits, the uptime cache and the single inference slot live in this
+# process, so more workers would multiply every limit and the model's memory.
+# tests/test_deploy_config.py checks both settings.
+CMD ["python", "-m", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers"]

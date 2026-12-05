@@ -121,3 +121,38 @@ def test_gradcam_decode_failure_is_400(client, monkeypatch):
         "/gradcam", params={"disease": "Effusion"}, files={"file": ("x.png", data, "image/png")}
     )
     assert response.status_code == 400
+
+
+def test_a_failing_model_is_logged(client, monkeypatch, caplog):
+    def broken(*args, **kwargs):
+        raise RuntimeError("CUDA-free but still broken")
+
+    monkeypatch.setattr(api_main, "analyze_ensemble", broken)
+    monkeypatch.setattr(api_main, "ensemble_grad_cam", broken)
+    labels = client.app.state.ensemble[0]["class_names"]
+    files = {"file": ("x.png", encode(xray(), "PNG"), "image/png")}
+
+    with caplog.at_level("ERROR", logger="visionx.api"):
+        assert client.post("/predict", files=files).status_code == 503
+        gradcam = client.post("/gradcam", params={"disease": labels[0]}, files=files)
+        assert gradcam.status_code == 503
+
+    failures = [record for record in caplog.records if record.levelname == "ERROR"]
+    assert [record.getMessage() for record in failures] == [
+        "Prediction failed",
+        f"Grad-CAM failed for {labels[0]}",
+    ]
+    assert all(record.exc_info for record in failures)  # with the traceback
+
+
+def test_gradcam_can_leave_out_the_overlay(client):
+    label = client.app.state.ensemble[0]["class_names"][0]
+    files = {"file": ("x.png", encode(xray(), "PNG"), "image/png")}
+
+    full = client.post("/gradcam", params={"disease": label}, files=files).json()
+    lean = client.post(
+        "/gradcam", params={"disease": label, "include_overlay": "false"}, files=files
+    ).json()
+
+    assert lean["heatmap_base64"] is None
+    assert lean["layer_base64"] == full["layer_base64"]

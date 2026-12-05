@@ -1,16 +1,39 @@
 import math
-from uuid import uuid4
 
 import requests
 import streamlit as st
-from settings import API_URL, DASHBOARD_API_KEY, LABELS
+from settings import API_URL, DASHBOARD_API_KEY, DASHBOARD_PROXY_HOPS, LABELS
+
+
+def viewer_ip(forwarded_for: list[str], peer: str | None, hops: int) -> str:
+    """The viewer's IP: the X-Forwarded-For entry ``hops`` places from the right.
+
+    Each proxy appends the address it received the request from, and Render keeps whatever
+    X-Forwarded-For the browser sent, so only entries added by our own proxies can be
+    trusted. Counting from the right skips anything the viewer wrote. With fewer entries
+    than hops the request did not pass those proxies (local development): the address of
+    the connection itself is used.
+    """
+    entries = [entry.strip() for value in forwarded_for for entry in value.split(",")]
+    entries = [entry for entry in entries if entry]
+    if hops > 0 and len(entries) >= hops:
+        return entries[-hops]
+    return peer or ""
 
 
 def request_headers():
+    """Identify the viewer to the API so each one gets its own rate limit.
+
+    Without the shared key the API cannot trust the forwarded IP, and every dashboard
+    viewer shares the dashboard host's limit.
+    """
     if not DASHBOARD_API_KEY:
         return {}
-    session_id = st.session_state.setdefault("visionx_session_id", uuid4().hex)
-    return {"X-VisionX-Key": DASHBOARD_API_KEY, "X-VisionX-Session": session_id}
+    context = st.context
+    viewer = viewer_ip(
+        context.headers.get_all("X-Forwarded-For"), context.ip_address, DASHBOARD_PROXY_HOPS
+    )
+    return {"X-VisionX-Key": DASHBOARD_API_KEY, "X-VisionX-Client": viewer}
 
 
 def validate_response(data):
@@ -70,7 +93,7 @@ def prediction_request(raw, name, mime):
 def gradcam_request(raw, name, mime, disease):
     response = requests.post(
         f"{API_URL}/gradcam",
-        params={"disease": disease},
+        params={"disease": disease, "include_overlay": "false"},
         files={"file": (name, raw, mime)},
         timeout=(5, 60),
         headers=request_headers(),
@@ -85,11 +108,11 @@ def gradcam_request(raw, name, mime, disease):
         raise ValueError("The API response is missing the Grad-CAM image field.")
 
     heatmap = data["heatmap_base64"]
-    if heatmap is not None and (not isinstance(heatmap, str) or not heatmap):
-        raise ValueError("The API returned an invalid Grad-CAM image.")
-
     layer = data.get("layer_base64")  # Older APIs do not send it.
-    return {
-        "heatmap": heatmap,
-        "layer": layer if heatmap and isinstance(layer, str) and layer else None,
-    }
+    for image in (heatmap, layer):
+        if image is not None and (not isinstance(image, str) or not image):
+            raise ValueError("The API returned an invalid Grad-CAM image.")
+
+    # The viewer and the report draw the layer when there is one. The overlay is kept only for
+    # APIs without layers, so the session cache does not hold up to 14 images it never shows.
+    return {"heatmap": None if layer else heatmap, "layer": layer}

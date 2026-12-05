@@ -905,6 +905,10 @@ function paintErrors() {
         "PNG, JPEG 또는 DICOM 영상을 선택하세요."
       ),
       empty: both("This file is empty.", "빈 파일입니다."),
+      too_many_pixels: both(
+        "The image is too large. The limit is 8,192 pixels per side and 16 megapixels.",
+        "영상이 너무 큽니다. 한 변 8,192픽셀, 전체 1,600만 픽셀까지 가능합니다."
+      ),
       unreadable: both(
         "The image could not be opened. Choose another file.",
         "영상을 열 수 없습니다. 다른 파일을 선택하세요."

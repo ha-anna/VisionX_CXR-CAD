@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
-from src.api.config import MAX_CONCURRENT_INFERENCES
+from src.api.config import MAX_CONCURRENT_DECODES, MAX_CONCURRENT_INFERENCES
 from src.api.inference_slot import inference_slot
 from src.api.middleware.rate_limit import RateLimitMiddleware
 from src.api.schemas import (
@@ -25,11 +25,12 @@ from src.api.schemas import (
     Top1,
 )
 from src.api.uploads import read_upload
-from src.api.uptime import get_uptime
+from src.api.uptime import UptimeUnavailable, get_uptime
 from src.models.inference import (
     analyze_ensemble,
     ensemble_grad_cam,
     load_ensemble_models,
+    validate_temperatures,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -75,6 +76,7 @@ async def lifespan(app: FastAPI):
             "Model bundle labels must match DISEASES in src/data/labels.py; "
             "the dashboard expects exactly these 14."
         )
+    validate_temperatures(config)
 
     app.state.youden_thresholds = {}
     calibrated_thresholds = config.get("thresholds_calibrated")
@@ -93,6 +95,7 @@ async def lifespan(app: FastAPI):
     app.state.model_version = bundle_dir.name
     app.state.ensemble_lock = Lock()
     app.state.inference_limiter = CapacityLimiter(MAX_CONCURRENT_INFERENCES)
+    app.state.decode_limiter = CapacityLimiter(MAX_CONCURRENT_DECODES)
 
     app.state.model_ready = False
     started = time.perf_counter()
@@ -111,6 +114,7 @@ async def lifespan(app: FastAPI):
         del app.state.model_version
         del app.state.ensemble_lock
         del app.state.inference_limiter
+        del app.state.decode_limiter
         del app.state.model_ready
 
 
@@ -129,9 +133,12 @@ def png_base64(image):
 
 
 def loaded_ensemble():
-    """The loaded (config, models_by_arch), or 503 while the API is starting or stopping."""
+    """The loaded (config, models_by_arch), or 503 unless the warm-up prediction succeeded.
+
+    Matches /health: a bundle that failed warm-up would otherwise answer 500 on every request.
+    """
     ensemble = getattr(app.state, "ensemble", None)
-    if ensemble is None:
+    if ensemble is None or not getattr(app.state, "model_ready", False):
         raise HTTPException(status_code=503, detail="The model is currently unavailable.")
     return ensemble
 
@@ -160,7 +167,8 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
     start = time.perf_counter()
     config, models_by_arch = loaded_ensemble()
 
-    data, _ = await read_upload(file)  # validation happens before taking the slot
+    # Validation happens before taking the inference slot.
+    data, _ = await read_upload(file, app.state.decode_limiter)
     try:
         async with inference_slot(request):
             scores, top_label, heatmap_base64 = await run_in_threadpool(
@@ -172,10 +180,13 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
                 include_heatmap=include_heatmap,
             )
     except ValueError as exc:
+        logger.warning("Upload could not be decoded for prediction: %s", exc)
         raise HTTPException(
             status_code=400, detail="File could not be decoded for inference."
         ) from exc
     except (RuntimeError, OSError) as exc:
+        # HTTPException is not logged by Starlette: without this a failing model is invisible.
+        logger.exception("Prediction failed")
         raise HTTPException(
             status_code=503, detail="The model could not process the image."
         ) from exc
@@ -204,13 +215,18 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
 
 
 @app.post("/gradcam")
-async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
+async def gradcam(
+    request: Request, disease: str, file: UploadFile = File(...), include_overlay: bool = True
+):
+    """Grad-CAM for one finding. ``include_overlay=false`` returns only the transparent layer,
+    for clients that draw it over their own copy of the image (the dashboard does)."""
     config, models_by_arch = loaded_ensemble()
 
     if disease not in config["class_names"]:
         raise HTTPException(status_code=422, detail="Unknown disease label.")
 
-    data, _ = await read_upload(file)  # validation happens before taking the slot
+    # Validation happens before taking the inference slot.
+    data, _ = await read_upload(file, app.state.decode_limiter)
 
     try:
         async with inference_slot(request):
@@ -227,23 +243,25 @@ async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
         if explanation["empty"]:
             return {"disease": disease, "heatmap_base64": None, "layer_base64": None}
 
-        overlay = png_base64(explanation["overlay"])
+        overlay = png_base64(explanation["overlay"]) if include_overlay else None
         layer = png_base64(explanation["layer"])
     except ValueError as exc:
+        logger.warning("Upload could not be decoded for Grad-CAM: %s", exc)
         raise HTTPException(
             status_code=400, detail="File could not be decoded for inference."
         ) from exc
     except (RuntimeError, OSError) as exc:
+        logger.exception("Grad-CAM failed for %s", disease)
         raise HTTPException(status_code=503, detail="Grad-CAM generation failed.") from exc
 
     return {"disease": disease, "heatmap_base64": overlay, "layer_base64": layer}
 
 
 @app.get("/uptime")
-def uptime():
+async def uptime():
     try:
-        return get_uptime()
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return await get_uptime()
+    except UptimeUnavailable as exc:
         raise HTTPException(
             status_code=503,
             detail="Uptime history is temporarily unavailable.",

@@ -1,4 +1,4 @@
-"""Install a startup cover in Streamlit 1.65.0 during the Docker build.
+"""Install a startup cover in Streamlit 1.66.1 during the Docker build.
 
 The original template is backed up alongside index.html. Run with --restore
 before starting Streamlit to restore that template. Recheck this integration
@@ -119,8 +119,8 @@ def main():
         index.write_text(original, encoding="utf-8")
         print("Restored the original Streamlit template.")
         return
-    if version("streamlit") != "1.65.0":
-        raise RuntimeError("This patch targets Streamlit 1.65.0. Review it before upgrading.")
+    if version("streamlit") != "1.66.1":
+        raise RuntimeError("This patch targets Streamlit 1.66.1. Review it before upgrading.")
     original = index.read_text(encoding="utf-8")
     updated = patch(original)
     if updated == original:

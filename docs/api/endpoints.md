@@ -48,15 +48,15 @@ A finding is flagged if its score meets its cutoff. Highest score does not imply
 curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/gradcam?disease=Infiltration"
 ```
 
-The query parameter `disease` must match an active label. Returns `{disease, heatmap_base64, layer_base64}`: `heatmap_base64` is the overlay, scaled down to at most 1024 px on its long side (smaller images keep their size), and `layer_base64` is a transparent RGBA heatmap of at most 512 px that the dashboard places over the image itself. Both are null when the explanation is empty. Explanations average Grad-CAM over all DenseNet-121 folds.
+The query parameter `disease` must match an active label. Returns `{disease, heatmap_base64, layer_base64}`: `heatmap_base64` is the overlay, scaled down to at most 1024 px on its long side (smaller images keep their size), and `layer_base64` is a transparent RGBA heatmap of at most 512 px that the dashboard places over the image itself. Both are null when the explanation is empty. With `include_overlay=false`, `heatmap_base64` is null and only the layer is returned; the dashboard uses this, because it draws the layer over its own copy of the image. Explanations average Grad-CAM over all DenseNet-121 folds.
 
 ## DICOM uploads
 
-`/predict` and `/gradcam` also accept DICOM files (detected by the `DICM` marker or a `.dcm`/`.dicom` name). The API removes patient identifiers and private tags, converts the pixels to an 8-bit PNG and continues as for any PNG; the DICOM header is not kept. Supported: single-frame, uncompressed grayscale images with modality CR, DX, RG, OT or none. Other files return 400 with a reason (for example CT, multi-frame, colour, compressed, rotated, or marked `BurnedInAnnotation = YES`). The 10 MB upload limit also applies; the dashboard shrinks larger DICOM images before sending them. See [dicom.py](../../src/api/dicom.py).
+`/predict` and `/gradcam` also accept DICOM files (detected by the `DICM` marker or a `.dcm`/`.dicom` name). The API removes patient identifiers and private tags, converts the pixels to an 8-bit PNG and continues as for any PNG; the DICOM header is not kept. Supported: single-frame, uncompressed grayscale images with modality CR, DX, RG, OT or none, within the same size limits as PNG and JPEG (8192 px per side, 16 MP). Compressed files, deflated ones included, are refused from the file header before the image is read. Other files return 400 with a reason (for example CT, multi-frame, colour, compressed, rotated, or marked `BurnedInAnnotation = YES`). The 10 MB upload limit also applies; the dashboard shrinks larger DICOM images before sending them. See [dicom.py](../../src/api/dicom.py).
 
 ## Uptime
 
-Returns `status`, `uptime` (percentage or null), and `days` (records with `date` and `uptime`). The window is 30 UTC calendar days including today. Pending or unavailable history is null, not zero. See [uptime.py](../../src/api/uptime.py). Results are cached for 60 seconds; failures are not cached.
+Returns `status`, `uptime` (percentage or null), and `days` (records with `date` and `uptime`). The window is 30 UTC calendar days including today. Pending or unavailable history is null, not zero. See [uptime.py](../../src/api/uptime.py). Results are cached for 60 seconds. At most one UptimeRobot request runs at a time and none for 30 seconds after a failure; meanwhile other requests get the last result if it is under 10 minutes old, otherwise 503.
 
 ## Errors
 

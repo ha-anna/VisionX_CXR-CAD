@@ -1,9 +1,13 @@
 import io
+import threading
+import time
 
+import anyio
 import pytest
 from fastapi import HTTPException, UploadFile
 from PIL import Image
 
+from src.api import uploads
 from src.api.config import MAX_UPLOAD_BYTES
 from src.api.uploads import read_upload
 
@@ -91,3 +95,67 @@ async def test_oversized_dimensions(size):
         await read_upload(upload)
 
     assert exc.value.status_code == 413
+
+
+@pytest.mark.anyio
+async def test_decoding_runs_off_the_event_loop(monkeypatch):
+    loop_thread = threading.get_ident()
+    decode_threads = []
+
+    def record_thread(data, filename):
+        decode_threads.append(threading.get_ident())
+        return data, None
+
+    monkeypatch.setattr(uploads, "decode_upload", record_thread)
+
+    await read_upload(make_upload())
+
+    assert decode_threads and decode_threads[0] != loop_thread
+
+
+@pytest.mark.anyio
+async def test_event_loop_keeps_running_while_an_upload_decodes(monkeypatch):
+    def slow_decode(data, filename):
+        time.sleep(0.3)
+        return data, None
+
+    monkeypatch.setattr(uploads, "decode_upload", slow_decode)
+    ticks = 0
+
+    async def tick():
+        nonlocal ticks
+        while True:
+            await anyio.sleep(0.01)
+            ticks += 1
+
+    async with anyio.create_task_group() as group:
+        group.start_soon(tick)
+        await read_upload(make_upload())
+        group.cancel_scope.cancel()
+
+    assert ticks >= 10  # a blocked loop would not tick at all during the 0.3 s decode
+
+
+@pytest.mark.anyio
+async def test_limiter_caps_parallel_decodes(monkeypatch):
+    lock = threading.Lock()
+    active = peak = 0
+
+    def slow_decode(data, filename):
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        time.sleep(0.05)
+        with lock:
+            active -= 1
+        return data, None
+
+    monkeypatch.setattr(uploads, "decode_upload", slow_decode)
+    limiter = anyio.CapacityLimiter(2)
+
+    async with anyio.create_task_group() as group:
+        for _ in range(6):
+            group.start_soon(read_upload, make_upload(), limiter)
+
+    assert peak == 2

@@ -7,7 +7,11 @@ import pydicom
 from PIL import Image
 from pydicom.dataset import Dataset
 from pydicom.errors import InvalidDicomError
+from pydicom.filereader import _read_file_meta_info, read_preamble
 from pydicom.pixels import apply_modality_lut, apply_voi_lut
+from pydicom.uid import ExplicitVRBigEndian, ExplicitVRLittleEndian, ImplicitVRLittleEndian
+
+from src.api.config import MAX_IMAGE_HEIGHT, MAX_IMAGE_PIXELS, MAX_IMAGE_WIDTH
 
 # Attributes that identify the patient or the visit. Removed before any further processing.
 IDENTIFYING_KEYWORDS = (
@@ -37,7 +41,11 @@ IDENTIFYING_KEYWORDS = (
 
 # Plain X-ray modalities. Files without a modality are accepted.
 SUPPORTED_MODALITIES = {"", "CR", "DX", "RG", "OT"}
-MAX_PIXELS = 50_000_000
+
+# Only uncompressed pixel data. Compressed transfer syntaxes (deflate, RLE, JPEG, ...) can expand
+# a small upload into gigabytes inside pydicom before any size check runs, so they are refused
+# from the file meta header alone.
+UNCOMPRESSED_SYNTAXES = {ImplicitVRLittleEndian, ExplicitVRLittleEndian, ExplicitVRBigEndian}
 
 
 class DicomError(ValueError):
@@ -65,8 +73,19 @@ def check_supported(ds: Dataset) -> None:
     if str(getattr(ds, "BurnedInAnnotation", "") or "").strip().upper() == "YES":
         raise DicomError("The image may contain printed patient details.", "dicom_burned_in")
     rows, columns = int(getattr(ds, "Rows", 0) or 0), int(getattr(ds, "Columns", 0) or 0)
-    if rows <= 0 or columns <= 0 or rows * columns > MAX_PIXELS:
+    # Same limits as PNG and JPEG uploads (src/api/config.py).
+    if (
+        rows <= 0
+        or columns <= 0
+        or rows > MAX_IMAGE_HEIGHT
+        or columns > MAX_IMAGE_WIDTH
+        or rows * columns > MAX_IMAGE_PIXELS
+    ):
         raise DicomError("DICOM image size is not supported.", "dicom_size")
+    # Uncompressed pixels must all be present in the file.
+    bits = int(getattr(ds, "BitsAllocated", 0) or 0)
+    if bits and len(ds.PixelData) < (rows * columns * bits + 7) // 8:
+        raise DicomError("DICOM image data is incomplete.")
 
 
 def orient(gray: np.ndarray, ds: Dataset) -> np.ndarray:
@@ -104,8 +123,29 @@ def remove_identifiers(ds: Dataset) -> Dataset:
     return ds
 
 
+def check_transfer_syntax(data: bytes) -> None:
+    """Refuse compressed DICOM using only the file meta header, before the dataset is parsed.
+
+    Files without the 'DICM' marker are checked too: pydicom still reads a file meta group at
+    the start of such files and would decompress the dataset it describes.
+    """
+    fp = io.BytesIO(data)
+    try:
+        read_preamble(fp, True)  # without the 'DICM' marker this rewinds to the start
+        meta = _read_file_meta_info(fp)
+    except Exception as exc:  # pydicom raises several types for malformed headers
+        raise DicomError("File is not a valid DICOM file.") from exc
+
+    syntax = meta.get("TransferSyntaxUID")
+    if syntax is not None and syntax not in UNCOMPRESSED_SYNTAXES:
+        raise DicomError(
+            "This DICOM encoding is not supported. Use uncompressed DICOM.", "dicom_compressed"
+        )
+
+
 def read_dicom(data: bytes) -> Dataset:
     """Parse DICOM bytes and return the dataset with identifiers already removed."""
+    check_transfer_syntax(data)
     try:
         ds = pydicom.dcmread(io.BytesIO(data), force=True)
     except (InvalidDicomError, EOFError, OSError, ValueError, TypeError) as exc:
@@ -120,10 +160,8 @@ def to_grayscale_uint8(ds: Dataset) -> np.ndarray:
     check_supported(ds)
     try:
         pixels = ds.pixel_array
-    except Exception as exc:  # pydicom raises several types for missing codecs
-        raise DicomError(
-            "This DICOM encoding is not supported. Use uncompressed DICOM.", "dicom_compressed"
-        ) from exc
+    except Exception as exc:  # compressed files are refused earlier, so the data is broken
+        raise DicomError("DICOM image data could not be read.") from exc
 
     gray = apply_modality_lut(pixels, ds)
     if "WindowCenter" in ds or "VOILUTSequence" in ds:
@@ -143,8 +181,19 @@ def to_grayscale_uint8(ds: Dataset) -> np.ndarray:
 
 
 def dicom_to_png(data: bytes) -> tuple[bytes, Image.Image]:
-    """Return de-identified PNG bytes and the matching PIL image for a DICOM upload."""
-    image = Image.fromarray(np.ascontiguousarray(to_grayscale_uint8(read_dicom(data))))
+    """Return de-identified PNG bytes and the matching PIL image for a DICOM upload.
+
+    Every failure is a DicomError, so callers answer 400 rather than 500. Malformed header
+    values (a non-numeric Rows, a broken window centre) surface from pydicom and numpy as
+    many exception types, at whichever line first reads them.
+    """
+    try:
+        gray = to_grayscale_uint8(read_dicom(data))
+    except (DicomError, MemoryError):
+        raise
+    except Exception as exc:
+        raise DicomError("File is not a valid DICOM file.") from exc
+    image = Image.fromarray(np.ascontiguousarray(gray))
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     return buffer.getvalue(), image

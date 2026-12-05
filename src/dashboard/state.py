@@ -11,18 +11,24 @@ import streamlit as st
 from components.events import ImageSelection, ReportRequest
 from PIL import Image
 from services.api_client import gradcam_request, prediction_request
-from services.images import DICOM_NAME, decode_image, dicom_as_png, is_dicom
+from services.images import (
+    DICOM_NAME,
+    ImageTooLarge,
+    decode_image,
+    dicom_as_png,
+    is_dicom,
+    preview_url,
+)
 from services.report import build_report
 
 from src.api.dicom import DicomError
 
 
-def image_view(selection: ImageSelection, mime: str, image_id: str) -> dict:
-    encoded = b64encode(selection.data).decode("ascii")
+def image_view(selection: ImageSelection, image_url: str, image_id: str) -> dict:
     return {
         "image_id": image_id,
         "filename": selection.name,
-        "image_url": f"data:{mime};base64,{encoded}",
+        "image_url": image_url,
         "phase": "ready",
         "result": None,
     }
@@ -32,6 +38,7 @@ def load_image(selection):
     state = st.session_state
 
     from_dicom = is_dicom(selection.data, selection.name)
+    reason: str | None = None
     try:
         if from_dicom:
             # From here on only the converted image exists; the DICOM header is dropped.
@@ -41,22 +48,22 @@ def load_image(selection):
             image_format = source.format
             color_mode = source.mode
     except DicomError as exc:
+        reason = exc.reason
+    except (ImageTooLarge, Image.DecompressionBombError):
+        reason = "too_many_pixels"
+    except (ValueError, OSError):
+        reason = "unreadable"
+
+    if reason is not None:
         state["viewer_state"]["upload_problem"] = {
-            "reason": exc.reason,
-            "name": selection.name,
-            "size": len(selection.data),
-        }
-        return
-    except (ValueError, OSError, Image.DecompressionBombError):
-        state["viewer_state"]["upload_problem"] = {
-            "reason": "unreadable",
+            "reason": reason,
             "name": selection.name,
             "size": len(selection.data),
         }
         return
 
     mime = "image/png" if image_format == "PNG" else "image/jpeg"
-    view = image_view(selection, mime, uuid4().hex)
+    view = image_view(selection, preview_url(selection.data, image, mime), uuid4().hex)
     view.update(
         width=image.width,
         height=image.height,

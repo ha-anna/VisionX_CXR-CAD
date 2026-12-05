@@ -46,4 +46,6 @@ def test_dashboard_understands_gradcam_response(client, monkeypatch):
     result = api_client.gradcam_request(png_bytes(), "x.png", "image/png", "Effusion")
 
     assert set(result) == {"heatmap", "layer"}
-    assert result["heatmap"] is None or isinstance(result["heatmap"], str)
+    # The dashboard asks for the layer only, and keeps no overlay it would not draw.
+    assert result["heatmap"] is None
+    assert result["layer"] is None or isinstance(result["layer"], str)

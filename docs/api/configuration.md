@@ -15,7 +15,8 @@ Use [.env.example](../../.env.example) for environment variable names. Never com
 | `API_DOMAIN` | Public hostname, no scheme or trailing slash |
 | `UPTIMEROBOT_MONITOR_KEY` | Monitor-specific secret |
 | `LOG_LEVEL` | API log level; `INFO` by default, `DEBUG` adds Grad-CAM steps |
-| `DASHBOARD_API_KEY` | Optional secret shared with the dashboard; enables per-session rate limits. Use the same value on both services |
+| `DASHBOARD_API_KEY` | Optional secret shared with the dashboard; lets the API trust the viewer IP the dashboard forwards, so each viewer gets its own rate limit. Use the same value on both services |
+| `FORWARDED_ALLOW_IPS` | Networks whose `X-Forwarded-For` Uvicorn trusts, that is where Caddy runs. Default `172.16.0.0/12,192.168.0.0/16` (Docker's private pools); never `*` |
 | `IMAGE_TAG` | Application image tag; workflow uses commit SHA |
 | `API_URL` | Dashboard backend base URL |
 

@@ -187,6 +187,20 @@ def predict_ensemble_raw(image_bytes, config, models_by_arch):
     return torch.stack(architecture_scores).mean(dim=0)[0].cpu()
 
 
+def validate_temperatures(config):
+    """Check calibration temperatures once at startup instead of failing on every request.
+
+    Every label needs a positive, finite temperature: a missing one fails each prediction, zero
+    gives NaN or infinite scores, and a negative one silently turns every score around.
+    """
+    temperatures = config.get("temperatures")
+    if not isinstance(temperatures, dict) or set(temperatures) != set(config["class_names"]):
+        raise ValueError("Calibration temperatures must cover exactly the ensemble labels.")
+    for label, value in temperatures.items():
+        if type(value) not in (int, float) or not np.isfinite(value) or value <= 0:
+            raise ValueError(f"Calibration temperature for {label} must be a positive number.")
+
+
 def calibrate_ensemble_scores(raw_scores, config):
     temperatures = raw_scores.new_tensor(
         [config["temperatures"][label] for label in config["class_names"]]

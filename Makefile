@@ -6,7 +6,7 @@ BENCHMARK_IMAGE ?= src/dashboard/components/viewer/assets/sample-xray.png
 BENCHMARK_OUTPUT ?= docs/performance/prediction-latency.md
 .DEFAULT_GOAL := help
 
-.PHONY: help install lint lint-fix format format-check typecheck test check dashboard api docker-build docker-up docker-down docker-logs download-models sample-dicom
+.PHONY: help install lint lint-fix format format-check typecheck test check dashboard api docker-build docker-up docker-down docker-logs download-models sample-dicom check-model-scores record-model-scores
 
 help:
 	@echo "Usage: make <command>"
@@ -14,6 +14,8 @@ help:
 	@echo "Setup"
 	@echo "  install       Install project dependencies"
 	@echo "  download-models  Download the production model bundle into models/"
+	@echo "  record-model-scores  Save the bundle's scores for the sample X-ray"
+	@echo "  check-model-scores   Compare the bundle's scores with the saved ones"
 	@echo "  sample-dicom     Recreate samples/sample-xray.dcm from the PNG sample"
 	@echo ""
 	@echo "Quality checks"
@@ -45,6 +47,12 @@ install:
 
 download-models:
 	bash scripts/download_models.sh
+
+check-model-scores:
+	$(PYTHON) -m src.models.score_check
+
+record-model-scores:
+	$(PYTHON) -m src.models.score_check --record
 
 lint:
 	$(PYTHON) -m ruff check .

@@ -329,7 +329,7 @@ class Report:
 
         found = self.maps.get(name)
         overlay, note = None, words["cam_error"]
-        if found is not None and found["heatmap"]:
+        if found is not None and (found["layer"] or found["heatmap"]):
             try:
                 overlay = heatmap_on_image(self.xray, found["heatmap"], found["layer"])
             except (ValueError, OSError):
