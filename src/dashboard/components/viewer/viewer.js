@@ -560,6 +560,7 @@ byId("patient-details").onclick = () => {
   byId("patient-age").value = patient.age;
   byId("patient-sex").value = patient.sex;
   byId("patient-view").value = patient.projection;
+  byId("patient-study-date").max = todayLocal();
   byId("patient-study-date").value = patient.studyDate || todayLocal();
   showDialog(patientDialog);
 };

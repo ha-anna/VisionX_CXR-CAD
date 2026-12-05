@@ -2,6 +2,7 @@
 
 import re
 from base64 import b64decode
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -14,6 +15,17 @@ from settings import LABELS, MAX_BYTES, MAX_DICOM_BYTES, SAMPLE_IMAGE
 ALLOWED = {".png", ".jpg", ".jpeg", ".dcm", ".dicom"}
 SEXES = {"", "female", "male", "other"}
 PROJECTIONS = {"", "PA", "AP"}
+
+
+def valid_study_date(value: str) -> str:
+    """Keep a YYYY-MM-DD date that is not in the future (one day of time-zone slack)."""
+    if not re.fullmatch(r"\d{4}-\d\d-\d\d", value):
+        return ""
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:  # e.g. 2026-02-30
+        return ""
+    return value if parsed <= date.today() + timedelta(days=1) else ""
 
 
 def read_report_request(event: dict) -> ReportRequest:
@@ -33,7 +45,7 @@ def read_report_request(event: dict) -> ReportRequest:
             "age": age if re.fullmatch(r"\d{1,3}", age) else "",
             "sex": sex if sex in SEXES else "",
             "projection": projection if projection in PROJECTIONS else "",
-            "study_date": study_date if re.fullmatch(r"\d{4}-\d\d-\d\d", study_date) else "",
+            "study_date": valid_study_date(study_date),
         },
         assessment=assessment if assessment in {"normal", "abnormal"} else "",
         utc_offset_minutes=offset if type(offset) is int and abs(offset) <= 900 else 0,
