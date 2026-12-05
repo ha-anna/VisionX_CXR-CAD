@@ -4,7 +4,7 @@ streamlit==1.66.1
 requests==2.34.2
 reportlab==5.1.0
 Pillow==13.0.0
-numpy==2.4.6
+numpy==2.5.5
 pydicom==3.0.2
 
 # Not used at runtime. Pinned because both images (python:3.11 bases) ship an older setuptools
