@@ -1,15 +1,14 @@
-.git/
-**/__pycache__/
-**/*.pyc
-**/.pytest_cache/
-**/.ruff_cache/
-**/.mypy_cache/
-.DS_Store
-data/
-notebooks/
-/hf_token
+# Allowlist: the dashboard image gets only what it needs to run.
+# Everything else (models, checkpoints, data, .env, secrets) never enters the build.
+*
 
-# Model artifacts are only needed by the FastAPI image.
-/models/
-**/visionx-ensemble-*.tar.gz
-**/hf_token
+!requirements/dashboard.txt
+!src/
+!samples/sample-xray.dcm
+!.streamlit/
+!scripts/patch_streamlit_loading.py
+
+# Never include caches, even inside allowed folders.
+**/__pycache__
+**/*.pyc
+**/.DS_Store

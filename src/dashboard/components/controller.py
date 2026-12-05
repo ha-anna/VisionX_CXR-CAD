@@ -25,6 +25,12 @@ def render_viewer():
         view.pop("upload_problem", None)
         st.rerun()
 
+    if event == "reset":
+        # Back to the start screen: forget the image, results, cached maps and report.
+        for key in ("viewer_state", "viewer_upload", "viewer_maps", "viewer_report_request"):
+            state.pop(key, None)
+        st.rerun()
+
     if isinstance(event, ImageSelection):
         load_image(event)
         state["viewer_state"]["upload_event_id"] = state["_before_upload_last_event"]

@@ -1,0 +1,7 @@
+# Dashboard runtime only. The dashboard calls the API over HTTP; it does not run the model.
+streamlit==1.65.0
+requests==2.34.2
+reportlab==5.1.0
+Pillow==12.3.0
+numpy==2.4.6
+pydicom==3.0.2

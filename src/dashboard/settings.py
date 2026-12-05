@@ -33,5 +33,6 @@ FAVICON = ASSETS_DIR / "favicon.ico"
 SAMPLE_IMAGE = (
     Path(__file__).resolve().parent / "components" / "viewer" / "assets" / "sample-xray.png"
 )
+SAMPLE_DICOM = Path(__file__).resolve().parents[2] / "samples" / "sample-xray.dcm"
 
 DASHBOARD_API_KEY = os.getenv("DASHBOARD_API_KEY", "")

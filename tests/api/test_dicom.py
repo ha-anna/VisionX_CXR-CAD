@@ -2,6 +2,7 @@
 
 import asyncio
 import io
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -18,6 +19,8 @@ from src.api.dicom import (
     to_grayscale_uint8,
 )
 from src.api.uploads import read_upload
+
+SAMPLE_DICOM = Path(__file__).resolve().parents[2] / "samples" / "sample-xray.dcm"
 
 
 def make_dicom(pixels=None, photometric="MONOCHROME2", with_pixels=True) -> bytes:
@@ -125,3 +128,15 @@ def test_read_upload_keeps_png_unchanged():
 
     assert data == original
     assert image.format == "PNG"
+
+
+def test_bundled_sample_dicom_converts_without_identifiers():
+    data = SAMPLE_DICOM.read_bytes()
+
+    ds = read_dicom(data)
+    for keyword in ("PatientName", "PatientID", "PatientBirthDate", "InstitutionName"):
+        assert keyword not in ds
+
+    _, image = dicom_to_png(data)
+    assert image.mode == "L"
+    assert image.size == (1022, 1098)

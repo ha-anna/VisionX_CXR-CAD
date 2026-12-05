@@ -58,12 +58,20 @@ def test_same_image_gives_same_scores(client):
     assert first == second
 
 
-def test_heatmap_is_a_png_of_the_uploaded_size(client):
+def test_small_upload_keeps_its_heatmap_size(client):
     body = predict(client, encode(xray((300, 240)), "PNG")).json()
     if body["heatmap_base64"] is None:  # random weights can give an empty map
         pytest.skip("Grad-CAM map was empty for this random model")
     heatmap = Image.open(io.BytesIO(base64.b64decode(body["heatmap_base64"], validate=True)))
     assert heatmap.format == "PNG" and heatmap.size == (300, 240)
+
+
+def test_large_upload_gets_a_display_size_heatmap(client):
+    body = predict(client, encode(xray((2400, 1800)), "PNG")).json()
+    if body["heatmap_base64"] is None:  # random weights can give an empty map
+        pytest.skip("Grad-CAM map was empty for this random model")
+    heatmap = Image.open(io.BytesIO(base64.b64decode(body["heatmap_base64"], validate=True)))
+    assert heatmap.size == (1024, 768)
 
 
 def test_gradcam_rejects_an_unknown_finding(client):

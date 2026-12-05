@@ -8,7 +8,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /workspace
 
 # Install dependencies before copying application code.
-COPY requirements.txt .
+COPY requirements.txt ./
+COPY requirements/ requirements/
 
 ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
 

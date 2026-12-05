@@ -6,7 +6,7 @@ The browser interacts with Streamlit, which sends server-side HTTP requests to F
 
 ## Startup
 
-The FastAPI lifespan resolves `MODEL_BUNDLE_DIR`, loads an ensemble if `inference_config.json` exists, otherwise requires `model.pth` and `config.json`. Ensemble thresholds, when present, must cover all labels and be numeric within [0,1]. Startup fails if required artifacts cannot load. Models are reused in memory. Production uses CPU and one Uvicorn worker.
+The FastAPI lifespan resolves `MODEL_BUNDLE_DIR` and loads the ensemble described by `inference_config.json`; startup fails if that file is missing or its labels differ from `src/data/labels.py`. Ensemble thresholds, when present, must cover all labels and be numeric within [0,1]. Startup fails if required artifacts cannot load. Models are reused in memory. Production uses CPU and one Uvicorn worker.
 
 ## Request lifecycle
 
