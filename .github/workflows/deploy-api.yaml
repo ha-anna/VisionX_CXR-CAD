@@ -71,7 +71,7 @@ jobs:
             -o ConnectTimeout=20 \
             -o ServerAliveInterval=30 \
             -o ServerAliveCountMax=10 \
-            "root@$VPS_HOST" \
+            "deploy@$VPS_HOST" \
             bash -s -- "$DEPLOY_SHA" "$DEPLOY_BRANCH" <<'REMOTE'
           set -euo pipefail
 
