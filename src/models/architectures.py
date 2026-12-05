@@ -1,6 +1,6 @@
-from typing import cast
-
 """Model factory and input helpers."""
+
+from typing import cast
 
 import torch
 import torch.nn as nn
