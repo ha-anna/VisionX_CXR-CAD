@@ -39,6 +39,8 @@ services:
       MODEL_BUNDLE_DIR: ${MODEL_BUNDLE_DIR:?Set MODEL_BUNDLE_DIR}
       UPTIMEROBOT_MONITOR_KEY: ${UPTIMEROBOT_MONITOR_KEY:?Set UPTIMEROBOT_MONITOR_KEY}
       DASHBOARD_API_KEY: ${DASHBOARD_API_KEY:-}
+      # Networks whose X-Forwarded-For is trusted (Caddy's). Default: Docker's private pools.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.16.0.0/12,192.168.0.0/16}
 
     healthcheck:
       test:

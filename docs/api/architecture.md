@@ -2,7 +2,7 @@
 
 ![Runtime architecture](assets/architecture.svg)
 
-The browser interacts with Streamlit, which sends server-side HTTP requests to FastAPI. Caddy terminates TLS and forwards requests over the Docker network; the API port is not published in production. The production host is currently a VPS. The dashboard is deployed separately.
+The browser interacts with Streamlit, which sends server-side HTTP requests to FastAPI. Caddy terminates TLS and forwards requests over the Docker network; the API port is not published in production. The API runs as exactly one Uvicorn worker: rate limits, the uptime cache and the single inference slot are kept in that process, so more workers would multiply every limit and the model's memory ([test_deploy_config.py](../../tests/test_deploy_config.py) checks the setting). The production host is currently a VPS. The dashboard is deployed separately.
 
 ## Startup
 
