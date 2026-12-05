@@ -101,3 +101,21 @@ def test_gradcam_request_rejects_invalid_images(monkeypatch, images):
 
     with pytest.raises(ValueError):
         api_client.gradcam_request(b"png", "x.png", "image/png", "Mass")
+
+
+def test_uploads_get_more_than_a_few_seconds(monkeypatch):
+    # requests applies the first timeout value to sending the upload as well.
+    sent = []
+
+    def post(url, **kwargs):
+        sent.append(kwargs["timeout"])
+        return Response({"disease": "Mass", "heatmap_base64": None, "layer_base64": None})
+
+    monkeypatch.setattr(api_client.requests, "post", post)
+    monkeypatch.setattr(api_client, "DASHBOARD_API_KEY", "")
+
+    api_client.gradcam_request(b"png", "x.png", "image/png", "Mass")
+
+    assert sent == [api_client.REQUEST_TIMEOUT]
+    upload, response = api_client.REQUEST_TIMEOUT
+    assert upload >= 30 and response >= 60

@@ -5,6 +5,12 @@ import requests
 import streamlit as st
 from settings import API_URL, DASHBOARD_API_KEY, DASHBOARD_PROXY_HOPS, LABELS
 
+# (upload, response) in seconds. requests' first value is not only the connect timeout: urllib3
+# also applies it while the request body is sent, and Python counts it over the whole upload.
+# Sending an X-ray of up to 10 MB from Render to the VPS can take longer than 5 s, after which the
+# dashboard reset the connection and showed "Could not reach the analysis service".
+REQUEST_TIMEOUT = (30, 60)
+
 
 def viewer_ip(forwarded_for: list[str], peer: str | None, hops: int) -> str:
     """The viewer's IP: the X-Forwarded-For entry ``hops`` places from the right.
@@ -74,7 +80,7 @@ def prediction_request(raw, name, mime):
         f"{API_URL}/predict",
         params={"include_heatmap": "false"},
         files={"file": (name, raw, mime)},
-        timeout=(5, 60),
+        timeout=REQUEST_TIMEOUT,
         headers=request_headers(),
     )
     response.raise_for_status()
@@ -100,7 +106,7 @@ def gradcam_request(raw, name, mime, disease):
         f"{API_URL}/gradcam",
         params={"disease": disease, "include_overlay": "false"},
         files={"file": (name, raw, mime)},
-        timeout=(5, 60),
+        timeout=REQUEST_TIMEOUT,
         headers=request_headers(),
     )
     response.raise_for_status()
