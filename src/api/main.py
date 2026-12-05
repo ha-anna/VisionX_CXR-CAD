@@ -30,6 +30,7 @@ from src.models.inference import (
     analyze_ensemble,
     ensemble_grad_cam,
     load_ensemble_models,
+    validate_temperatures,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -75,6 +76,7 @@ async def lifespan(app: FastAPI):
             "Model bundle labels must match DISEASES in src/data/labels.py; "
             "the dashboard expects exactly these 14."
         )
+    validate_temperatures(config)
 
     app.state.youden_thresholds = {}
     calibrated_thresholds = config.get("thresholds_calibrated")
@@ -131,9 +133,12 @@ def png_base64(image):
 
 
 def loaded_ensemble():
-    """The loaded (config, models_by_arch), or 503 while the API is starting or stopping."""
+    """The loaded (config, models_by_arch), or 503 unless the warm-up prediction succeeded.
+
+    Matches /health: a bundle that failed warm-up would otherwise answer 500 on every request.
+    """
     ensemble = getattr(app.state, "ensemble", None)
-    if ensemble is None:
+    if ensemble is None or not getattr(app.state, "model_ready", False):
         raise HTTPException(status_code=503, detail="The model is currently unavailable.")
     return ensemble
 
