@@ -38,7 +38,7 @@ curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/predict"
 | `thresholds_applied` | boolean |
 | `cutoffs` | mapping of label to cutoff |
 
-A finding is flagged if its score meets its cutoff. Highest score does not imply flagged. Missing thresholds must not be presented as an all-clear. The single-model path returns no threshold detections. The active bundle defines labels and ordering; the dashboard requires exactly the 14 names in [dashboard settings](../../src/dashboard/settings.py). `LABELS` in [schemas.py](../../src/api/schemas.py) documents the standard set but does not constrain the response dictionary keys.
+A finding is flagged if its score meets its cutoff. Highest score does not imply flagged. Missing thresholds must not be presented as an all-clear. The active bundle defines labels and ordering; the dashboard requires exactly the 14 names in [dashboard settings](../../src/dashboard/settings.py). `LABELS` in [schemas.py](../../src/api/schemas.py) documents the standard set but does not constrain the response dictionary keys.
 
 `/predict` generates a Top-1 Grad-CAM overlay unless called with `include_heatmap=false`. The dashboard uses that option and requests maps through `/gradcam`. Unlike `/predict`, `/gradcam` returns null for an empty activation map.
 
