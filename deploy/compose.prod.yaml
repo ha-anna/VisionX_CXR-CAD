@@ -5,6 +5,7 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
+      target: production
       args:
         TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
         HF_REPO_ID: ${HF_REPO_ID:?Set HF_REPO_ID}
@@ -33,6 +34,8 @@ services:
       - "8000"
 
     environment:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
       MODEL_BUNDLE_DIR: ${MODEL_BUNDLE_DIR:?Set MODEL_BUNDLE_DIR}
       UPTIMEROBOT_MONITOR_KEY: ${UPTIMEROBOT_MONITOR_KEY:?Set UPTIMEROBOT_MONITOR_KEY}
 
