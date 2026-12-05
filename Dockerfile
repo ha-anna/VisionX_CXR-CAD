@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM python:3.11
+FROM python:3.11 AS dev
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -18,6 +18,9 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
         torch==2.14.1 torchvision==0.29.1 \
     && python -m pip install --no-cache-dir -r requirements.txt \
     && python -m pip check
+
+
+FROM dev AS production
 
 # Use a Hugging Face commit hash for a reproducible model version.
 ARG HF_REPO_ID
@@ -69,4 +72,4 @@ USER visionx
 
 EXPOSE 8000
 
-CMD ["python", "-m", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["python", "-m", "uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "*"]

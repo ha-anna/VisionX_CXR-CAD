@@ -1,7 +1,16 @@
 import math
+from uuid import uuid4
 
 import requests
-from settings import API_URL, LABELS
+import streamlit as st
+from settings import API_URL, DASHBOARD_API_KEY, LABELS
+
+
+def request_headers():
+    if not DASHBOARD_API_KEY:
+        return {}
+    session_id = st.session_state.setdefault("visionx_session_id", uuid4().hex)
+    return {"X-VisionX-Key": DASHBOARD_API_KEY, "X-VisionX-Session": session_id}
 
 
 def validate_response(data):
@@ -35,8 +44,10 @@ def validate_response(data):
 def prediction_request(raw, name, mime):
     response = requests.post(
         f"{API_URL}/predict",
+        params={"include_heatmap": "false"},
         files={"file": (name, raw, mime)},
         timeout=(5, 60),
+        headers=request_headers(),
     )
     response.raise_for_status()
 
@@ -62,6 +73,7 @@ def gradcam_request(raw, name, mime, disease):
         params={"disease": disease},
         files={"file": (name, raw, mime)},
         timeout=(5, 60),
+        headers=request_headers(),
     )
     response.raise_for_status()
 

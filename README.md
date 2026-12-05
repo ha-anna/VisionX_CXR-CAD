@@ -32,6 +32,7 @@ Datasets, model weights (`*.pt`, `*.pth`, `*.ckpt`, `*.onnx`), and generated out
 | [Deployment overview](docs/deployment.md) | API and dashboard hosting and deployment |
 | [Dataset](docs/dataset/nih-chestxray14.md) | NIH ChestX-ray14 dataset documentation |
 | [GitHub workflow](docs/github-workflow/README.md) | Contribution and collaboration conventions |
+| [Performance benchmarks](docs/performance/README.md) | Running benchmarks, interpreting timings, and comparing deployments |
 
 ## Development commands
 
@@ -41,6 +42,7 @@ Run these from the repository root inside the Dev Container:
 | --- | --- |
 | `make help` | Show the command help |
 | `make install` | Install dependencies from `requirements.txt` |
+| `make download-models` | Download the production model bundle from Hugging Face into `models/` (needs the `HF_*` and `MODEL_ARCHIVE_*` values in `.env`) |
 | `make lint` | Check Python lint rules |
 | `make lint-fix` | Automatically fix supported lint issues |
 | `make format` | Format Python files |
@@ -54,6 +56,7 @@ Run these from the repository root inside the Dev Container:
 | `make docker-up` | Build images and start Docker Compose services in the background |
 | `make docker-down` | Stop and remove Docker Compose containers and networks |
 | `make docker-logs` | Follow logs from Docker Compose services |
+| `make benchmark-api` | Benchmark API response times and generate a Markdown report; requires `API_URL` and `BENCHMARK_COMMIT` |
 
 Run these commands from the project root. Docker commands require Docker to be running (for example, through Docker Desktop on macOS). Press `Ctrl+C` to stop following logs; the services will keep running.
 
@@ -62,6 +65,53 @@ Ruff and mypy use the settings in `pyproject.toml`.
 
 Dependencies are installed during the container build, so `make install`
 is usually only needed after changing `requirements.txt`.
+
+## API performance benchmark
+
+Run the benchmark from the repository root after the API deployment succeeds.
+
+Set `API_URL` to the API you want to measure and `BENCHMARK_COMMIT` to the commit used by that deployment. Make reads exported environment variables automatically. Variables stored only in `.env` must first be exported into the terminal environment.
+
+```bash
+export API_URL="<API endpoint>"
+export BENCHMARK_COMMIT="<deployed commit SHA>"
+
+make benchmark-api
+```
+
+The benchmark compares two request modes:
+
+- Default `/predict`, which returns finding scores and the highest-scoring finding’s heatmap.
+- `/predict?include_heatmap=false`, which returns the scores without generating a heatmap.
+
+It uses the same sample X-ray, performs three warm-up requests per mode, then measures 30 requests per mode. Request order alternates between pairs, and requests are spaced to respect the API rate limit. Allow approximately 9–12 minutes on a quiet deployment.
+
+The script checks that both modes return matching scores, flags, top findings, and thresholds. It also verifies the expected heatmap behavior and records the model version returned by the API.
+
+### Output and configuration
+
+Results are written to `docs/performance/prediction-latency.md`. The report includes the measurement date, supplied deployment commit, model version, image checksum, client description, and median and p95 timings.
+
+You can override the sample, output path, and client description:
+
+```bash
+make benchmark-api \
+  BENCHMARK_IMAGE="path/to/sample.png" \
+  BENCHMARK_OUTPUT="docs/performance/prediction-latency.md" \
+  BENCHMARK_CLIENT="Describe the machine and network used for this run"
+```
+
+Use a PNG sample and describe the actual benchmark client, such as a local Dev Container or the VPS.
+
+### Interpreting the results
+
+**Server processing time** comes from the API’s `inference_time_ms` field. For scores-only requests, it covers upload decoding, preprocessing, ensemble scoring, calibration, and threshold decisions. Default requests also include heatmap generation and encoding.
+
+**HTTP response time** is measured by the benchmark client and includes sending the request and receiving the response body.
+
+Both modes use the same deployed model implementation. This comparison measures the effect of deferring heatmap generation. Model-only scoring and the time from clicking Analyze until results appear in the dashboard require separate measurements.
+
+The benchmark repeatedly uses one image. Report this sample size alongside the timings and identify the exact operation measured when assessing the 500 ms target.
 
 ## Contributing
 

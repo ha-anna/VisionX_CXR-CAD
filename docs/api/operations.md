@@ -13,7 +13,7 @@ docker system df
 
 ## Monitoring
 
-The Compose health check targets internal API health, and the deployment workflow checks public HTTPS. External UptimeRobot monitoring is configured outside the repository and was reported by the operator during the earlier deployment. `/uptime` retrieves 30 UTC calendar days using a monitor-specific key and an eight-second upstream timeout. Missing or invalid history is null. Monitoring failure may return 503 independently of inference health.
+The Compose health check targets internal API health, and the deployment workflow checks public HTTPS. External UptimeRobot monitoring is configured outside the repository and was reported by the operator during the earlier deployment. `/uptime` retrieves 30 UTC calendar days using a monitor-specific key and an eight-second upstream timeout. Successful results are cached for 60 seconds. Missing or invalid history is null. Monitoring failure may return 503 independently of inference health.
 
 ## Troubleshooting
 
@@ -22,8 +22,9 @@ The Compose health check targets internal API health, and the deployment workflo
 | Compose reports missing variables | Use the correct checkout and explicit environment file; never print secrets. Direct Docker inspection is an alternative. |
 | Startup checkpoint permission error | Verify the runtime group can read files and traverse directories; fix Dockerfile and redeploy. |
 | Public health fails but API is healthy | Inspect Caddy, DNS and TLS. |
-| 429 | Wait for Retry-After; quota is shared. |
-| 503 | Inspect detail and logs; busy guard includes Retry-After, other failures may not. |
+| 429 | Wait for Retry-After. Quotas are per client IP, or per dashboard session when `DASHBOARD_API_KEY` matches. If all dashboard users get 429 at once, check that the key is identical on the VPS and Render. |
+| 503 | Inspect detail and logs; a busy slot (none free within the wait time) includes Retry-After, other failures may not. |
+| API logs show only `172.x` client addresses | Every client shares one quota. Check that the API runs Uvicorn with `--forwarded-allow-ips` and that requests come through Caddy. |
 | 413 | Check body/file size and image dimensions; proxy errors may have empty body. |
 | HEAD /health returns 405 | Use GET; verify monitor configuration. |
 | Deployment fails | Review workflow and container logs; follow recovery guidance in [deployment](deployment.md). |
@@ -38,4 +39,4 @@ Switching to a non-root runtime caused checkpoint loading to fail with Permissio
 
 ## Maintenance
 
-Deploy through GitHub Actions, keep the host checkout clean, track artifact versions, inspect logs and resource usage after changes, protect credentials, and preserve known-good images and artifact settings. Avoid indiscriminate Docker pruning. SSH hardening and tested rollback remain separate follow-ups.
+Deploy through GitHub Actions, keep the host checkout clean, track artifact versions, inspect logs and resource usage after changes, protect credentials, and preserve known-good images and artifact settings. Avoid indiscriminate Docker pruning. A tested rollback procedure remains a follow-up.

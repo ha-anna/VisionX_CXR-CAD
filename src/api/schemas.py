@@ -1,21 +1,8 @@
 from pydantic import BaseModel, Field
 
-LABELS = [
-    "Atelectasis",
-    "Cardiomegaly",
-    "Effusion",
-    "Infiltration",
-    "Mass",
-    "Nodule",
-    "Pneumonia",
-    "Pneumothorax",
-    "Consolidation",
-    "Edema",
-    "Emphysema",
-    "Fibrosis",
-    "Pleural_Thickening",
-    "Hernia",
-]
+from src.data.labels import DISEASES
+
+LABELS = list(DISEASES)
 
 
 class Detection(BaseModel):
@@ -28,9 +15,8 @@ class Top1(Detection):
 
 
 class PredictResponse(BaseModel):
-    schema_version: str = "0.1"
+    schema_version: str = "1.0"
     model_version: str
-    is_stub: bool
     scores: dict[str, float]
     detected_diseases: list[Detection]
     top1: Top1
@@ -44,3 +30,4 @@ class HealthResponse(BaseModel):
     status: str
     model_loaded: bool
     mode: str
+    model_version: str | None = None

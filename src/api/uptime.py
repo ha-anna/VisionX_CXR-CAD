@@ -1,6 +1,8 @@
 import json
 import os
 from datetime import datetime, timedelta, timezone
+from threading import Lock
+from time import monotonic
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -8,8 +10,12 @@ DAYS = 30
 MONITORS_URL = "https://api.uptimerobot.com/v2/getMonitors"
 STATUS_NAMES = {0: "paused", 1: "pending", 2: "up", 8: "warning", 9: "down"}
 
+CACHE_SECONDS = 60
+_cache: tuple[float, dict] | None = None
+_cache_lock = Lock()
 
-def get_uptime():
+
+def fetch_uptime():
     now = datetime.now(timezone.utc)
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     first_day = today - timedelta(days=DAYS - 1)
@@ -67,3 +73,16 @@ def get_uptime():
             for day, ratio in zip(days, ratios)
         ],
     }
+
+
+def get_uptime():
+    """Return uptime history, calling UptimeRobot at most once per CACHE_SECONDS."""
+    global _cache
+    with _cache_lock:
+        now = monotonic()
+        if _cache is not None and now - _cache[0] < CACHE_SECONDS:
+            return _cache[1]
+
+        result = fetch_uptime()
+        _cache = (now, result)
+        return result

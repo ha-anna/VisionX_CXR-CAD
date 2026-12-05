@@ -5,6 +5,7 @@
 | Setting | Purpose | Source |
 | --- | --- | --- |
 | `API_URL` | FastAPI base URL, reachable from the Streamlit server | [settings.py](../../src/dashboard/settings.py) |
+| `DASHBOARD_API_KEY` | Optional secret matching the API's value; lets the API rate-limit each browser session separately | [settings.py](../../src/dashboard/settings.py) |
 | `PORT` | Listening port supplied by Render and consumed by the start command | [Deployment guide](deployment.md) |
 | `MAX_BYTES` | Dashboard upload byte limit | [settings.py](../../src/dashboard/settings.py) |
 | `LABELS` | Expected disease labels in the prediction response | [settings.py](../../src/dashboard/settings.py) |
@@ -18,7 +19,7 @@ The current dashboard limit is `10 * 1024 * 1024` bytes (10 MiB; shown as 10 MB 
 
 ## API requests
 
-Both prediction and Grad-CAM use a 5-second connection timeout and a 60-second read timeout. These values are implemented in [api_client.py](../../src/dashboard/services/api_client.py), not environment variables. A read timeout is not a guaranteed total execution deadline. The client has no automatic retry loop.
+Both prediction and Grad-CAM use a 5-second connection timeout and a 60-second read timeout. These values are implemented in [api_client.py](../../src/dashboard/services/api_client.py), not environment variables. A read timeout is not a guaranteed total execution deadline. When `DASHBOARD_API_KEY` is set, both requests also send `X-VisionX-Key` and `X-VisionX-Session`, a random ID kept in Streamlit session state. Without it, all dashboard users share the dashboard host's rate limit.
 
 The dashboard does not need a model bundle, Hugging Face download token, API-domain setting or UptimeRobot key to make these requests. Those belong to the API deployment. Its Dockerfile currently installs the shared project requirements, including ML packages, even though inference runs elsewhere.
 

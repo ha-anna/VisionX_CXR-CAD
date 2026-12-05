@@ -1,24 +1,33 @@
+# Local development: API and dashboard from the dev image, with the repository mounted.
+# Run `make download-models` first. Production uses deploy/compose.prod.yaml.
+
+x-dev: &dev
+  build:
+    context: .
+    target: dev
+    args:
+      TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
+  working_dir: /workspace
+  volumes:
+    - .:/workspace
+
 services:
   api:
-    build:
-      context: .
-      args:
-        TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
+    <<: *dev
     command:
       - python
       - -m
       - uvicorn
       - src.api.main:app
-      - --host
-      - 0.0.0.0
-      - --port
-      - "8000"
-    expose:
-      - "8000"
+      - --host=0.0.0.0
+      - --port=8000
+      - --reload
+      - --reload-dir=src
     environment:
-      MODEL_BUNDLE_DIR: "${MODEL_BUNDLE_DIR:-/workspace/models/test}"
-    volumes:
-      - ./models:/models:ro
+      MODEL_BUNDLE_DIR: /workspace/models/2026_11_23_ensemble
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "127.0.0.1:8000:8000"
     healthcheck:
       test:
         - CMD
@@ -26,15 +35,12 @@ services:
         - -c
         - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"
       interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 60s
+      timeout: 6s
+      retries: 12
+      start_period: 120s
 
   dashboard:
-    build:
-      context: .
-      args:
-        TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
+    <<: *dev
     command:
       - python
       - -m
@@ -43,31 +49,10 @@ services:
       - src/dashboard/app.py
       - --server.address=0.0.0.0
       - --server.port=8501
-    ports:
-      - "127.0.0.1:8501:8501"
     environment:
       API_URL: http://api:8000
-    depends_on:
-      api:
-        condition: service_healthy
-
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    environment:
-      API_DOMAIN: ${API_DOMAIN:?API_DOMAIN is required}
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
+      - "127.0.0.1:8501:8501"
     depends_on:
       api:
         condition: service_healthy
-
-volumes:
-  caddy_data:
-  caddy_config:
