@@ -4,6 +4,7 @@ import math
 import os
 import time
 from collections import deque
+from urllib.parse import parse_qs
 
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -43,6 +44,23 @@ def client_id(scope: Scope) -> str:
     return "ip:" + (network_key(client[0]) if client else "unknown")
 
 
+# Values FastAPI reads as False for a bool query parameter (case-insensitive).
+FALSE_VALUES = {"0", "false", "f", "n", "no", "off"}
+
+
+def charged_limits(path: str, query_string: bytes) -> list[str]:
+    """The limits a request counts against.
+
+    /predict also runs a Grad-CAM unless include_heatmap is turned off, so it uses the
+    Grad-CAM allowance too; otherwise it would buy Grad-CAMs at the cheaper /predict rate.
+    """
+    if path != "/predict":
+        return [path]
+    values = parse_qs(query_string.decode("latin-1")).get("include_heatmap", ["true"])
+    heatmap = values[-1].strip().lower() not in FALSE_VALUES  # FastAPI uses the last value
+    return [path, "/gradcam"] if heatmap else [path]
+
+
 class RateLimitMiddleware:
     def __init__(self, app: ASGIApp):
         self.app = app
@@ -62,18 +80,21 @@ class RateLimitMiddleware:
 
         now = time.monotonic()
         window = RATE_LIMIT_WINDOW_SECONDS
-        limit = RATE_LIMITS[path]
 
         self.forget_idle_clients(now, window)
-        history = self.requests.setdefault((client_id(scope), path), deque())
+        client = client_id(scope)
+        histories = []
+        for limited_path in charged_limits(path, scope.get("query_string", b"")):
+            history = self.requests.setdefault((client, limited_path), deque())
+            # Remove expired requests.
+            while history and now - history[0] >= window:
+                history.popleft()
+            histories.append((history, RATE_LIMITS[limited_path]))
 
-        # Remove expired requests.
-        while history and now - history[0] >= window:
-            history.popleft()
-
-        # Reject requests exceeding the limit.
-        if len(history) >= limit:
-            retry_after = max(1, math.ceil(window - (now - history[0])))
+        # Reject the request if any of its limits is used up; then it counts against none.
+        full = [history for history, limit in histories if len(history) >= limit]
+        if full:
+            retry_after = max(max(1, math.ceil(window - (now - history[0]))) for history in full)
             response = JSONResponse(
                 status_code=429,
                 content={"detail": "Too many requests. Please try again later."},
@@ -82,7 +103,8 @@ class RateLimitMiddleware:
             await response(scope, receive, send)
             return
 
-        history.append(now)
+        for history, _ in histories:
+            history.append(now)
         await self.app(scope, receive, send)
 
     def forget_idle_clients(self, now: float, window: float) -> None:

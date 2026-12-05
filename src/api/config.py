@@ -9,7 +9,10 @@ RATE_LIMIT_WINDOW_SECONDS = 60
 
 RATE_LIMITS = {
     "/predict": 10,
-    "/gradcam": 40,
+    # Grad-CAM is the expensive part (about 1.2 s on the VPS). /predict with its default
+    # heatmap also runs one, so it counts against this limit too. One client can then keep
+    # the single inference slot busy for about half of each minute at most, not all of it.
+    "/gradcam": 20,
 }
 
 # Inference capacity
