@@ -2,6 +2,7 @@
 
 import asyncio
 import io
+import struct
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +38,7 @@ def make_dicom(
     photometric="MONOCHROME2",
     with_pixels=True,
     transfer_syntax=ExplicitVRLittleEndian,
+    extra=(),
 ) -> bytes:
     if pixels is None:
         pixels = np.tile(np.arange(0, 4096, 16, dtype=np.uint16), (200, 1))  # 200 x 256 ramp
@@ -64,6 +66,8 @@ def make_dicom(
         ds.HighBit = 11
         ds.PixelRepresentation = 0
         ds.PixelData = pixels.tobytes()
+    for tag, vr, value in extra:
+        ds.add_new(tag, vr, value)
 
     buffer = io.BytesIO()
     ds.save_as(buffer, enforce_file_format=True)
@@ -218,3 +222,59 @@ def test_truncated_pixel_data_is_rejected():
         check_supported(ds)
 
     assert error.value.reason == "dicom_invalid"
+
+
+def test_malformed_header_value_is_a_400_not_a_500():
+    # NumberOfFrames stored as text: pydicom writes and reads it, int() then fails.
+    data = make_dicom(extra=[(0x00280008, "LO", "abc")])
+
+    with pytest.raises(DicomError) as error:
+        dicom_to_png(data)
+    assert error.value.reason == "dicom_invalid"
+
+    with pytest.raises(HTTPException) as http_error:
+        asyncio.run(read_upload(upload(data, "chest.dcm")))
+    assert http_error.value.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        ValueError("bad"),
+        TypeError("bad"),
+        AttributeError("bad"),
+        KeyError("bad"),
+        IndexError("bad"),
+        OverflowError("bad"),
+        NotImplementedError("bad"),
+        struct.error("bad"),
+    ],
+)
+def test_any_conversion_failure_becomes_a_dicom_error(failure, monkeypatch):
+    def broken(ds):
+        raise failure
+
+    monkeypatch.setattr("src.api.dicom.to_grayscale_uint8", broken)
+
+    with pytest.raises(DicomError) as error:
+        dicom_to_png(make_dicom())
+
+    assert error.value.reason == "dicom_invalid"
+    assert error.value.__cause__ is failure
+
+
+def test_dicom_errors_keep_their_reason_and_memory_errors_are_not_hidden(monkeypatch):
+    def rotated(ds):
+        raise DicomError("Rotated DICOM images are not supported.", "dicom_orientation")
+
+    monkeypatch.setattr("src.api.dicom.to_grayscale_uint8", rotated)
+    with pytest.raises(DicomError) as error:
+        dicom_to_png(make_dicom())
+    assert error.value.reason == "dicom_orientation"
+
+    def out_of_memory(ds):
+        raise MemoryError
+
+    monkeypatch.setattr("src.api.dicom.to_grayscale_uint8", out_of_memory)
+    with pytest.raises(MemoryError):
+        dicom_to_png(make_dicom())

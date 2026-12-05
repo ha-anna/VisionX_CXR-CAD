@@ -160,10 +160,8 @@ def to_grayscale_uint8(ds: Dataset) -> np.ndarray:
     check_supported(ds)
     try:
         pixels = ds.pixel_array
-    except Exception as exc:  # pydicom raises several types for missing codecs
-        raise DicomError(
-            "This DICOM encoding is not supported. Use uncompressed DICOM.", "dicom_compressed"
-        ) from exc
+    except Exception as exc:  # compressed files are refused earlier, so the data is broken
+        raise DicomError("DICOM image data could not be read.") from exc
 
     gray = apply_modality_lut(pixels, ds)
     if "WindowCenter" in ds or "VOILUTSequence" in ds:
@@ -183,8 +181,19 @@ def to_grayscale_uint8(ds: Dataset) -> np.ndarray:
 
 
 def dicom_to_png(data: bytes) -> tuple[bytes, Image.Image]:
-    """Return de-identified PNG bytes and the matching PIL image for a DICOM upload."""
-    image = Image.fromarray(np.ascontiguousarray(to_grayscale_uint8(read_dicom(data))))
+    """Return de-identified PNG bytes and the matching PIL image for a DICOM upload.
+
+    Every failure is a DicomError, so callers answer 400 rather than 500. Malformed header
+    values (a non-numeric Rows, a broken window centre) surface from pydicom and numpy as
+    many exception types, at whichever line first reads them.
+    """
+    try:
+        gray = to_grayscale_uint8(read_dicom(data))
+    except (DicomError, MemoryError):
+        raise
+    except Exception as exc:
+        raise DicomError("File is not a valid DICOM file.") from exc
+    image = Image.fromarray(np.ascontiguousarray(gray))
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     return buffer.getvalue(), image
