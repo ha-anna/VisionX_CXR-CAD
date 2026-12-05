@@ -343,6 +343,15 @@ byId("sample").onclick = () => {
   }
   emit({ kind: "sample" });
 };
+byId("sample-dicom").onclick = () => {
+  if (pendingSample || pendingUpload) return;
+  revision++;
+  // Browsers cannot display DICOM, so wait for Streamlit to convert it instead of previewing.
+  pendingSample = { previousImageId: view.image_id };
+  updateMessage("sampleSelected");
+  paint();
+  emit({ kind: "sample", variant: "dicom" });
+};
 function showSamplePreview(request) {
   // A server response may have arrived while the preload was still running.
   if (pendingSample !== request || !preloadedSample) return;
@@ -1062,6 +1071,7 @@ function paint() {
   byId("upload").querySelector("span").textContent = hasImage ? words.replace : words.uploadImage;
   byId("image-meta").hidden = !hasImage || registering;
   byId("sample").disabled = registering;
+  byId("sample-dicom").disabled = registering;
   byId("upload").disabled = busy || fetching || registering;
   one(".status").classList.remove("has-flags");
   one(".status").textContent = busy ? words.analyzing : words.notAnalyzed;

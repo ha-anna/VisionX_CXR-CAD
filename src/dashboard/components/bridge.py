@@ -10,7 +10,7 @@ import streamlit as st
 from before_upload import viewer_component
 from components.events import FindingSelection, ImageSelection, ReportRequest, UploadProblem
 from services.images import size_limit
-from settings import LABELS, MAX_BYTES, MAX_DICOM_BYTES, SAMPLE_IMAGE
+from settings import LABELS, MAX_BYTES, MAX_DICOM_BYTES, SAMPLE_DICOM, SAMPLE_IMAGE
 
 ALLOWED = {".png", ".jpg", ".jpeg", ".dcm", ".dicom"}
 SEXES = {"", "female", "male", "other"}
@@ -151,7 +151,7 @@ def render_component(
         return None
 
     if event.get("kind") == "sample":
-        sample = SAMPLE_IMAGE
+        sample = SAMPLE_DICOM if event.get("variant") == "dicom" else SAMPLE_IMAGE
         return ImageSelection(sample.name, sample.read_bytes(), is_sample=True)
 
     if event.get("kind") != "upload":
