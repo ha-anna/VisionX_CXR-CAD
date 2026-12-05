@@ -14,7 +14,13 @@ from fastapi.responses import FileResponse
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
-from src.api.config import MAX_CONCURRENT_DECODES, MAX_CONCURRENT_INFERENCES
+from src.api.config import (
+    IMAGE_CACHE_ITEMS,
+    IMAGE_CACHE_SECONDS,
+    MAX_CONCURRENT_DECODES,
+    MAX_CONCURRENT_INFERENCES,
+)
+from src.api.image_cache import ImageCache
 from src.api.inference_slot import inference_slot
 from src.api.middleware.rate_limit import RateLimitMiddleware
 from src.api.schemas import (
@@ -96,6 +102,7 @@ async def lifespan(app: FastAPI):
     app.state.ensemble_lock = Lock()
     app.state.inference_limiter = CapacityLimiter(MAX_CONCURRENT_INFERENCES)
     app.state.decode_limiter = CapacityLimiter(MAX_CONCURRENT_DECODES)
+    app.state.image_cache = ImageCache(IMAGE_CACHE_ITEMS, IMAGE_CACHE_SECONDS)
 
     app.state.model_ready = False
     started = time.perf_counter()
@@ -115,6 +122,7 @@ async def lifespan(app: FastAPI):
         del app.state.ensemble_lock
         del app.state.inference_limiter
         del app.state.decode_limiter
+        del app.state.image_cache
         del app.state.model_ready
 
 
@@ -169,6 +177,7 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
 
     # Validation happens before taking the inference slot.
     data, _ = await read_upload(file, app.state.decode_limiter)
+    image_id = app.state.image_cache.add(data)
     try:
         async with inference_slot(request):
             scores, top_label, heatmap_base64 = await run_in_threadpool(
@@ -211,22 +220,38 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
         inference_time_ms=(time.perf_counter() - start) * 1000,
         thresholds_applied=bool(cutoffs),
         cutoffs=cutoffs,
+        image_id=image_id,
     )
 
 
 @app.post("/gradcam")
 async def gradcam(
-    request: Request, disease: str, file: UploadFile = File(...), include_overlay: bool = True
+    request: Request,
+    disease: str,
+    file: UploadFile | None = File(None),
+    image_id: str | None = None,
+    include_overlay: bool = True,
 ):
-    """Grad-CAM for one finding. ``include_overlay=false`` returns only the transparent layer,
-    for clients that draw it over their own copy of the image (the dashboard does)."""
+    """Grad-CAM for one finding, for an uploaded file or an ``image_id`` from /predict.
+
+    An unknown or expired ID returns 404; the client then uploads the file instead.
+    ``include_overlay=false`` returns only the transparent layer, for clients that draw it over
+    their own copy of the image (the dashboard does).
+    """
     config, models_by_arch = loaded_ensemble()
 
     if disease not in config["class_names"]:
         raise HTTPException(status_code=422, detail="Unknown disease label.")
 
-    # Validation happens before taking the inference slot.
-    data, _ = await read_upload(file, app.state.decode_limiter)
+    if image_id is not None:
+        data = app.state.image_cache.get(image_id)
+        if data is None:
+            raise HTTPException(status_code=404, detail="Unknown or expired image_id.")
+    elif file is not None:
+        # Validation happens before taking the inference slot.
+        data, _ = await read_upload(file, app.state.decode_limiter)
+    else:
+        raise HTTPException(status_code=422, detail="Send a file or an image_id.")
 
     try:
         async with inference_slot(request):

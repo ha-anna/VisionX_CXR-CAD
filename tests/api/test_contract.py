@@ -18,7 +18,7 @@ def png_bytes():
 
 
 def route_to(client):
-    """Send the dashboard's requests.post calls to the in-process API instead of the network."""
+    """Send the dashboard's API calls to the in-process API instead of the network."""
 
     def post(url, params=None, files=None, timeout=None, headers=None):
         path = url.removeprefix(api_client.API_URL)
@@ -29,7 +29,7 @@ def route_to(client):
 
 def test_dashboard_understands_predict_response(client, monkeypatch):
     monkeypatch.setattr(api_client, "DASHBOARD_API_KEY", "")
-    monkeypatch.setattr(api_client.requests, "post", route_to(client))
+    monkeypatch.setattr(api_client.SESSION, "post", route_to(client))
 
     result = api_client.prediction_request(png_bytes(), "x.png", "image/png")
 
@@ -41,7 +41,7 @@ def test_dashboard_understands_predict_response(client, monkeypatch):
 
 def test_dashboard_understands_gradcam_response(client, monkeypatch):
     monkeypatch.setattr(api_client, "DASHBOARD_API_KEY", "")
-    monkeypatch.setattr(api_client.requests, "post", route_to(client))
+    monkeypatch.setattr(api_client.SESSION, "post", route_to(client))
 
     result = api_client.gradcam_request(png_bytes(), "x.png", "image/png", "Effusion")
 
@@ -49,3 +49,20 @@ def test_dashboard_understands_gradcam_response(client, monkeypatch):
     # The dashboard asks for the layer only, and keeps no overlay it would not draw.
     assert result["heatmap"] is None
     assert result["layer"] is None or isinstance(result["layer"], str)
+
+
+def test_dashboard_gets_gradcam_by_image_id(client, monkeypatch):
+    monkeypatch.setattr(api_client, "DASHBOARD_API_KEY", "")
+    monkeypatch.setattr(api_client.SESSION, "post", route_to(client))
+    data = png_bytes()
+
+    image_id = api_client.prediction_request(data, "x.png", "image/png")["image_id"]
+    by_id = api_client.gradcam_request(data, "x.png", "image/png", "Effusion", image_id=image_id)
+    by_upload = api_client.gradcam_request(data, "x.png", "image/png", "Effusion")
+    after_restart = api_client.gradcam_request(
+        data, "x.png", "image/png", "Effusion", image_id="forgotten"
+    )
+
+    assert isinstance(image_id, str) and image_id
+    assert by_id == by_upload == after_restart
+

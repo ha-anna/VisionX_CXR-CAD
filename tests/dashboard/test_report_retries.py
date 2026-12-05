@@ -35,7 +35,7 @@ def gradcam_answers(monkeypatch, *answers):
     """Make each Grad-CAM request return or raise the next answer; return the names asked."""
     asked = []
 
-    def fake(raw, filename, mime, name):
+    def fake(raw, filename, mime, name, **kwargs):
         answer = answers[len(asked)]
         asked.append(name)
         if isinstance(answer, Exception):
