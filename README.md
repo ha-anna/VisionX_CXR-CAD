@@ -5,10 +5,11 @@ Multi-label chest X-ray disease detection using NIH ChestX-ray14, DenseNet, Effi
 
 ```text
 src/
-  data/         dataset loading, patient-wise splits, preprocessing
-  models/       DenseNet / EfficientNet architectures and training
-  evaluation/   metrics and threshold selection
-  xai/          Grad-CAM and other explainability methods
+  config.py     central pipeline configuration and paths
+  data/         dataset loading, quality filtering, patient-wise splits, CLAHE analysis
+  models/       DenseNet / EfficientNet architectures, Focal Loss, training, standalone prediction
+  evaluation/   metrics, calibration, subgroup analysis, per-finding & external validation
+  xai/          Grad-CAM error case and outside-lung activation analysis
   api/          FastAPI inference service
   dashboard/    Streamlit dashboard
 tests/          automated tests (mirror the src/ layout)
