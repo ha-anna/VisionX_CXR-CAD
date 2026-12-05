@@ -30,6 +30,6 @@ Automatic rollback is not implemented. Inspect workflow logs and running contain
 
 ## Local development caveat
 
-The supplied root `compose.yaml` builds the production Dockerfile without required artifact arguments and BuildKit secret. Its local model mount also differs from the default bundle path. It is not a verified quick-start. Align those settings or use a separately verified local workflow before documenting local startup.
+The root `compose.yaml` is for local development only: it runs the API and dashboard from the `dev` image with the repository mounted and expects the model bundle in `models/` (`make download-models`). Start it with `make docker-up`; the API is on `localhost:8000` and the dashboard on `localhost:8501`. Production uses `deploy/compose.prod.yaml`.
 
 See the [deployment overview](../deployment.md) for the API and dashboard hosting arrangement. The earlier FastAPI-on-Render guide is preserved under [legacy documentation](../legacy/render-api-deployment.md). The GitHub Actions workflow and Caddyfile implement the production deployment.
