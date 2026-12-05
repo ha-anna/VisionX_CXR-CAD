@@ -13,6 +13,7 @@ Deploy the dashboard as its own Render web service. It uses the repository's `Do
 | Dockerfile path | `./Dockerfile.streamlit` |
 | Docker build context | Repository root (`.`) |
 | Environment variable `API_URL` | Public HTTPS base URL of the FastAPI service |
+| Environment variable `DASHBOARD_API_KEY` | Same secret as in the API's `.env`; optional, enables per-session rate limits |
 | Health check path | `/_stcore/health` |
 | Docker Command | Command below |
 

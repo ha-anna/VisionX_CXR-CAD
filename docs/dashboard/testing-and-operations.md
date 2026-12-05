@@ -36,7 +36,7 @@ make format-check
 make test
 ```
 
-The current `tests/` files cover API uploads, rate limiting and inference guarding. They do not establish browser behavior for the Streamlit component. Add targeted dashboard tests when changing event validation, response normalization or state transitions; retain manual browser checks for rendering and interaction.
+The current `tests/` files cover API uploads, per-client rate limiting, the inference slot, API response schemas and preprocessing. They do not establish browser behavior for the Streamlit component. Add targeted dashboard tests when changing event validation, response normalization or state transitions; retain manual browser checks for rendering and interaction.
 
 ## Troubleshooting
 
