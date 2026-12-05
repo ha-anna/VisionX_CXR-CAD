@@ -29,7 +29,7 @@ The browser maintains the interactive divider, zoom and pan, image adjustments, 
 
 Upload one PNG/JPEG up to 10 MB, one DICOM up to 17 MB, or choose the sample. **Analyze image** submits the image to `/predict`. The results list shows all 14 scores and the API's threshold decisions.
 
-The `/predict` endpoint also computes a Top-1 overlay, which the dashboard currently discards. The dashboard fetches Grad-CAM separately from `/gradcam` per finding and caches successful responses for the current study.
+The dashboard calls `/predict` with `include_heatmap=false` and fetches Grad-CAM separately from `/gradcam` per finding, caching successful responses for the current study.
 
 Prediction failures retain the image but clear results. Grad-CAM failures retain scores but clear the overlay. A successful image replacement resets the study.
 
