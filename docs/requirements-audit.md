@@ -1,5 +1,7 @@
 # Capstone requirements check (Issue #65)
 
+> Status as of December 4, kept as a record. For the current status and what changed since, see the [requirements checklist](requirements-checklist.md#progress-since-the-december-4-audit).
+
 I compared the official capstone requirements with what we have: the repo (main branch), the Model Performance Report, and the project board (checked 2026-12-04). Each requirement has one status:
 
 - **Complete**: done and we can show it
