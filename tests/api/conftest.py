@@ -6,6 +6,7 @@ import pytest
 import torch
 from fastapi.testclient import TestClient
 
+from src.api.middleware import rate_limit
 from src.api.schemas import LABELS
 from src.models.inference import build_model
 
@@ -43,3 +44,9 @@ def client(bundle_dir):
 
         with TestClient(app) as test_client:
             yield test_client
+
+
+@pytest.fixture(autouse=True)
+def no_rate_limits(monkeypatch):
+    """API tests check endpoints, not quotas (tests/test_rate_limit.py covers those)."""
+    monkeypatch.setattr(rate_limit, "RATE_LIMITS", {"/predict": 10_000, "/gradcam": 10_000})
