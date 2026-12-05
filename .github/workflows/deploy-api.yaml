@@ -128,6 +128,10 @@ jobs:
           # Keep the existing API running during the build.
           compose build api
 
+          # The new image's model must give the recorded scores for the sample X-ray
+          # before it replaces the running API (see src/models/score_check.py).
+          compose run --rm --no-deps -T api python -m src.models.score_check
+
           # Pull the reverse proxy image.
           compose pull caddy
 

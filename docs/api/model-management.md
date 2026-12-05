@@ -26,7 +26,7 @@ Grad-CAM averages the maps of all DenseNet-121 folds, each scaled to 0–1. Effi
 
 ## Updating artifacts
 
-Export matching checkpoints and configuration, package the bundle, calculate `sha256sum` of the archive, upload it, record the immutable revision and update the production artifact settings together. Trigger the deployment workflow and verify startup, prediction, thresholds and Grad-CAM. Record both application commit and model revision. Preserve the previous artifact settings for recovery.
+Export matching checkpoints and configuration, package the bundle, calculate `sha256sum` of the archive, upload it, record the immutable revision and update the production artifact settings together. With the new bundle in `models/` and `MODEL_BUNDLE_DIR` pointing to it, run `make record-model-scores` and commit the file it writes, `configs/expected_scores/<bundle name>.json`: deployment checks the new image's scores for the sample X-ray against it (within 0.001) and stops if it is missing or any score differs. Run `make check-model-scores` after changing preprocessing, calibration or library versions; a deliberate change needs the scores recorded again. Trigger the deployment workflow and verify startup, prediction, thresholds and Grad-CAM. Record both application commit and model revision. Preserve the previous artifact settings for recovery.
 
 The non-root runtime group must have read and directory traversal access to the extracted bundle; the Dockerfile establishes these permissions.
 

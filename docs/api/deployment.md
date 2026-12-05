@@ -8,7 +8,7 @@ A Linux VPS with Git, Docker Engine, Compose and BuildKit; repository access; DN
 
 ## Automated deployment
 
-[deploy-api.yaml](../../.github/workflows/deploy-api.yaml) is authoritative. The workflow runs CI, validates the branch and commit, connects using strict SSH host verification, acquires a server-side lock, rejects dirty checkouts, fetches main and checks out the exact commit. It validates Compose without printing secrets, builds the API while the old service runs, pulls Caddy, replaces services and waits for health. It validates/reloads Caddy and checks public HTTPS health. Temporary SSH credentials are cleaned up.
+[deploy-api.yaml](../../.github/workflows/deploy-api.yaml) is authoritative. The workflow runs CI, validates the branch and commit, connects using strict SSH host verification, acquires a server-side lock, rejects dirty checkouts, fetches main and checks out the exact commit. It validates Compose without printing secrets, builds the API while the old service runs, checks that the new image's model gives the recorded scores for the sample X-ray (`python -m src.models.score_check`, see [model management](model-management.md)) and stops before replacing anything if it does not, pulls Caddy, replaces services and waits for health. It validates/reloads Caddy and checks public HTTPS health. Temporary SSH credentials are cleaned up.
 
 The build downloads and verifies the model archive; the API starts with the embedded artifacts. Caddy publishes HTTP/HTTPS and forwards internally. Named volumes preserve Caddy state.
 
