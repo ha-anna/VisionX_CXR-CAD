@@ -1,3 +1,5 @@
+[English](deployment.md) | [한국어](deployment.ko.md)
+
 # Deploy the Streamlit dashboard on Render
 
 Deploy the dashboard as its own Render web service. It uses the repository's `Dockerfile.streamlit` and connects to the separately deployed API through `API_URL`. The older Render API guide is [archived separately](../legacy/render-api-deployment.md).

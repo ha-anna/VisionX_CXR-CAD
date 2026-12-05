@@ -1,3 +1,5 @@
+[English](README.md) | [한국어](README.ko.md)
+
 # VisionX Streamlit dashboard
 
 The dashboard lets users upload a chest X-ray, request analysis from FastAPI, inspect finding-specific Grad-CAM, and print a review report. It runs on Render as a separate Streamlit service; the API owns model loading and inference.
