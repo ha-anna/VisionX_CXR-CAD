@@ -1,5 +1,6 @@
 import base64
 import io
+import logging
 import os
 import time
 from contextlib import asynccontextmanager
@@ -17,6 +18,7 @@ from src.api.config import MAX_CONCURRENT_INFERENCES
 from src.api.inference_slot import inference_slot
 from src.api.middleware.rate_limit import RateLimitMiddleware
 from src.api.schemas import (
+    LABELS,
     Detection,
     HealthResponse,
     PredictResponse,
@@ -34,6 +36,12 @@ from src.models.inference import (
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
+
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+logger = logging.getLogger("visionx.api")
 
 
 def warm_up(app: FastAPI) -> None:
@@ -61,7 +69,7 @@ async def lifespan(app: FastAPI):
 
     bundle_dir = bundle_dir.resolve()
 
-    print(f"Loading model bundle: {bundle_dir}")
+    logger.info("Loading model bundle: %s", bundle_dir)
 
     app.state.youden_thresholds = {}
 
@@ -69,6 +77,7 @@ async def lifespan(app: FastAPI):
         app.state.predictor = None
         app.state.ensemble = load_ensemble_models(bundle_dir, device="cpu")
         config, _ = app.state.ensemble
+        bundle_labels = config["class_names"]
         calibrated_thresholds = config.get("thresholds_calibrated")
         if calibrated_thresholds is not None:
             if set(calibrated_thresholds) != set(config["class_names"]):
@@ -89,6 +98,13 @@ async def lifespan(app: FastAPI):
 
         app.state.predictor = VisionXPredictor(bundle_dir, device="cpu")
         app.state.ensemble = None
+        bundle_labels = app.state.predictor.labels
+
+    if set(bundle_labels) != set(LABELS):
+        raise ValueError(
+            "Model bundle labels must match DISEASES in src/data/labels.py; "
+            "the dashboard expects exactly these 14."
+        )
 
     app.state.model_version = bundle_dir.name
     app.state.ensemble_lock = Lock()
@@ -98,11 +114,11 @@ async def lifespan(app: FastAPI):
     started = time.perf_counter()
     try:
         await run_in_threadpool(warm_up, app)
-    except Exception as exc:  # report through /health instead of crashing
-        print(f"Model warm-up failed: {exc!r}", flush=True)
+    except Exception:
+        logger.exception("Model warm-up failed; /health will report 503")
     else:
         app.state.model_ready = True
-        print(f"Model warm-up took {(time.perf_counter() - started) * 1000:.0f} ms", flush=True)
+        logger.info("Model warm-up took %.0f ms", (time.perf_counter() - started) * 1000)
 
     try:
         yield
@@ -154,7 +170,6 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
             detail="The model is currently unavailable.",
         )
 
-    print("[gradcam] decoding upload", flush=True)
     data, _ = await read_upload(file)  # validation happens before taking the slot
     if ensemble is not None:
         config, models_by_arch = ensemble
@@ -186,7 +201,6 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
 
         return PredictResponse(
             model_version=app.state.model_version,
-            is_stub=False,
             scores=scores,
             detected_diseases=detections,
             top1=Top1(
@@ -223,7 +237,6 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
 
     return PredictResponse(
         model_version=result["model_version"],
-        is_stub=False,
         scores=scores,
         detected_diseases=[],
         top1=Top1(
@@ -275,7 +288,7 @@ async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
                     detail="The model is currently unavailable.",
                 )
 
-        print("[gradcam] overlay returned", flush=True)
+        logger.debug("Grad-CAM overlay ready for %s", disease)
         if explanation["empty"]:
             return {"disease": disease, "heatmap_base64": None}
 

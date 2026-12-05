@@ -6,13 +6,14 @@ BENCHMARK_IMAGE ?= src/dashboard/components/viewer/assets/sample-xray.png
 BENCHMARK_OUTPUT ?= docs/performance/prediction-latency.md
 .DEFAULT_GOAL := help
 
-.PHONY: help install lint lint-fix format format-check typecheck test check dashboard api docker-build docker-up docker-down docker-logs
+.PHONY: help install lint lint-fix format format-check typecheck test check dashboard api docker-build docker-up docker-down docker-logs download-models
 
 help:
 	@echo "Usage: make <command>"
 	@echo ""
 	@echo "Setup"
 	@echo "  install       Install project dependencies"
+	@echo "  download-models  Download the production model bundle into models/"
 	@echo ""
 	@echo "Quality checks"
 	@echo "  lint          Check Python lint rules"
@@ -40,6 +41,9 @@ help:
 
 install:
 	$(PYTHON) -m pip install -r requirements.txt
+
+download-models:
+	bash scripts/download_models.sh
 
 lint:
 	$(PYTHON) -m ruff check .

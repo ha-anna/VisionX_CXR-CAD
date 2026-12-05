@@ -2,6 +2,7 @@ import base64
 import hashlib
 import io
 import json
+import logging
 from pathlib import Path
 from threading import RLock
 
@@ -10,6 +11,8 @@ import numpy as np
 import torch
 from PIL import Image
 from torchvision.models import densenet121
+
+logger = logging.getLogger(__name__)
 
 
 def validate_preprocessing(p):
@@ -234,12 +237,11 @@ def ensemble_grad_cam(image_bytes, config, models_by_arch, lock, label):
     labels = config["class_names"]
     class_index = labels.index(label)
 
-    print("[gradcam] waiting for ensemble lock", flush=True)
+    logger.debug("Grad-CAM %s: waiting for ensemble lock", label)
     with lock:
-        print("[gradcam] lock acquired", flush=True)
         model = models_by_arch["densenet121"][0]
         image, batch = prepare_ensemble_image(image_bytes, config)
-        print("[gradcam] computing overlay", flush=True)
+        logger.debug("Grad-CAM %s: computing overlay", label)
 
         return grad_cam_overlay(
             model=model,

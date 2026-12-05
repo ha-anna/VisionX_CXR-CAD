@@ -22,6 +22,17 @@ The project requirements include backend and ML dependencies as well as Streamli
 
 For a local API, configure its model bundle using the [API guides](../api/README.md), run `make api` in another terminal, and start the dashboard with `API_URL=http://localhost:8000`. Dashboard setup alone does not provision model artifacts.
 
+## Run the API and dashboard with Docker
+
+To run both locally without a remote API, download the model bundle once and start Compose from the repository root (Docker Desktop must be running):
+
+```bash
+make download-models
+make docker-up
+```
+
+Open `http://localhost:8501`. The dashboard calls the local API at `http://api:8000`. Stop both with `make docker-down`. The Dev Container forwards the same ports (8000 and 8501); close it or stop forwarding those ports before running `make docker-up`.
+
 ## Match the Docker startup cover
 
 The local Make target does not run the startup-cover patch. To reproduce that layer in a compatible installed environment:

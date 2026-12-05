@@ -44,7 +44,7 @@ def test_predict_returns_schema_fields(client):
     assert all(0.0 <= score <= 1.0 for score in result.scores.values())
     assert result.top1.name == max(result.scores, key=result.scores.get)
     assert result.top1.score == result.scores[result.top1.name]
-    assert result.is_stub is False
+    assert result.schema_version == "1.0"
     assert result.inference_time_ms > 0
     assert result.heatmap_base64 is not None
     with Image.open(io.BytesIO(base64.b64decode(result.heatmap_base64))) as heatmap:

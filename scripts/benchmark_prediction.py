@@ -65,11 +65,7 @@ def main():
                 if (scores_only and heatmap is not None) or (not scores_only and not heatmap):
                     raise RuntimeError(f"Unexpected heatmap response for {mode}. Check deployment.")
                 version = version or result["model_version"]
-                if (
-                    result["model_version"] != version
-                    or result["is_stub"]
-                    or len(result["scores"]) != 14
-                ):
+                if result["model_version"] != version or len(result["scores"]) != 14:
                     raise RuntimeError("Unexpected model or score count.")
                 signature = [
                     result[k]
