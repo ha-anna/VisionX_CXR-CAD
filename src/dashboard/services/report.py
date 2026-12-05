@@ -172,7 +172,7 @@ class Report:
         self.page += 1
         self.y = HEIGHT - MARGIN - 14
         self.text(MARGIN, heading, 20, bold=True)
-        self.text(WIDTH - MARGIN, "visionX", 12, color=MUTED, right=True)
+        self.text(WIDTH - MARGIN, "VisionX", 12, color=MUTED, right=True)
         self.y -= 20
         self.text(MARGIN, self.words["notice"], 9, bold=True, color=WARN)
         self.y -= 12

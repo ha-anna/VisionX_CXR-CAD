@@ -8,7 +8,7 @@ Result: every check below passed in both English and Korean.
 
 | Check | Result |
 | --- | --- |
-| Every label, finding name, legend, status and error has a Korean text | Pass. Korean mode shows only product names in Latin letters (visionX, Grad-CAM, DICOM, PDF). |
+| Every label, finding name, legend, status and error has a Korean text | Pass. Korean mode shows only product names in Latin letters (VisionX, Grad-CAM, DICOM, PDF). |
 | Switching language keeps the image, results, selected finding, patient details and assessment | Pass |
 | Language and theme are kept after a page reload | Pass |
 | No sideways scrolling and no cut-off text | Pass at 390 px (phone), 1180 px (tablet) and 1440 px (desktop), light and dark |
