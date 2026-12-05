@@ -485,6 +485,16 @@ const splitDivider = byId("split-divider");
 const patientDialog = byId("patient-dialog");
 let patient = { age: "", sex: "", projection: "", studyDate: "" };
 let pendingReplacement = null;
+
+// Today's date in the browser's time zone, formatted for <input type="date">.
+// toISOString() alone would give the UTC date, which is yesterday in Korea before 09:00.
+function todayLocal() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+}
+
 function sexLabel(value) {
   return {
     female: t("female"),
@@ -550,7 +560,7 @@ byId("patient-details").onclick = () => {
   byId("patient-age").value = patient.age;
   byId("patient-sex").value = patient.sex;
   byId("patient-view").value = patient.projection;
-  byId("patient-study-date").value = patient.studyDate ?? "";
+  byId("patient-study-date").value = patient.studyDate || todayLocal();
   showDialog(patientDialog);
 };
 byId("skip-details").onclick = () => patientDialog.close();
