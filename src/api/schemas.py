@@ -44,3 +44,4 @@ class HealthResponse(BaseModel):
     status: str
     model_loaded: bool
     mode: str
+    model_version: str | None = None

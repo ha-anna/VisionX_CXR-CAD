@@ -8,8 +8,9 @@ from threading import Lock
 
 from anyio import CapacityLimiter
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
+from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
 from src.api.config import MAX_CONCURRENT_INFERENCES
@@ -26,12 +27,28 @@ from src.api.uptime import get_uptime
 from src.models.inference import (
     VisionXPredictor,
     analyze_ensemble,
+    decode_grayscale,
     ensemble_grad_cam,
     load_ensemble_models,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
+
+
+def warm_up(app: FastAPI) -> None:
+    """Run one prediction on a blank image so /health reflects a model that can answer."""
+    buffer = io.BytesIO()
+    Image.new("L", (256, 256)).save(buffer, format="PNG")
+    data = buffer.getvalue()
+
+    if app.state.ensemble is not None:
+        config, models_by_arch = app.state.ensemble
+        analyze_ensemble(
+            data, config, models_by_arch, app.state.ensemble_lock, include_heatmap=False
+        )
+    else:
+        app.state.predictor.predict(decode_grayscale(data))
 
 
 @asynccontextmanager
@@ -77,6 +94,16 @@ async def lifespan(app: FastAPI):
     app.state.ensemble_lock = Lock()
     app.state.inference_limiter = CapacityLimiter(MAX_CONCURRENT_INFERENCES)
 
+    app.state.model_ready = False
+    started = time.perf_counter()
+    try:
+        await run_in_threadpool(warm_up, app)
+    except Exception as exc:  # report through /health instead of crashing
+        print(f"Model warm-up failed: {exc!r}", flush=True)
+    else:
+        app.state.model_ready = True
+        print(f"Model warm-up took {(time.perf_counter() - started) * 1000:.0f} ms", flush=True)
+
     try:
         yield
     finally:
@@ -85,6 +112,7 @@ async def lifespan(app: FastAPI):
         del app.state.model_version
         del app.state.ensemble_lock
         del app.state.inference_limiter
+        del app.state.model_ready
 
 
 app = FastAPI(
@@ -100,12 +128,17 @@ def root():
     return FileResponse(Path(__file__).with_name("index.html"), media_type="text/html")
 
 
-@app.get("/health", response_model=HealthResponse)
-def health():
+@app.get("/health", response_model=HealthResponse, responses={503: {"model": HealthResponse}})
+def health(response: Response):
+    ready = getattr(app.state, "model_ready", False)
+    if not ready:
+        response.status_code = 503
+
     return HealthResponse(
-        status="ok",
-        model_loaded=True,
-        mode="model",
+        status="ok" if ready else "unavailable",
+        model_loaded=ready,
+        mode="ensemble" if getattr(app.state, "ensemble", None) is not None else "single",
+        model_version=getattr(app.state, "model_version", None),
     )
 
 
@@ -122,7 +155,7 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
         )
 
     print("[gradcam] decoding upload", flush=True)
-    data, image = await read_upload(file)  # validation happens before taking the slot
+    data, _ = await read_upload(file)  # validation happens before taking the slot
     if ensemble is not None:
         config, models_by_arch = ensemble
         try:
@@ -175,15 +208,15 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
 
     try:
         async with inference_slot(request):
-            result = await run_in_threadpool(
-                predictor.analyze,
-                image,
-            )
-    except (RuntimeError, OSError):
+            result = await run_in_threadpool(lambda: predictor.analyze(decode_grayscale(data)))
+    except ValueError as exc:
         raise HTTPException(
-            status_code=503,
-            detail="The model could not process the image.",
-        )
+            status_code=400, detail="File could not be decoded for inference."
+        ) from exc
+    except (RuntimeError, OSError) as exc:
+        raise HTTPException(
+            status_code=503, detail="The model could not process the image."
+        ) from exc
 
     scores = result["scores"]
     top_label = result["top_label"]
@@ -219,7 +252,7 @@ async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
     if disease not in labels:
         raise HTTPException(status_code=422, detail="Unknown disease label.")
 
-    data, image = await read_upload(file)  # validation happens before taking the slot
+    data, _ = await read_upload(file)  # validation happens before taking the slot
 
     try:
         async with inference_slot(request):
@@ -234,9 +267,7 @@ async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
                 )
             elif predictor is not None:
                 explanation = await run_in_threadpool(
-                    predictor.grad_cam,
-                    image,
-                    disease,
+                    lambda: predictor.grad_cam(decode_grayscale(data), disease)
                 )
             else:
                 raise HTTPException(
@@ -250,6 +281,10 @@ async def gradcam(request: Request, disease: str, file: UploadFile = File(...)):
 
         buffer = io.BytesIO()
         explanation["overlay"].save(buffer, format="PNG")
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400, detail="File could not be decoded for inference."
+        ) from exc
     except (RuntimeError, OSError) as exc:
         raise HTTPException(status_code=503, detail="Grad-CAM generation failed.") from exc
 
