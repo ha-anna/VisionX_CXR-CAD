@@ -183,4 +183,3 @@ def test_gradcam_needs_a_file_or_an_image_id(client):
     label = client.app.state.ensemble[0]["class_names"][0]
 
     assert client.post("/gradcam", params={"disease": label}).status_code == 422
-

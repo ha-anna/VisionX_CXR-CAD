@@ -65,4 +65,3 @@ def test_dashboard_gets_gradcam_by_image_id(client, monkeypatch):
 
     assert isinstance(image_id, str) and image_id
     assert by_id == by_upload == after_restart
-

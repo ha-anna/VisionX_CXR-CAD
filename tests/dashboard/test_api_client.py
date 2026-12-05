@@ -168,4 +168,3 @@ def test_gradcam_without_an_id_uploads_the_file(monkeypatch):
 
     assert len(sent) == 1
     assert "files" in sent[0]
-
