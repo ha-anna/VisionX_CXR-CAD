@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
+import src.api.main as api_main
 from src.api.config import MAX_UPLOAD_BYTES
 
 
@@ -100,3 +101,15 @@ def test_no_detection_response_is_valid(client, monkeypatch):
     assert body["detected_diseases"] == []
     assert body["thresholds_applied"] is True
     assert body["top1"]["detected"] is False
+
+
+def test_gradcam_decode_failure_is_400(client, monkeypatch):
+    def broken(*args, **kwargs):
+        raise ValueError("Could not decode image.")
+
+    monkeypatch.setattr(api_main, "ensemble_grad_cam", broken)
+    data = encode(xray(), "PNG")
+    response = client.post(
+        "/gradcam", params={"disease": "Effusion"}, files={"file": ("x.png", data, "image/png")}
+    )
+    assert response.status_code == 400

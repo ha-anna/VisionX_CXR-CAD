@@ -1,9 +1,11 @@
+import io
+
 import numpy as np
 import pytest
 import torch
 from PIL import Image
 
-from src.models.inference import preprocess_tensor
+from src.models.inference import decode_grayscale, preprocess_tensor
 
 
 def preprocessing(apply_before_resize):
@@ -65,3 +67,18 @@ def test_rgb_input_gives_same_result_as_grayscale(synthetic_xray):
         preprocess_tensor(rgb, preprocessing(True)),
         preprocess_tensor(synthetic_xray, preprocessing(True)),
     )
+
+
+def test_decode_grayscale_returns_grayscale_of_upload_size():
+    buffer = io.BytesIO()
+    Image.new("RGB", (40, 30), (200, 10, 10)).save(buffer, format="PNG")
+
+    image = decode_grayscale(buffer.getvalue())
+
+    assert image.mode == "L"
+    assert image.size == (40, 30)
+
+
+def test_decode_grayscale_rejects_garbage():
+    with pytest.raises(ValueError):
+        decode_grayscale(b"not an image")
