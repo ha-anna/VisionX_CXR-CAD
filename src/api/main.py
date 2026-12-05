@@ -201,7 +201,6 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
 
         return PredictResponse(
             model_version=app.state.model_version,
-            is_stub=False,
             scores=scores,
             detected_diseases=detections,
             top1=Top1(
@@ -238,7 +237,6 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
 
     return PredictResponse(
         model_version=result["model_version"],
-        is_stub=False,
         scores=scores,
         detected_diseases=[],
         top1=Top1(

@@ -30,7 +30,6 @@ curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/predict"
 |---|---|
 | `schema_version` | string, response contract version |
 | `model_version` | string, model identifier |
-| `is_stub` | boolean |
 | `scores` | mapping of label to score |
 | `detected_diseases` | array of `{name, score}` |
 | `top1` | `{name, score, detected}` |
