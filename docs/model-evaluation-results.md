@@ -16,6 +16,32 @@ The quality filter removed five images out of 112,120, all for low contrast (int
 
 The [leakage check](results/leakage_check.txt) confirms that no patient is in both the training and the test split, and that in each of the five folds no patient is in both the training and the validation part (about 20,947 training and 5,237 validation patients per fold).
 
+## How to read the metrics and scores
+
+All metrics compare the model with the NIH reference labels on the test split. The labels were extracted automatically from radiology reports, so the numbers measure agreement with those labels, not clinical accuracy.
+
+| Metric | What it measures | How to read it |
+| --- | --- | --- |
+| AUROC | How well the scores rank images: the chance that a random image with the finding scores higher than a random image without it | 0.5 is guessing, 1.0 is perfect ranking. It does not depend on a cutoff or on how common the finding is. |
+| AUPRC | Precision averaged over all recall levels (average precision) | Guessing gives the finding's prevalence, for example 0.0026 for Hernia. Compare it with the prevalence, not with 1.0. Rare findings have low AUPRC even when AUROC is high. |
+| Sensitivity | Share of images with the finding that are flagged | How many true cases the cutoff catches. |
+| Specificity | Share of images without the finding that are not flagged | How many normal cases the cutoff leaves alone. |
+| PPV | Share of flagged images that have the finding | How often a flag is right. It falls when the finding is rare. |
+| NPV | Share of images below the cutoff that do not have the finding | How safe a "below cutoff" result is. |
+| Youden's J | Sensitivity + specificity − 1 | The dashboard cutoff is the score where J is highest on the out-of-fold predictions. |
+| ECE | Average gap between the score and the observed share of positive images, over groups of images with similar scores | 0 means a score of 0.3 is right about 30% of the time. The project target was 0.10 or less. |
+| MCE | The largest gap in any group | Shows the worst group, often a small one with high scores. |
+
+**Are the scores calibrated?** Yes. The API divides each finding's logit by a temperature fitted on the out-of-fold predictions, and the dashboard shows these calibrated scores ([Calibration](#calibration)). The temperatures were fitted on NIH data and do not transfer to CheXpert ([External validation](#external-validation)).
+
+**How the dashboard decides the status.** Each finding has its own cutoff, from the table in [Dashboard cutoffs](#dashboard-cutoffs).
+
+- **Flagged:** the calibrated score is equal to or higher than the cutoff. Because cutoffs differ, a low score can be flagged: the Hernia cutoff is 0.0013.
+- **Below cutoff:** the score is lower than the cutoff. When no finding is flagged, this does not mean the X-ray is normal; the PDF report says so.
+- **Not evaluated:** the service returned scores without cutoffs, so nothing can be flagged.
+
+The bar colors only show the score range (green below 0.3, amber 0.3 to 0.5, red 0.5 and above); the black mark on the bar is the cutoff. The [worked example](#worked-example) follows one image from score to status.
+
 ## Data preparation
 
 ### Prevalence and class weights
