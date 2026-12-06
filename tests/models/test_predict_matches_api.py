@@ -58,11 +58,16 @@ def raw_for(calibrated):
     return 1 / (1 + np.exp(-np.log(calibrated / (1 - calibrated)) * TEMPERATURES))
 
 
+def make_config(tmp_path):
+    """Config() creates its Colab cache folder (/content/...), which CI cannot write."""
+    return Config(work_dir=str(tmp_path / "work"), local_cache_dir=str(tmp_path / "cache"))
+
+
 def predict_input(png, tmp_path):
     """predict.py's model input for a PNG, built the way Predictor.predict builds it."""
     path = tmp_path / "xray.png"
     path.write_bytes(png)
-    g224 = predict.preprocess(predict.read_image_gray(path), Config())
+    g224 = predict.preprocess(predict.read_image_gray(path), make_config(tmp_path))
     return to_model_input(torch.from_numpy(g224).float().div(255).view(1, 1, *g224.shape))
 
 
@@ -75,8 +80,8 @@ def test_bundle_and_training_configs_agree():
         assert BUNDLE[key] == FINAL[key], key
 
 
-def test_bundle_preprocessing_matches_training_config():
-    cfg = Config()
+def test_bundle_preprocessing_matches_training_config(tmp_path):
+    cfg = make_config(tmp_path)
     p = BUNDLE["preprocessing"]
     assert cfg.use_clahe
     assert p["clahe"] == {
