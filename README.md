@@ -226,7 +226,7 @@ These steps were last checked on December 6, 2026, on a Mac with Docker Desktop.
    docker rm -f visionx-dashboard visionx-api && docker network rm visionx
    ```
 
-For development, `make download-models` downloads the same bundle into `models/` using the values in `.env`, and `make docker-up` starts the API and dashboard with the repository mounted (see [`compose.yaml`](compose.yaml)).
+For development, `make download-models` downloads the same bundle into `models/` (no token needed), and `make docker-up` starts the API and dashboard with the repository mounted (see [`compose.yaml`](compose.yaml)).
 
 ## API
 
@@ -348,7 +348,7 @@ Run these from the repository root inside the Dev Container:
 | --- | --- |
 | `make help` | Show the command help |
 | `make install` | Install dependencies from `requirements.txt` |
-| `make download-models` | Download the production model bundle from Hugging Face into `models/` (needs the `HF_*` and `MODEL_ARCHIVE_*` values in `.env`) |
+| `make download-models` | Download the production model bundle from Hugging Face into `models/` (defaults to the deployed release; values in `.env` override it) |
 | `make sample-dicom` | Recreate the synthetic DICOM sample `samples/sample-xray.dcm` from the PNG sample |
 | `make lint` | Check Python lint rules |
 | `make lint-fix` | Automatically fix supported lint issues |
