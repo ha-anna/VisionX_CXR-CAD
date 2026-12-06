@@ -1,3 +1,5 @@
+[English](README.md) | [한국어](README.ko.md)
+
 # VisionX_CXR-CAD
 
 Multi-label chest X-ray disease detection using NIH ChestX-ray14, DenseNet-121, EfficientNet-B0, Grad-CAM, FastAPI, and Streamlit.
@@ -9,6 +11,8 @@ Multi-label chest X-ray disease detection using NIH ChestX-ray14, DenseNet-121, 
 ![The VisionX viewer: an X-ray in split view with the Grad-CAM heatmap for Effusion, the 14 findings with scores and cutoffs, flagged findings and the PDF report button](docs/images/dashboard.png)
 
 Upload a PNG, JPEG or DICOM chest X-ray. VisionX scores 14 findings, flags the ones that reach their cutoff, shows a Grad-CAM heatmap for any finding, and exports a Korean or English PDF report. Every requirement of the project brief is mapped to where it is met in the [requirements checklist](docs/requirements-checklist.md).
+
+A Korean version of this README is available: [README.ko.md](README.ko.md).
 
 ## Contents
 
