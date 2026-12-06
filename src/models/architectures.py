@@ -1,7 +1,5 @@
 """Model factory and input helpers."""
 
-from typing import cast
-
 import torch
 import torch.nn as nn
 from torchvision import models
@@ -25,16 +23,6 @@ def build_model(arch: str, pretrained: bool = True, num_classes: int = NUM_CLASS
     else:
         raise ValueError(f"unknown arch: {arch}")
     return m
-
-
-def get_target_layer(model: nn.Module, arch: str) -> nn.Module:
-    if arch == "densenet121":
-        features = cast(nn.Module, model.features)
-        return cast(nn.Module, features.denseblock4)
-    if arch == "efficientnet_b0":
-        features = cast(nn.Sequential, model.features)
-        return features[-1]
-    raise ValueError(f"Unknown arch: {arch}")
 
 
 def to_model_input(x01: torch.Tensor) -> torch.Tensor:

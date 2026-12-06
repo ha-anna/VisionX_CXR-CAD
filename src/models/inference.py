@@ -7,6 +7,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import torch
+import torch.nn.functional as F
 from PIL import Image
 from torchvision.models import densenet121
 
@@ -210,35 +211,42 @@ def calibrate_ensemble_scores(raw_scores, config):
 
 
 # Grad-CAM explains the DenseNet-121 members (all folds). The flipped TTA view is supported but
-# off: it doubles the cost (about 1.2 s -> 1.8 s per map on CPU) for little visible difference.
+# off: it doubles the cost for little visible difference.
 GRADCAM_ARCH = "densenet121"
 GRADCAM_USE_TTA = False
 
 
-def densenet_target_layer(model):
-    """Last convolution of DenseNet-121; its 7 x 7 output is what Grad-CAM weights."""
-    return model.features.denseblock4.denselayer16.conv2
+def densenet_feature_map(model, batch):
+    """The map DenseNet-121's classifier pools: 1024 channels of 7 x 7, after the final ReLU.
+
+    torchvision's DenseNet.forward is features -> ReLU -> global average pool -> classifier, so
+    this is the last convolutional feature map and the Grad-CAM target. The last convolution
+    alone (denseblock4.denselayer16.conv2) contributes only 32 of these 1024 channels.
+    """
+    return F.relu(model.features(batch))
 
 
-def grad_cam_map(model, target_layer, batch, class_index):
-    """Raw Grad-CAM of one model for one input: ReLU of the gradient-weighted activations."""
-    with torch.inference_mode(False), torch.enable_grad():
-        captured = {}
+def densenet_head(model, feature_map):
+    """The rest of DenseNet.forward: global average pool, then the classifier."""
+    return model.classifier(torch.flatten(F.adaptive_avg_pool2d(feature_map, (1, 1)), 1))
 
-        def capture(module, inputs, output):
-            captured["activation"] = output
 
-        handle = target_layer.register_forward_hook(capture)
-        try:
-            x = batch.detach().clone().requires_grad_(True)
-            logits = model(x)
-            activation = captured["activation"]
-            gradient = torch.autograd.grad(logits[0, class_index], activation)[0]
-            weights = gradient.mean(dim=(2, 3), keepdim=True)
-            raw = torch.relu((weights * activation).sum(dim=1))[0]
-            raw = raw.detach().cpu().numpy()
-        finally:
-            handle.remove()
+def grad_cam_map(model, batch, class_index):
+    """Raw Grad-CAM of one model for one input: ReLU of the gradient-weighted feature map.
+
+    Only the head needs gradients, so the feature map is computed without an autograd graph.
+    Because the head is a global average pool and one linear layer, the result equals the class
+    activation map relu(sum_k w_ck * A_k) / (h * w).
+    """
+    with torch.inference_mode(False):
+        with torch.no_grad():
+            feature_map = densenet_feature_map(model, batch.detach().clone())
+        with torch.enable_grad():
+            feature_map.requires_grad_(True)
+            logits = densenet_head(model, feature_map)
+            gradient = torch.autograd.grad(logits[0, class_index], feature_map)[0]
+        weights = gradient.mean(dim=(2, 3), keepdim=True)
+        raw = torch.relu((weights * feature_map).sum(dim=1))[0].detach().cpu().numpy()
 
     if not np.isfinite(raw).all():
         raise RuntimeError("Non-finite Grad-CAM values.")
@@ -254,9 +262,8 @@ def averaged_cam(models, batch, class_index, use_tta):
     views = [(batch, False)] + ([(batch.flip(-1), True)] if use_tta else [])
     maps = []
     for model in models:
-        target_layer = densenet_target_layer(model)
         for view, flipped in views:
-            raw = grad_cam_map(model, target_layer, view, class_index)
+            raw = grad_cam_map(model, view, class_index)
             if flipped:
                 raw = raw[:, ::-1]
             peak = float(raw.max())

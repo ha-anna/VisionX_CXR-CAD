@@ -1,7 +1,8 @@
 """Grad-CAM, FP/FN case selection and analysis of heatmaps that fall outside the lung regions.
 
-The analyses use the same heatmap as the deployed API: Grad-CAM at the last convolution of every
-DenseNet-121 fold model, each scaled to 0-1, then averaged (`src.models.inference.averaged_cam`).
+The analyses use the same heatmap as the deployed API: Grad-CAM on the last convolutional feature
+map of every DenseNet-121 fold model (all 1024 channels its classifier pools), each scaled to 0-1,
+then averaged (`src.models.inference.averaged_cam`).
 """
 
 import json
@@ -12,47 +13,17 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import torch
-import torch.nn.functional as F
 
 from src.config import DISEASES, Config
 from src.evaluation.evaluate import _device, load_model
-from src.models.architectures import get_target_layer, to_model_input
+from src.models.architectures import to_model_input
 from src.models.inference import averaged_cam
-
-
-class GradCAM:
-    """Grad-CAM on the last convolutional feature map. Always run in fp32 and eval mode."""
-
-    def __init__(self, model, target_layer):
-        self.model = model.eval()
-        self.act = None
-        target_layer.register_forward_hook(lambda m, i, o: setattr(self, "act", o))
-
-    def __call__(self, x, class_idx):
-        """x: (1,3,H,W) normalised tensor. Returns (cam in [0,1] at input size, probs (14,))."""
-        self.model.zero_grad(set_to_none=True)
-        with torch.enable_grad():
-            logits = self.model(x)
-            grads = torch.autograd.grad(logits[0, class_idx], self.act)[0]
-            weights = grads.mean(dim=(2, 3), keepdim=True)
-            cam = F.relu((weights * self.act).sum(1, keepdim=True))
-            cam = F.interpolate(cam, size=x.shape[-2:], mode="bilinear", align_corners=False)[0, 0]
-        cam = cam - cam.min()
-        cam = cam / (cam.max() + 1e-8)
-        return cam.detach().cpu().numpy(), torch.sigmoid(logits)[0].detach().cpu().numpy()
 
 
 def overlay(gray_uint8, cam, alpha=0.4):
     heat = cv2.applyColorMap(np.uint8(255 * cam), cv2.COLORMAP_JET)[:, :, ::-1]
     base = np.repeat(gray_uint8[:, :, None], 3, axis=2)
     return np.uint8((1 - alpha) * base + alpha * heat)
-
-
-def load_cam_model(cfg: Config, gamma: float, arch="densenet121", fold=None):
-    """One fold model wrapped in GradCAM (used by the earlier single-fold analysis)."""
-    device = _device()
-    model = load_model(cfg, arch, gamma, cfg.cam_fold if fold is None else fold, device)
-    return GradCAM(model, get_target_layer(model, arch)), device
 
 
 def load_cam_models(cfg: Config, gamma: float, arch="densenet121"):
