@@ -328,7 +328,7 @@ Brightness and contrast are almost the same, so the images themselves differ lit
 
 ## Error cases
 
-The six false positives and six false negatives with the most confident wrong score were selected on the test split, at the Youden's J cutoff, with at most two per finding and one per image. Scores are the calibrated ensemble scores; the Grad-CAM heatmaps come from one DenseNet-121 checkpoint (fold 0), on the image at 224 × 224.
+The six false positives and six false negatives with the most confident wrong score were selected on the test split, at the Youden's J cutoff, with at most two per finding and one per image. Scores are the calibrated ensemble scores; the Grad-CAM heatmaps are the API's: averaged over the five DenseNet-121 folds at their last convolution, on the image at 224 × 224 ([re-run notebook](../notebooks/2026-12-06_gradcam_rerun.ipynb)).
 
 The readings below come from looking at the images and heatmaps, not from a radiologist; "likely label error" means the image appears to support the model, and should be confirmed by someone qualified.
 
@@ -341,7 +341,7 @@ The readings below come from looking at the images and heatmaps, not from a radi
 | FP-1 | Hernia | 0.992 | Nodule | PA | Lower mediastinum, behind the heart | Likely label error: a hiatal hernia shows there, and the same patient is flagged on a second image (FP-2) |
 | FP-2 | Hernia | 0.991 | No Finding | PA | Lower mediastinum, behind the heart | Likely label error, as FP-1 |
 | FP-3 | Emphysema | 0.990 | No Finding | PA | Right upper lung and right chest wall | Unclear: the right chest wall appears to contain air in the soft tissue (subcutaneous emphysema), which NIH's report-mined "Emphysema" label can also match; a label-definition problem more than a model error |
-| FP-4 | Emphysema | 0.990 | No Finding | AP | Both upper lungs, over many lines and wires | Possible shortcut: an intensive-care image with tubes and wires across both upper lungs; the model may react to the devices or the setting |
+| FP-4 | Emphysema | 0.990 | No Finding | AP | Both upper lungs and the right chest wall, over many lines and wires | Possible shortcut: an intensive-care image with tubes and wires across both upper lungs; the model may react to the devices or the setting |
 | FP-5 | Cardiomegaly | 0.998 | No Finding | PA | Heart | Likely label error: the heart appears enlarged |
 | FP-6 | Cardiomegaly | 0.997 | No Finding | PA | Heart | Likely label error: the heart appears enlarged |
 
@@ -351,17 +351,17 @@ The readings below come from looking at the images and heatmaps, not from a radi
 
 | Case | Finding | Score | NIH labels | View | Heatmap | Reading |
 | --- | --- | --- | --- | --- | --- | --- |
-| FN-1 | Infiltration | 0.006 | Infiltration | AP | Top corners of the image, outside the lungs | Lungs appear clear; likely label error or a finding too subtle at 224 px. The corner activation is noise (see below) |
-| FN-2 | Infiltration | 0.016 | Infiltration | AP | No visible activation | Lungs appear clear; likely label error or too subtle |
-| FN-3 | Effusion | 0.003 | Effusion, Pneumothorax | PA | Above the lung apices, near the marker in the top right | Costophrenic angles appear sharp; likely label error. Activation outside the lungs |
-| FN-4 | Effusion | 0.003 | Atelectasis, Effusion, Nodule | AP | No visible activation | No clear effusion visible; likely label error or too subtle |
-| FN-5 | Atelectasis | 0.0002 | Atelectasis | PA | No visible activation | Lungs appear clear; likely label error |
-| FN-6 | Atelectasis | 0.002 | Atelectasis | PA | No visible activation | Lungs appear clear; likely label error |
+| FN-1 | Infiltration | 0.006 | Infiltration | AP | Top corners and shoulders, outside the lungs | Lungs appear clear; likely label error or a finding too subtle at 224 px. The activation is noise (see below) |
+| FN-2 | Infiltration | 0.016 | Infiltration | AP | Weak, at the top corners and shoulders | Lungs appear clear; likely label error or too subtle |
+| FN-3 | Effusion | 0.003 | Effusion, Pneumothorax | PA | Top edge of the image, above the lung apices | Costophrenic angles appear sharp; likely label error |
+| FN-4 | Effusion | 0.003 | Atelectasis, Effusion, Nodule | AP | Top edge and the marker in the top right | No clear effusion visible; likely label error or too subtle |
+| FN-5 | Atelectasis | 0.0002 | Atelectasis | PA | Left image border and bottom-left corner | Lungs appear clear; likely label error |
+| FN-6 | Atelectasis | 0.002 | Atelectasis | PA | Top edge and the left shoulder | Lungs appear clear; likely label error |
 
 ### Patterns and improvements
 
 - **Most confident errors look like label errors.** For four of the six false positives the heatmap sits on the right anatomy (heart for Cardiomegaly, behind the heart for Hernia) and the image appears to show the finding. For the false negatives the lungs appear clear. NIH labels were mined from reports, which can describe findings from earlier images, findings not visible on this one, or wording such as "subcutaneous emphysema".
-- **Heatmaps of near-zero scores are not meaningful.** When the score is near 0, the gradients are tiny and the heatmap, scaled to its own maximum, shows noise; this explains the corner and border activation in FN-1 and FN-3. The outside-the-lungs analysis is not affected, because it only uses findings scored above their cutoff.
+- **Heatmaps of near-zero scores are not meaningful.** When the score is near 0, the gradients are tiny and the heatmap, scaled to its own maximum, shows noise; this explains why all six false-negative maps sit on the image border, corners or shoulders. They say nothing about where the model looked. The outside-the-lungs analysis is not affected, because it only uses findings scored above their cutoff.
 - **One possible shortcut:** FP-4, where activation covers lines and wires on an intensive-care image.
 
 Improvements:
@@ -374,31 +374,44 @@ Improvements:
 
 ## Activation outside the lungs
 
-The first run of this analysis explained **one** DenseNet-121 fold, at its whole last dense block, on 100 test images flagged for at least one finding. A finding counts as "outside" when more than half of its strongest activation (the top half of the heatmap) falls outside an automatic lung mask (torchxrayvision's lung segmentation, widened to its convex hull so the heart and mediastinum count as inside). Full results: [`outside_lung_analysis_single_fold.csv`](results/outside_lung_analysis_single_fold.csv).
+For 100 test images flagged for at least one finding, the heatmap of one flagged finding was compared with an automatic lung mask (torchxrayvision's lung segmentation, widened to its convex hull so the heart and mediastinum count as inside). A case counts as "outside" when more than half of its strong activation (the top half of the heatmap) falls outside the mask. Each outside case was then given a category by looking at the heatmap.
 
-**19 of 100 heatmaps** were mostly outside the lungs:
+Three runs used the same 100 images (same random seed):
 
-| Finding | In the sample | Outside |
-| --- | --- | --- |
-| Pleural_Thickening | 14 | 6 |
-| Emphysema | 5 | 5 |
-| Fibrosis | 15 | 4 |
-| Hernia | 16 | 3 |
-| Atelectasis | 3 | 1 |
-| 8 other findings | 47 | 0 |
+| Run | Heatmap | Finding explained | Outside |
+| --- | --- | --- | --- |
+| First run | One DenseNet-121 fold, whole last dense block | Highest score relative to its cutoff | 19 |
+| **Re-run (reported)** | **API heatmap: five folds averaged, last convolution** | **Flagged finding with the highest score, as the viewer shows it** | **19** |
+| Re-run, old rule | API heatmap | Highest score relative to its cutoff | 28 |
 
-![The eight heatmaps with the largest share outside the lungs, first run (single fold)](results/outside_lung_cases_single_fold.png)
+The old rule picks findings with tiny cutoffs: Hernia's is 0.0013, so a score of 0.002 counts as far above it, and Hernia (0.26% prevalence) made up 16 of the 100 cases. With the API heatmap that rule gives 28 outside cases; the viewer's rule gives 19. The reported result is the re-run with the viewer's rule ([`outside_lung_analysis.csv`](results/outside_lung_analysis.csv)); the old-rule run is kept for comparison ([table](results/outside_lung_analysis_ratio_rule.csv), [figure](results/outside_lung_cases_ratio_rule.png)).
 
-Reading the eight cases with the largest share outside the lungs:
+![The 19 heatmaps with most of their strong activation outside the lungs (API heatmap)](results/outside_lung_cases.png)
 
-- **Plausible anatomy (3 cases):** two Pleural_Thickening maps sit on the chest wall and the edge of the lung, where the pleura lies, and an Atelectasis map sits at the left lung base behind the heart, a common place for atelectasis. The lung mask leaves out the pleura and parts of the lung bases, so "outside" does not always mean wrong.
-- **Below the diaphragm (3 cases):** two Fibrosis maps and one Hernia map sit in the upper abdomen. For Hernia this can be anatomy (a hiatal hernia lies at the diaphragm); for Fibrosis, a lung finding, it cannot. These three scores are 0.00 to 0.03, so the maps explain almost nothing.
-- **Chest wall (1 case):** an Emphysema map on the soft tissue of the right chest wall of an AP image. All five Emphysema maps in the sample fall outside the lungs, which matches the error cases: the model's "Emphysema" seems to respond to air in the chest wall (subcutaneous emphysema) as well as in the lung.
-- **Neck and lower lung (1 case):** a Pleural_Thickening map above the right clavicle, near the neck.
+### Categories
 
-**The sample was biased toward findings with tiny cutoffs.** Each image explained the finding with the highest score relative to its cutoff. Hernia's cutoff is 0.0013, so a score of 0.002 already counts as far above it: Hernia, with 0.26% prevalence, made up 16 of 100 cases, and Fibrosis 15. The [re-run notebook](../notebooks/2026-12-06_gradcam_rerun.ipynb) explains the flagged finding with the highest calibrated score instead, as the viewer shows it, and also repeats the old rule for comparison.
+| Category | What the heatmap points at | Cases | Findings (score) |
+| --- | --- | --- | --- |
+| abdomen | Below the diaphragm, for a lung finding: stomach or bowel gas | 6 | Fibrosis ×4 (0.02–0.24), Atelectasis (0.21), Hernia (0.00) |
+| background | Image border or corners, outside the body | 4 | Hernia ×2 (0.00), Infiltration (0.49), Atelectasis (0.26) |
+| bone | Ribs, clavicles, spine or shoulders | 1 | Pneumothorax (0.66) |
+| device | Electrodes, lines or wires | 1 | Emphysema (0.56) |
+| chest wall | Soft tissue at the side of the chest | 2 | Emphysema (0.94), Atelectasis (0.61) |
+| anatomy | Where the finding itself lies outside the lung mask | 4 | Hernia ×2 (behind the heart, below the diaphragm), Effusion (0.94), Pleural_Thickening (0.68) |
+| none | On the lung; the mask missed part of it | 1 | Pneumothorax (0.78) |
 
-**Pending (re-run):** the same analysis with the API's heatmap (five folds, last convolution), the category of each outside case (bone, device, text, background, anatomy or none), and a judgement on shortcut learning.
+### Is the model using shortcuts?
+
+- **12 of the 19 point at something unrelated to the finding** (abdomen, background, bone, device). That is 12% of the 100 flagged images. These are possible shortcuts: the model may be using features such as the gas below the diaphragm, the image border or devices.
+- **Shortcut-like maps go with weak flags.** Half of the 12 have scores of 0.05 or less (Fibrosis and Hernia, whose cutoffs are 0.014 and 0.0013), so the model barely flagged them. Of the 7 outside cases with a score above 0.5, five point at plausible places: the pleura, the lung base, the chest wall or the lung itself.
+- **The upper abdomen is the most common pattern** (6 cases, 4 of them Fibrosis). Fibrosis is a lung finding, so this is the clearest sign of a shortcut.
+- **Hernia is flagged at scores near 0.** Five of the 10 Hernia cases have scores of 0.002 or less, just above the 0.0013 cutoff. Two of their maps sit where a hiatal hernia lies; two sit on the image border.
+- **Emphysema points at the chest wall and devices** (2 cases), as in the [error cases](#error-cases): the model's "Emphysema" seems to include air in the chest wall (subcutaneous emphysema).
+- **"Outside" does not always mean wrong.** The lung mask leaves out the pleura, the lung bases behind the diaphragm and opaque lung, so pleural findings, effusions and some atelectasis fall partly outside it.
+
+Possible next steps: mask or crop the area outside the lungs during training, review the very low cutoffs of Hernia and Fibrosis, and repeat this analysis on a larger sample with a radiologist.
+
+The categories come from looking at the heatmaps, not from a radiologist.
 
 ## Original evaluation outputs
 
@@ -424,7 +437,9 @@ The team's report identifies these exports in `cxr_cad/results/` on the team Dri
 | Focal loss γ experiment | `reports/gamma_experiment.csv` | [copy](results/gamma_experiment.csv) |
 | Resolution and CLAHE variants | `per_class_test_auroc.csv` | [copy](results/per_class_test_auroc.csv) |
 | Subgroups by finding | `subgroup_per_class_age.csv`, `_sex.csv`, `_view.csv` | [age](results/subgroup_per_class_age.csv), [sex](results/subgroup_per_class_sex.csv), [view](results/subgroup_per_class_view.csv) |
-| Error cases | `reports/error_cases_fp.csv`, `error_cases_fn.csv`, `error_cases_fp.png`, `error_cases_fn.png` | [FP table](results/error_cases_fp.csv), [FN table](results/error_cases_fn.csv), [FP figure](results/error_cases_fp.png), [FN figure](results/error_cases_fn.png) |
+| Error cases (API heatmap) | `reports_gradcam_5fold/error_cases_fp.csv`, `error_cases_fn.csv`, `error_cases_fp.png`, `error_cases_fn.png` | [FP table](results/error_cases_fp.csv), [FN table](results/error_cases_fn.csv), [FP figure](results/error_cases_fp.png), [FN figure](results/error_cases_fn.png) |
 | Activation outside the lungs (first run, single fold) | `reports/outside_lung_analysis.csv`, `outside_lung_cases.png` | [table](results/outside_lung_analysis_single_fold.csv), [figure](results/outside_lung_cases_single_fold.png) |
+| Activation outside the lungs (re-run, API heatmap) | `reports_gradcam_5fold/outside_lung_analysis.csv`, `outside_lung_cases.png` | [table](results/outside_lung_analysis.csv), [figure](results/outside_lung_cases.png) |
+| Activation outside the lungs (re-run, old selection rule) | `reports_gradcam_5fold/ratio_rule/` | [table](results/outside_lung_analysis_ratio_rule.csv), [figure](results/outside_lung_cases_ratio_rule.png) |
 | Cross-validation | `reports/cv_densenet121_g0.csv`, `cv_efficientnet_b0_g0.csv` | [DenseNet-121](results/cv_densenet121_g0.csv), [EfficientNet-B0](results/cv_efficientnet_b0_g0.csv) |
 

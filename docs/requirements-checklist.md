@@ -83,8 +83,8 @@ Audit items: C4, D2
 | Grad-CAM on the last convolution layer | Met | [`src/models/inference.py`](../src/models/inference.py) |
 | Heatmaps for positive findings | Met | Viewer: heatmap for any selected finding; the Top-1 heatmap loads first |
 | Overlay on the original image | Met | Viewer and PDF report |
-| At least 5 cases with activation outside the lungs | Partial | 19 of 100 in the [first run](model-evaluation-results.md#activation-outside-the-lungs) (single fold); re-run with the API's five-fold heatmap pending ([notebook](../notebooks/2026-12-06_gradcam_rerun.ipynb)) |
-| Shortcut learning (bone, device, text) | Partial | One possible device shortcut found among the [error cases](model-evaluation-results.md#patterns-and-improvements); categories for the outside-the-lungs cases pending (`outside_lung_analysis` in [`src/xai/gradcam.py`](../src/xai/gradcam.py)) |
+| At least 5 cases with activation outside the lungs | Met | 19 of 100 with the API heatmap, each categorised in [Activation outside the lungs](model-evaluation-results.md#activation-outside-the-lungs) |
+| Shortcut learning (bone, device, text) | Met | 12 of the 19 point at the abdomen, the image border, a bone or a device, mostly on weak flags: [Is the model using shortcuts?](model-evaluation-results.md#is-the-model-using-shortcuts) |
 | At least 5 false positives with Grad-CAM | Met | 6 cases with heatmaps and readings in [Error cases](model-evaluation-results.md#error-cases) |
 | At least 5 false negatives with Grad-CAM | Met | 6 cases, same section |
 | Model error vs label error; common patterns and improvements | Met | [Patterns and improvements](model-evaluation-results.md#patterns-and-improvements); readings are not a radiologist's |
@@ -166,7 +166,7 @@ Audit items: D5, E1–E4
 | C1 | Complete | Met | AUROC and AUPRC for each finding in the evaluation results | - |
 | C2 | Complete | Met | Subgroup tables over shared findings; single-finding gaps of 10% or more analysed | Confidence intervals per subgroup (optional) |
 | C3 | Partial | Met | Small sample stated in the README; 4 domain-shift causes | Larger CheXpert run if possible (#138) |
-| C4 | Needs verification | Partial | 6 FP and 6 FN cases reviewed on their Grad-CAM, with readings and improvements | Outside-the-lungs re-run with the five-fold heatmap, and shortcut categories (#139) |
+| C4 | Needs verification | Met | Error cases and outside-the-lungs cases reviewed with the API heatmap; shortcut-learning judgement | - |
 | D1 | Complete | Met | - | - |
 | D2 | Complete | Met | Heatmap averaged over five DenseNet folds (#117) | - |
 | D3 | Missing | Met | 353 ms server median for scores ([benchmark](performance/2026-12-05_03-03-33_43cb2c5.md), #106) | - |
@@ -181,7 +181,7 @@ Audit items: D5, E1–E4
 | E5 | Needs verification | Open | - | Update the slides after the results are final |
 | E6 | Waiting | Met | Mentor feedback received on December 5; addressed in #117 and #119 | - |
 
-**December 6 totals:** Met 25, Partial 4, Open 1.
+**December 6 totals:** Met 26, Partial 3, Open 1.
 
 When an item is resolved, update both its row above and the matching requirement in this checklist.
 

@@ -110,7 +110,13 @@ By finding, Cardiomegaly (-0.067), Edema and Pneumothorax drop on CheXpert while
 
 Heatmaps use Grad-CAM on the last convolution layer of DenseNet-121, averaged over the five folds. EfficientNet-B0 is not included in the heatmap. The scores use flip TTA, but the heatmaps are computed on the original image only, so the left/right position of findings such as Cardiomegaly is not mixed with the flipped view.
 
-In a first check of 100 flagged test images with a single-fold heatmap, 19 had more than half of their strongest activation outside the lung region, estimated with an automatic lung segmentation. Most of these are Pleural_Thickening, Emphysema, Fibrosis and Hernia. Several are plausible (the pleura and the diaphragm lie at or beyond the edge of the lung mask), but every Emphysema map in the sample sits outside the lungs, which suggests the model also reacts to air in the chest wall. The sample over-represented findings with tiny cutoffs, such as Hernia. See [activation outside the lungs](docs/model-evaluation-results.md#activation-outside-the-lungs).
+On 100 flagged test images, **19 heatmaps** had more than half of their strong activation outside the lungs, estimated with an automatic lung segmentation. Reviewing each one:
+
+- **12 point at something unrelated to the finding** (12% of the flagged images): the upper abdomen below the diaphragm (6, mostly Fibrosis), the image border (4), a bone or a device (1 each). These are possible shortcuts.
+- **They mostly come with weak flags.** Half of them score 0.05 or less, just above the very low Fibrosis and Hernia cutoffs. Of the 7 outside cases scored above 0.5, five point at plausible places: the pleura, the lung base, the chest wall or the lung itself.
+- **The rest are plausible** (7): the pleura for Pleural_Thickening and Effusion, the area of a hiatal hernia, the chest wall, or lung that the mask missed.
+
+See [activation outside the lungs](docs/model-evaluation-results.md#activation-outside-the-lungs), which also compares the first, single-fold run.
 
 The six most confident false positives and six most confident false negatives were reviewed on their Grad-CAM heatmaps (see [error cases](docs/model-evaluation-results.md#error-cases)):
 
@@ -121,7 +127,7 @@ The six most confident false positives and six most confident false negatives we
 
 These readings are not a radiologist's. The suggested improvements are to review errors close to the cutoff, have test labels checked by a radiologist, train at a higher resolution, and mask the area outside the lungs.
 
-**Pending:** the outside-the-lungs check with the API's five-fold heatmap and a fairer sample ([re-run notebook](notebooks/2026-12-06_gradcam_rerun.ipynb)), with each outside case labelled as bone, device, text, background or anatomy.
+Both analyses use the API's heatmap and can be repeated with the [re-run notebook](notebooks/2026-12-06_gradcam_rerun.ipynb). The suggested next steps are to mask or crop the area outside the lungs during training and to review the very low cutoffs of Hernia and Fibrosis.
 
 ## Run with Docker
 
