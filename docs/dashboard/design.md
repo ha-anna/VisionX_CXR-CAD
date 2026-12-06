@@ -134,14 +134,14 @@ These are the decisions we discussed most, because they decide whether a user mi
 | Signal | Meaning | Rule |
 | --- | --- | --- |
 | Bar colour | Score band only | Green < 0.3, amber 0.3 to < 0.5, red ≥ 0.5 |
-| Black tick on the bar | That finding's cutoff | One cutoff per finding (Youden J, chosen on out-of-fold training predictions) |
+| Black tick on the bar | That finding's cutoff | One cutoff per finding for the chosen operating point (Youden J by default), chosen on out-of-fold training predictions |
 | ⚑ Flag | The score reached that finding's cutoff | `score >= cutoff` |
 
 Cutoffs differ a lot between findings (in the deployed model from 0.0013 for Hernia to 0.3533 for Infiltration), so a green, low score can still be flagged (in the screenshot, Mass 0.19 with cutoff 0.09) and an amber score can be below its cutoff. The legend says this in one sentence: "Colors show score bands. Flags use each finding's cutoff."
 
 **No "Below threshold" text on every row.** Thirteen rows of "Below threshold" drew more attention than the one flag that matters. The legend explains that no flag means below the cutoff. The PDF, which is read without the legend in view, does print the status on each row.
 
-**Cutoffs are read-only.** The cutoffs come from the model bundle and were chosen on training data. Letting users move them would change the meaning of a flag without changing its look.
+**Cutoffs are presets, not sliders.** The cutoffs come from the model bundle and were chosen on training data. Letting users move them freely would change the meaning of a flag without changing its look. Instead, the Cutoffs card offers the three operating points the evaluation measured: High sensitivity (90% sensitivity), Balanced (Youden's J, the default) and High specificity (90% specificity). They are named after what they hold constant, as CAD products with selectable modes (high-sensitivity, high-specificity) and FDA submissions (a "default balanced" operating point) name them. Use-based names were rejected: "Confirmation" (확진) would suggest the AI confirms a diagnosis. The badge and a one-line note always say which one is active, and the PDF report names it. Youden's J alone flagged 3.5 of 14 findings per image on the test set, mostly false alarms for rare findings, which is why the stricter point is one click away.
 
 **A flag is not a diagnosis.** The words "diagnosis", "positive" and "normal" are not used for AI output. "Normal / Abnormal" exists only as the human reviewer's assessment, labelled "Human input".
 

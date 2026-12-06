@@ -235,20 +235,43 @@ def analyze(view):
     scores = response["predictions"]
     applied = response.get("thresholds_applied") is True
     detected = response["detected_diseases"] if applied else []
+    points = (response.get("operating_points") or {}) if applied else {}
 
     view["result"] = {
         "scores": scores,
         "detected": detected,
         "applied": applied,
         "cutoffs": response.get("cutoffs", {}) if applied else {},
+        "operating_point": response.get("operating_point") if points else None,
+        "operating_points": points,
         "model_version": response["model_version"],
         "inference_time_ms": response["inference_time_ms"],
     }
+    # Keep the operating point the user chose for an earlier image in this session.
+    chosen = st.session_state.get("viewer_operating_point")
+    if chosen in points and chosen != view["result"]["operating_point"]:
+        set_operating_point(view, chosen)
     view["analyzed_at"] = datetime.now(UTC).isoformat()
     view["phase"] = "done"
     view["selected"] = response["top1_disease"]
     view["map_status"] = "loading"
     view["overlay"] = None
+
+
+def set_operating_point(view, point):
+    """Use one of the operating points the API sent: its cutoffs and the findings they flag.
+
+    Flags are recomputed from the scores with the API's rule (score >= cutoff), so switching
+    needs no new request. The choice is remembered for the next image in this session.
+    """
+    result = view["result"]
+    cutoffs = result["operating_points"][point]
+    result.update(
+        operating_point=point,
+        cutoffs=cutoffs,
+        detected=[name for name, score in result["scores"].items() if score >= cutoffs[name]],
+    )
+    st.session_state["viewer_operating_point"] = point
 
 
 def http_error_reason(exc: requests.HTTPError) -> str:

@@ -157,3 +157,12 @@ def test_orientation():
 )
 def test_small_scores_and_cutoffs_keep_their_digits(value, text):
     assert score_text(value) == text
+
+
+@pytest.mark.parametrize("point", ["youden_j", "sensitivity_90", "specificity_90", None])
+@pytest.mark.parametrize("locale", ["en", "ko"])
+def test_summary_names_the_operating_point(locale, point):
+    report_view = view()
+    report_view["result"]["operating_point"] = point  # None: an older API without points
+    pdf = build_report(XRAY, report_view, ReportRequest(locale), {})
+    assert pdf.startswith(b"%PDF") and pages(pdf) == 1

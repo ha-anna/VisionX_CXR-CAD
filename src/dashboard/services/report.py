@@ -44,6 +44,10 @@ TEXT = {
         "date": "Analyzed",
         "image": "Image",
         "model": "Model",
+        "operating_point": "Operating point",
+        "point_youden_j": "Balanced (Youden's J)",
+        "point_sensitivity_90": "High sensitivity (sensitivity 90%)",
+        "point_specificity_90": "High specificity (specificity 90%)",
         "patient": "Patient (entered by user)",
         "assessment": "Reviewer assessment",
         "none": "Not reviewed",
@@ -87,6 +91,10 @@ TEXT = {
         "date": "분석 일시",
         "image": "영상",
         "model": "모델",
+        "operating_point": "운영점",
+        "point_youden_j": "균형 (Youden J)",
+        "point_sensitivity_90": "고민감도 (민감도 90%)",
+        "point_specificity_90": "고특이도 (특이도 90%)",
         "patient": "환자 정보 (직접 입력)",
         "assessment": "검토자 판정",
         "none": "미검토",
@@ -267,6 +275,9 @@ class Report:
         self.fact(words["date"], self.analyzed_at(), x)
         self.fact(words["image"], self.view["filename"], x)
         self.fact(words["model"], str(result["model_version"]), x)
+        point_name = words.get(f"point_{result.get('operating_point')}")
+        if result["applied"] and point_name:
+            self.fact(words["operating_point"], point_name, x)
         patient = self.patient()
         if patient:
             self.fact(words["patient"], patient, x)
