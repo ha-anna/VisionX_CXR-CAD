@@ -67,7 +67,7 @@ Audit items: B5, B6, C1–C3
 | Mean AUROC ≥ 0.80 | Met | 0.8478 ([README](../README.md#targets)) |
 | Youden's J cutoff per finding | Met | In the model bundle; applied by the API and shown in the viewer |
 | Specificity at 90% sensitivity; sensitivity at 90% specificity | Met | [Operating points](model-evaluation-results.md#operating-points-for-screening-and-confirmation) |
-| Operating point for screening vs confirmation | Met | [Operating points](model-evaluation-results.md#operating-points-for-screening-and-confirmation), [README](../README.md#operating-points) |
+| Operating point for screening vs confirmation | Met | [Operating points](model-evaluation-results.md#operating-points-for-screening-and-confirmation), [README](../README.md#operating-points); selectable in the viewer and in `/predict` (`operating_point`) |
 | Reliability diagram | Met | [Calibration](model-evaluation-results.md#calibration) |
 | ECE ≤ 0.10, temperature scaling compared before and after | Met | 0.0854 → 0.0428 ([README](../README.md#calibration)) |
 | Mean AUROC by sex, age (0–40, 40–60, 60+) and view (PA/AP) | Met | [Subgroups](model-evaluation-results.md#subgroups), over all available and over the 13 shared findings |

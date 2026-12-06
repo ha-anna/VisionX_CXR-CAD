@@ -7,6 +7,7 @@ temperature; flag a finding when that calibrated score reaches its Youden cutoff
 
 import io
 import json
+from typing import get_args
 
 import numpy as np
 import pytest
@@ -15,7 +16,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 import src.api.main as api_main
-from src.api.schemas import LABELS
+from src.api.schemas import LABELS, OPERATING_POINTS, OperatingPoint
 from src.models.inference import (
     build_model,
     calibrate_ensemble_scores,
@@ -26,6 +27,12 @@ from src.models.inference import (
 MODEL_FILES = ["densenet121_g0_f0.pth", "densenet121_g0_f1.pth", "efficientnet_b0_g0_f0.pth"]
 TEMPERATURES = {label: round(0.5 + 0.1 * i, 2) for i, label in enumerate(LABELS)}
 CUTOFFS = {label: round(0.2 + 0.05 * i, 2) for i, label in enumerate(LABELS)}
+# The bundle below stores these as "Youden J", "Sens 90%" and "Spec 90%".
+POINT_CUTOFFS = {
+    "youden_j": CUTOFFS,
+    "sensitivity_90": {label: cutoff / 2 for label, cutoff in CUTOFFS.items()},
+    "specificity_90": {label: (1 + cutoff) / 2 for label, cutoff in CUTOFFS.items()},
+}
 
 
 def xray_png():
@@ -180,3 +187,62 @@ def test_a_score_equal_to_its_cutoff_is_flagged(ensemble_client, monkeypatch):
 
     assert [finding["name"] for finding in body["detected_diseases"]] == [first]
     assert body["top1"] == {"name": first, "score": CUTOFFS[first], "detected": True}
+
+
+# ---- operating points ----
+
+
+def post_xray(client, **params):
+    return client.post(
+        "/predict",
+        files={"file": ("x.png", xray_png(), "image/png")},
+        params={"include_heatmap": False, **params},
+    )
+
+
+def test_operating_point_names_agree():
+    assert set(get_args(OperatingPoint)) == set(OPERATING_POINTS)
+
+
+def test_the_response_carries_every_operating_point(ensemble_client):
+    body = post_xray(ensemble_client).json()
+
+    assert body["operating_point"] == "youden_j"
+    assert set(body["operating_points"]) == set(POINT_CUTOFFS)
+    for point, cutoffs in POINT_CUTOFFS.items():
+        assert body["operating_points"][point] == pytest.approx(cutoffs)
+    assert body["cutoffs"] == body["operating_points"]["youden_j"]
+
+
+@pytest.mark.parametrize("point", ["sensitivity_90", "specificity_90"])
+def test_the_chosen_operating_point_sets_cutoffs_and_flags(ensemble_client, point):
+    body = post_xray(ensemble_client, operating_point=point).json()
+    cutoffs = POINT_CUTOFFS[point]
+
+    assert body["operating_point"] == point
+    assert body["cutoffs"] == pytest.approx(cutoffs)
+    flagged = {label for label, score in body["scores"].items() if score >= cutoffs[label]}
+    assert {finding["name"] for finding in body["detected_diseases"]} == flagged
+    assert body["top1"]["detected"] == (body["top1"]["name"] in flagged)
+
+
+def test_an_unknown_operating_point_is_rejected(ensemble_client):
+    assert post_xray(ensemble_client, operating_point="sensitivity_99").status_code == 422
+
+
+def test_operating_points_load_from_the_bundle():
+    labels = ["a", "b"]
+    thresholds = {"a": {"Youden J": 0.2, "Sens 90%": 0.1}, "b": {"Youden J": 0.3}}
+    config = {"class_names": labels, "thresholds_calibrated": thresholds}
+
+    # A point missing for any label is not offered; Youden's J is required.
+    assert api_main.load_operating_points(config) == {"youden_j": {"a": 0.2, "b": 0.3}}
+    assert api_main.load_operating_points({"class_names": labels}) == {}
+
+    thresholds["b"] = {"Sens 90%": 0.1}
+    with pytest.raises(ValueError, match="Youden J"):
+        api_main.load_operating_points(config)
+
+    thresholds["b"] = {"Youden J": 0.3, "Sens 90%": 1.5}
+    with pytest.raises(ValueError, match="between 0 and 1"):
+        api_main.load_operating_points(config)

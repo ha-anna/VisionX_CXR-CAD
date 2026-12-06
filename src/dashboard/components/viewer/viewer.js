@@ -487,6 +487,17 @@ function t(key, params = {}) {
 
 setTheme(recall("theme") === "dark");
 const modes = [...document.querySelectorAll(".modes button")];
+// Operating points. The API sends every point's cutoffs with the scores; choosing one asks
+// Streamlit to recompute the flags, without a new request to the API.
+const DEFAULT_POINT = "youden_j";
+const pointButtons = [...document.querySelectorAll(".operating-points button")];
+pointButtons.forEach(button => {
+  button.onclick = () => {
+    const point = button.dataset.point;
+    if (!view.result || point === view.result.operating_point) return;
+    emit({ kind: "operating_point", image_id: view.image_id, point });
+  };
+});
 const tools = [...document.querySelectorAll(".tools button")];
 let imageId;
 let lastSelection;
@@ -1008,6 +1019,23 @@ function paintErrors() {
   byId("replace-failed").textContent = words.replace;
 }
 
+function paintOperatingPoints(done, locked) {
+  const points = (done && view.result.operating_points) || {};
+  // Results without operating points (no cutoffs, or an older API): the switch is hidden.
+  const offered = !done || Object.keys(points).length > 0;
+  const active = (done && view.result.operating_point) || view.preferred_point || DEFAULT_POINT;
+  one(".operating-points").hidden = !offered;
+  byId("point-note").hidden = !offered;
+  byId("point-badge").textContent = offered ? t(`point_${active}`) : t("readOnly");
+  byId("point-note").textContent = t(`pointNote_${active}`);
+  pointButtons.forEach(button => {
+    const point = button.dataset.point;
+    button.textContent = t(`point_${point}`);
+    button.disabled = locked || !Object.hasOwn(points, point);
+    button.setAttribute("aria-pressed", String(point === active));
+  });
+}
+
 function paintModelInfo() {
   const result = view.result;
   const version = result?.model_version;
@@ -1174,6 +1202,7 @@ function paint() {
   });
 
   if (done && reportDialog.open) paintReport();
+  paintOperatingPoints(done, busy || fetching);
   paintModelInfo();
   paintPatientDetails();
   paintErrors();

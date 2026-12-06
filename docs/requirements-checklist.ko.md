@@ -67,7 +67,7 @@
 | Mean AUROC 0.80 이상 | 충족 | 0.8478([README](../README.ko.md#목표-달성)) |
 | 소견별 Youden's J 기준값 | 충족 | 모델 번들에 포함, API가 적용하고 뷰어에 표시 |
 | 민감도 90%에서의 특이도, 특이도 90%에서의 민감도 | 충족 | [운영점](model-evaluation-results.md#operating-points-for-screening-and-confirmation) |
-| 스크리닝 vs 확진 용도의 운영점 | 충족 | [운영점](model-evaluation-results.md#operating-points-for-screening-and-confirmation), [README](../README.ko.md#운영점) |
+| 스크리닝 vs 확진 용도의 운영점 | 충족 | [운영점](model-evaluation-results.md#operating-points-for-screening-and-confirmation), [README](../README.ko.md#운영점); 뷰어와 `/predict`(`operating_point`)에서 선택 가능 |
 | Reliability Diagram | 충족 | [확률 보정](model-evaluation-results.md#calibration) |
 | ECE 0.10 이하, Temperature Scaling 전후 비교 | 충족 | 0.0854 → 0.0428([README](../README.ko.md#확률-보정)) |
 | 성별, 연령대(0–40, 40–60, 60+), 촬영 방향(PA/AP)별 Mean AUROC | 충족 | [하위 집단](model-evaluation-results.md#subgroups), 사용 가능한 전체 소견과 공통 13개 소견 기준 |
