@@ -10,6 +10,7 @@ VisionX is an educational and research prototype, not a clinical diagnostic syst
 
 | Guide | Contents |
 | --- | --- |
+| [Design decisions](design.md) | Redesign goals, screens, how scores, cutoffs and flags are shown, implemented vs planned |
 | [Architecture](architecture.md) | Custom component, event handling, state and API integration |
 | [Configuration](configuration.md) | API URL, upload limits, assets and startup cover |
 | [Local development](local-development.md) | Run the dashboard against an existing API |
