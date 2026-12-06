@@ -1,5 +1,4 @@
 import base64
-import io
 import json
 import logging
 from pathlib import Path
@@ -16,6 +15,21 @@ logger = logging.getLogger(__name__)
 # Grad-CAM images are for display; the heatmap itself has only 7 x 7 cells.
 OVERLAY_MAX_SIDE = 1024
 LAYER_MAX_SIDE = 512
+
+# Grad-CAM explains the DenseNet-121 members (all folds). The flipped TTA view is supported but
+# off: it doubles the cost for little visible difference.
+GRADCAM_ARCH = "densenet121"
+GRADCAM_USE_TTA = False
+
+# PNG settings for the Base64 images. zlib level 1 with run-length encoding is lossless and,
+# on the 1022 x 1098 sample X-ray, encodes the overlay in about half the time of Pillow's
+# default, with a slightly smaller file.
+PNG_PARAMS = [
+    cv2.IMWRITE_PNG_COMPRESSION,
+    1,
+    cv2.IMWRITE_PNG_STRATEGY,
+    cv2.IMWRITE_PNG_STRATEGY_RLE,
+]
 
 
 def validate_preprocessing(p):
@@ -173,19 +187,38 @@ def prepare_ensemble_image(image_bytes, config):
 @torch.inference_mode()
 def predict_ensemble_raw(image_bytes, config, models_by_arch):
     _, batch = prepare_ensemble_image(image_bytes, config)
+    raw_scores, _ = score_batch(batch, config, models_by_arch)
+    return raw_scores
+
+
+@torch.inference_mode()
+def score_batch(batch, config, models_by_arch, keep_feature_maps=False):
+    """Raw ensemble probabilities for one preprocessed image of shape (1, 3, H, W).
+
+    With keep_feature_maps, also returns the feature map of every Grad-CAM model (one row per
+    view) from this same pass, so the Top-1 heatmap needs no second pass through the models.
+    """
     first_model = models_by_arch[config["archs"][0]][0]
     batch = batch.to(next(first_model.parameters()).device)
     views = torch.cat((batch, batch.flip(-1)), dim=0) if config["use_tta"] else batch
 
+    feature_maps = []
     architecture_scores = []
     for architecture in config["archs"]:
         fold_scores = []
         for model in models_by_arch[architecture]:
-            view_scores = torch.sigmoid(model(views).float())
+            if keep_feature_maps and architecture == GRADCAM_ARCH:
+                # The same logits as model(views), keeping the map the heatmap is taken on.
+                feature_map = densenet_feature_map(model, views)
+                feature_maps.append(feature_map)
+                logits = densenet_head(model, feature_map)
+            else:
+                logits = model(views)
+            view_scores = torch.sigmoid(logits.float())
             fold_scores.append(view_scores.mean(dim=0, keepdim=True))
         architecture_scores.append(torch.stack(fold_scores).mean(dim=0))
 
-    return torch.stack(architecture_scores).mean(dim=0)[0].cpu()
+    return torch.stack(architecture_scores).mean(dim=0)[0].cpu(), feature_maps
 
 
 def validate_temperatures(config):
@@ -210,12 +243,6 @@ def calibrate_ensemble_scores(raw_scores, config):
     return torch.sigmoid(logits / temperatures)
 
 
-# Grad-CAM explains the DenseNet-121 members (all folds). The flipped TTA view is supported but
-# off: it doubles the cost for little visible difference.
-GRADCAM_ARCH = "densenet121"
-GRADCAM_USE_TTA = False
-
-
 def densenet_feature_map(model, batch):
     """The map DenseNet-121's classifier pools: 1024 channels of 7 x 7, after the final ReLU.
 
@@ -231,16 +258,15 @@ def densenet_head(model, feature_map):
     return model.classifier(torch.flatten(F.adaptive_avg_pool2d(feature_map, (1, 1)), 1))
 
 
-def grad_cam_map(model, batch, class_index):
-    """Raw Grad-CAM of one model for one input: ReLU of the gradient-weighted feature map.
+def grad_cam_from_feature_map(model, feature_map, class_index):
+    """Raw Grad-CAM of one model from its feature map (1, 1024, h, w): ReLU of the
+    gradient-weighted map.
 
-    Only the head needs gradients, so the feature map is computed without an autograd graph.
-    Because the head is a global average pool and one linear layer, the result equals the class
-    activation map relu(sum_k w_ck * A_k) / (h * w).
+    Only the head needs gradients. Because the head is a global average pool and one linear
+    layer, the result equals the class activation map relu(sum_k w_ck * A_k) / (h * w).
     """
     with torch.inference_mode(False):
-        with torch.no_grad():
-            feature_map = densenet_feature_map(model, batch.detach().clone())
+        feature_map = feature_map.detach().clone()  # a normal tensor, even from inference mode
         with torch.enable_grad():
             feature_map.requires_grad_(True)
             logits = densenet_head(model, feature_map)
@@ -251,6 +277,19 @@ def grad_cam_map(model, batch, class_index):
     if not np.isfinite(raw).all():
         raise RuntimeError("Non-finite Grad-CAM values.")
     return raw
+
+
+def grad_cam_map(model, batch, class_index):
+    """Raw Grad-CAM of one model for one input; the feature map is computed without a graph."""
+    with torch.inference_mode(False), torch.no_grad():
+        feature_map = densenet_feature_map(model, batch.detach().clone())
+    return grad_cam_from_feature_map(model, feature_map, class_index)
+
+
+def scaled_to_peak(raw):
+    """Scale a map to 0-1 so every fold counts equally in the average."""
+    peak = float(raw.max())
+    return raw / peak if peak > 1e-12 else np.zeros_like(raw)
 
 
 def averaged_cam(models, batch, class_index, use_tta):
@@ -264,41 +303,77 @@ def averaged_cam(models, batch, class_index, use_tta):
     for model in models:
         for view, flipped in views:
             raw = grad_cam_map(model, view, class_index)
-            if flipped:
-                raw = raw[:, ::-1]
-            peak = float(raw.max())
-            maps.append(raw / peak if peak > 1e-12 else np.zeros_like(raw))
+            maps.append(scaled_to_peak(raw[:, ::-1] if flipped else raw))
     return np.mean(maps, axis=0)
 
 
-def render_explanation(cam, image, label, source):
-    """Turn a low-resolution map into the overlay and transparent layer the API returns."""
+def averaged_cam_from_feature_maps(models, feature_maps, class_index, use_tta):
+    """averaged_cam from the feature maps score_batch kept: row 0 is the original view, row 1
+    the flipped one."""
+    maps = []
+    for model, feature_map in zip(models, feature_maps, strict=True):
+        maps.append(scaled_to_peak(grad_cam_from_feature_map(model, feature_map[:1], class_index)))
+        if use_tta:
+            raw = grad_cam_from_feature_map(model, feature_map[1:2], class_index)
+            maps.append(scaled_to_peak(raw[:, ::-1]))
+    return np.mean(maps, axis=0)
+
+
+def gradcam_source(models, use_tta):
+    return f"{GRADCAM_ARCH}, {len(models)} folds" + (", flip TTA" if use_tta else "")
+
+
+def encode_png(image):
+    """Lossless PNG bytes for a PIL image in mode L, RGB or RGBA."""
+    array = np.asarray(image)
+    if image.mode == "RGB":
+        array = cv2.cvtColor(array, cv2.COLOR_RGB2BGR)
+    elif image.mode == "RGBA":
+        array = cv2.cvtColor(array, cv2.COLOR_RGBA2BGRA)
+    elif image.mode != "L":
+        raise RuntimeError(f"Cannot encode a {image.mode} image as PNG.")
+    ok, buffer = cv2.imencode(".png", array, PNG_PARAMS)
+    if not ok:
+        raise RuntimeError("PNG encoding failed.")
+    return buffer.tobytes()
+
+
+def render_explanation(cam, image, label, source, *, overlay=True, layer=True):
+    """Turn a low-resolution map into the overlay and transparent layer the API returns.
+
+    ``overlay`` and ``layer`` choose which images to draw; the other is None.
+    """
     empty = float(cam.max()) <= 1e-12
     cam = np.zeros_like(cam) if empty else cam / cam.max()
     display = image.convert("L")
     display.thumbnail((OVERLAY_MAX_SIDE, OVERLAY_MAX_SIDE), Image.Resampling.LANCZOS)
     cam = cv2.resize(cam.astype(np.float32), display.size, interpolation=cv2.INTER_LINEAR)
     cam = np.clip(cam, 0, 1)
-    base = np.asarray(display.convert("RGB"), dtype=np.float32) / 255.0
     color = cv2.applyColorMap(np.uint8(cam * 255), cv2.COLORMAP_JET)
     color = cv2.cvtColor(color, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
-    alpha = 0.45 * cam[..., None]
-    overlay = Image.fromarray(np.uint8(np.clip(base * (1 - alpha) + color * alpha, 0, 1) * 255))
-    # Colors only, transparent where the influence is low. Lets the dashboard adjust the
-    # X-ray (brightness, invert) without changing the heatmap colors.
-    layer = Image.fromarray(np.dstack([np.uint8(color * 255), np.uint8(cam * 255)]), "RGBA")
-    layer.thumbnail((LAYER_MAX_SIDE, LAYER_MAX_SIDE))
+    overlay_image = layer_image = None
+    if overlay:
+        base = np.asarray(display.convert("RGB"), dtype=np.float32) / 255.0
+        alpha = 0.45 * cam[..., None]
+        blended = np.clip(base * (1 - alpha) + color * alpha, 0, 1)
+        overlay_image = Image.fromarray(np.uint8(blended * 255))
+    if layer:
+        # Colors only, transparent where the influence is low. Lets the dashboard adjust the
+        # X-ray (brightness, invert) without changing the heatmap colors.
+        rgba = np.dstack([np.uint8(color * 255), np.uint8(cam * 255)])
+        layer_image = Image.fromarray(rgba, "RGBA")
+        layer_image.thumbnail((LAYER_MAX_SIDE, LAYER_MAX_SIDE))
     return {
         "label": label,
         "heatmap": cam,
-        "layer": layer,
-        "overlay": overlay,
+        "layer": layer_image,
+        "overlay": overlay_image,
         "empty": empty,
         "source": source,
     }
 
 
-def ensemble_grad_cam(image_bytes, config, models_by_arch, lock, label):
+def ensemble_grad_cam(image_bytes, config, models_by_arch, lock, label, *, overlay=True):
     class_index = config["class_names"].index(label)
     models = models_by_arch[GRADCAM_ARCH]
     use_tta = bool(config.get("use_tta")) and GRADCAM_USE_TTA
@@ -311,24 +386,35 @@ def ensemble_grad_cam(image_bytes, config, models_by_arch, lock, label):
         cam = averaged_cam(models, batch, class_index, use_tta)
 
     # Drawing the overlay does not use the models, so it runs after the lock is released.
-    source = f"{GRADCAM_ARCH}, {len(models)} folds" + (", flip TTA" if use_tta else "")
-    return render_explanation(cam, image, label, source)
+    return render_explanation(cam, image, label, gradcam_source(models, use_tta), overlay=overlay)
 
 
 def analyze_ensemble(image_bytes, config, models_by_arch, lock, *, include_heatmap=True):
+    """Calibrated scores, the Top-1 label and, if asked, its Grad-CAM overlay as Base64 PNG.
+
+    The image is decoded and preprocessed once, and the heatmap is taken from the DenseNet-121
+    feature maps of the scoring pass, so it needs no second pass through the models.
+    """
+    image, batch = prepare_ensemble_image(image_bytes, config)
+    use_tta = bool(config.get("use_tta")) and GRADCAM_USE_TTA
+    cam = None
     with lock:
-        raw_scores = predict_ensemble_raw(image_bytes, config, models_by_arch)
+        raw_scores, feature_maps = score_batch(
+            batch, config, models_by_arch, keep_feature_maps=include_heatmap
+        )
         calibrated = calibrate_ensemble_scores(raw_scores, config)
         labels = config["class_names"]
         scores = dict(zip(labels, calibrated.tolist()))
         top_label = max(scores, key=scores.__getitem__)
+        if include_heatmap:
+            cam = averaged_cam_from_feature_maps(
+                models_by_arch[GRADCAM_ARCH], feature_maps, labels.index(top_label), use_tta
+            )
 
-    if not include_heatmap:
+    if cam is None:
         return scores, top_label, None
 
-    explanation = ensemble_grad_cam(image_bytes, config, models_by_arch, lock, top_label)
-
-    buffer = io.BytesIO()
-    explanation["overlay"].save(buffer, format="PNG")
-    heatmap_base64 = base64.b64encode(buffer.getvalue()).decode("ascii")
-    return scores, top_label, heatmap_base64
+    # Drawing does not use the models, so it runs after the lock is released.
+    source = gradcam_source(models_by_arch[GRADCAM_ARCH], use_tta)
+    overlay = render_explanation(cam, image, top_label, source, layer=False)["overlay"]
+    return scores, top_label, base64.b64encode(encode_png(overlay)).decode("ascii")

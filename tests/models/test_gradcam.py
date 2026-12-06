@@ -88,3 +88,71 @@ def test_grad_cam_inside_inference_mode():
 
     assert raw.shape == (3, 3)
     assert np.isfinite(raw).all()
+
+
+# ---- /predict takes the Top-1 heatmap from its scoring pass ----
+
+TWO_ARCHS = {"archs": ["densenet121", "efficientnet_b0"], "use_tta": True}
+
+
+def two_architectures():
+    torch.manual_seed(1)
+    efficientnet = inference.build_model("efficientnet_b0", 14).eval()
+    densenets = [random_densenet(0), random_densenet(1)]
+    return {"densenet121": densenets, "efficientnet_b0": [efficientnet]}
+
+
+def test_keeping_feature_maps_does_not_change_scores():
+    models = two_architectures()
+    batch = torch.randn(1, 3, 96, 96)
+
+    plain, none_kept = inference.score_batch(batch, TWO_ARCHS, models)
+    kept_scores, feature_maps = inference.score_batch(
+        batch, TWO_ARCHS, models, keep_feature_maps=True
+    )
+
+    assert none_kept == []
+    assert [tuple(m.shape) for m in feature_maps] == [(2, 1024, 3, 3)] * 2  # original + flipped
+    torch.testing.assert_close(kept_scores, plain, rtol=0, atol=1e-6)
+
+
+def test_heatmap_from_the_scoring_pass_matches_a_separate_grad_cam():
+    """/predict's Top-1 heatmap equals what /gradcam computes with its own pass."""
+    models = two_architectures()
+    batch = torch.randn(1, 3, 96, 96)
+    _, feature_maps = inference.score_batch(batch, TWO_ARCHS, models, keep_feature_maps=True)
+
+    for use_tta in (False, True):
+        reused = inference.averaged_cam_from_feature_maps(
+            models["densenet121"], feature_maps, 4, use_tta
+        )
+        separate = inference.averaged_cam(models["densenet121"], batch, 4, use_tta)
+        np.testing.assert_allclose(reused, separate, rtol=0, atol=1e-5)
+
+
+def test_render_draws_only_what_is_asked():
+    from PIL import Image
+
+    cam = np.random.default_rng(0).random((7, 7)).astype(np.float32)
+    image = Image.fromarray(np.random.default_rng(1).integers(0, 256, (300, 240), np.uint8))
+
+    both = inference.render_explanation(cam, image, "Effusion", "test")
+    overlay_only = inference.render_explanation(cam, image, "Effusion", "test", layer=False)
+    layer_only = inference.render_explanation(cam, image, "Effusion", "test", overlay=False)
+
+    assert overlay_only["layer"] is None and layer_only["overlay"] is None
+    assert np.array_equal(np.asarray(overlay_only["overlay"]), np.asarray(both["overlay"]))
+    assert np.array_equal(np.asarray(layer_only["layer"]), np.asarray(both["layer"]))
+
+
+def test_png_encoding_is_lossless_for_every_mode_the_api_sends():
+    import io
+
+    from PIL import Image
+
+    rng = np.random.default_rng(2)
+    for mode, shape in (("L", (30, 40)), ("RGB", (30, 40, 3)), ("RGBA", (30, 40, 4))):
+        original = Image.fromarray(rng.integers(0, 256, shape, np.uint8), mode)
+        decoded = Image.open(io.BytesIO(inference.encode_png(original)))
+        assert decoded.format == "PNG" and decoded.mode == mode
+        assert np.array_equal(np.asarray(decoded), np.asarray(original))

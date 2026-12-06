@@ -194,10 +194,10 @@ def api_with_raw_scores(api_bundle, monkeypatch):
     """A running API whose ensemble returns chosen raw scores; everything after is real."""
     raw = {"scores": np.full(len(DISEASES), 0.01)}
 
-    def fake_raw(image_bytes, config, models_by_arch):
-        return torch.tensor(raw["scores"], dtype=torch.float32)
+    def fake_scores(batch, config, models_by_arch, keep_feature_maps=False):
+        return torch.tensor(raw["scores"], dtype=torch.float32), []
 
-    monkeypatch.setattr(inference, "predict_ensemble_raw", fake_raw)
+    monkeypatch.setattr(inference, "score_batch", fake_scores)
     monkeypatch.setattr(rate_limit, "RATE_LIMITS", {"/predict": 10_000, "/gradcam": 10_000})
     monkeypatch.setenv("MODEL_BUNDLE_DIR", str(api_bundle))
     from src.api.main import app

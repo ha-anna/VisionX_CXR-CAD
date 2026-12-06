@@ -34,6 +34,7 @@ from src.api.uploads import read_upload
 from src.api.uptime import UptimeUnavailable, get_uptime
 from src.models.inference import (
     analyze_ensemble,
+    encode_png,
     ensemble_grad_cam,
     load_ensemble_models,
     validate_temperatures,
@@ -135,9 +136,7 @@ app.add_middleware(RateLimitMiddleware)
 
 
 def png_base64(image):
-    buffer = io.BytesIO()
-    image.save(buffer, format="PNG")
-    return base64.b64encode(buffer.getvalue()).decode("ascii")
+    return base64.b64encode(encode_png(image)).decode("ascii")
 
 
 def loaded_ensemble():
@@ -262,6 +261,7 @@ async def gradcam(
                 models_by_arch,
                 app.state.ensemble_lock,
                 disease,
+                overlay=include_overlay,
             )
 
         logger.debug("Grad-CAM overlay ready for %s", disease)
