@@ -42,12 +42,12 @@ Five-fold cross-validation, validation AUROC (mean ± std): DenseNet-121 **0.832
 
 **Resolution and CLAHE:** a controlled DenseNet-121 experiment on fold 0 ([notebook](notebooks/2026-12-05_resolution_clahe_experiments.ipynb)) retrained the deployed settings, the same without CLAHE, and the same at 320 × 320. Removing CLAHE made no measurable difference. Training at 320 px raised validation AUROC by 0.0052 (95% CI +0.0007 to +0.0103) and test AUROC by 0.0046, with the largest gains for small findings (Nodule +0.030, Pneumonia +0.019), at 39% more CPU time per model. The deployed model keeps 224 px with CLAHE; 320 px is the most promising next step. See the [resolution and CLAHE experiment](docs/model-evaluation-results.md#resolution-and-clahe-experiment).
 
-The [ensemble results per finding](docs/model-evaluation-results.md#ensemble-results-per-finding) show test counts, AUROC and AUPRC for all 14 findings. AUROC ranges from 0.7031 for Infiltration to 0.9386 for Hernia, which had 43 positive test images. **Pending:** per-finding metrics for the baseline and the five-fold DenseNet-121 model.
+The [ensemble results per finding](docs/model-evaluation-results.md#ensemble-results-per-finding) show test counts, AUROC and AUPRC for all 14 findings. AUROC ranges from 0.7031 for Infiltration to 0.9386 for Hernia, which had 43 positive test images. For a single DenseNet-121 checkpoint by finding, see variant R of the [resolution and CLAHE experiment](docs/model-evaluation-results.md#resolution-and-clahe-experiment).
 
 ### Data preparation
 
 - **Dataset:** NIH ChestX-ray14, 112,120 images from 30,805 patients. 14 findings are multi-hot encoded; "No Finding" is a row with all 14 labels at 0.
-- **Quality filter:** images that are too dark, too bright or too flat (mean brightness outside 20–235, or standard deviation below 10) are removed. 5 images were removed, leaving 112,115.
+- **Quality filter:** images that are too dark, too bright or too flat (mean brightness outside 20–235, or standard deviation below 10) are removed. 5 images were removed, all for low contrast, leaving 112,115 ([report and histogram](docs/model-evaluation-results.md#model-and-split)).
 - **Split:** by patient, 85% train (95,391 images, 26,184 patients) and 15% fixed test (16,724 images, 4,621 patients), then 5-fold GroupKFold inside train. The [leakage check](docs/results/leakage_check.txt) confirms that no patient is in two sets, for the test split and for every fold.
 - **Preprocessing:** CLAHE (clip limit 2.0, 8 × 8 tiles), resize to 224 × 224, ImageNet normalisation. DICOM files are read with pydicom, and patient identifiers are removed before anything else happens.
 - **Prevalence:** from 17.7% (Infiltration) down to 0.2% (Hernia); 53.8% of images have no finding. The loss weights each finding by the square root of its negative-to-positive ratio, so rare findings count more without Hernia (ratio 517) dominating. Findings often co-occur, most often Effusion with Infiltration (4,000 images). See the [prevalence table and co-occurrence heatmap](docs/model-evaluation-results.md#data-preparation).
@@ -79,7 +79,7 @@ The [dashboard cutoff table](docs/model-evaluation-results.md#dashboard-cutoffs)
 
 ### Calibration
 
-Temperature scaling, fitted separately for each finding on out-of-fold predictions, lowered the mean expected calibration error (ECE) from 0.0854 to 0.0428. The maximum calibration error (MCE) increased, so the improvement is on average rather than in every score range: the [reliability diagram](docs/results/reliability_diagram.png) shows most curves moving toward the diagonal at low scores, while the few highest-score bins still overestimate.
+Temperature scaling, fitted separately for each finding on out-of-fold predictions, lowered the mean expected calibration error (ECE) from 0.0854 to 0.0428, and lowered it for every one of the 14 findings. The maximum calibration error (MCE) increased, so the improvement is on average rather than in every score range: the [reliability diagram](docs/results/reliability_diagram.png) shows most curves moving toward the diagonal at low scores, while the few highest-score bins still overestimate.
 
 ### Subgroups
 
@@ -101,8 +101,8 @@ Sources of domain shift between the two datasets:
 
 1. **Hospital and equipment:** NIH images come from the NIH Clinical Center; CheXpert comes from Stanford Hospital, with different scanners and acquisition settings.
 2. **Labels:** NIH labels were extracted automatically from reports; CheXpert uses its own report labeller, which marks uncertain findings (ignored here), and <!-- TODO: confirm --> its validation set was labelled by radiologists.
-3. **Patients and views:** the two hospitals see different patient groups, and the share of AP images, typically taken of patients too ill to stand, differs.
-4. **Image processing:** the datasets differ in resolution, file format and contrast processing, which the model only sees after resizing to 224 × 224.
+3. **Patients and views:** the CheXpert validation images come from much sicker patients. Cardiomegaly is 13 times as common as in the NIH test set (32.7% vs 2.5%), Edema 10 times (20.8% vs 2.0%) and Atelectasis almost 4 times. AUROC is not affected by prevalence, but calibrated scores and PPV are, which is why the NIH calibration does not transfer.
+4. **Image processing:** the datasets differ in resolution, file format and contrast processing. After resizing to 224 × 224 the difference is small: mean intensity 132 vs 134, standard deviation 63 vs 68 ([domain shift statistics](docs/model-evaluation-results.md#external-validation)).
 
 By finding, Cardiomegaly (-0.067), Edema and Pneumothorax drop on CheXpert while Consolidation and Atelectasis rise, so the small mean drop hides shifts in both directions. Calibration does not transfer: applying the NIH temperatures raises CheXpert's mean ECE from 0.119 to 0.132. See the [external validation results](docs/model-evaluation-results.md#external-validation). **Pending:** a larger CheXpert run (the notebook can sample 5,000 images from `train.csv`).
 

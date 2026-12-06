@@ -8,7 +8,11 @@ These tables come from the team's Model Performance Report. The evaluated checkp
 - **Training split:** 95,391 images from 26,184 patients. Out-of-fold predictions from five patient-wise folds were used to choose TTA, temperature-scaling parameters, and cutoffs.
 - **Held-out NIH ChestX-ray14 test split:** 16,724 images from 4,621 patients. Internal metrics measure agreement with the NIH reference labels.
 
-The quality filter removed five images. The [leakage check](results/leakage_check.txt) confirms that no patient is in both the training and the test split, and that in each of the five folds no patient is in both the training and the validation part (about 20,947 training and 5,237 validation patients per fold).
+The quality filter removed five images out of 112,120, all for low contrast (intensity standard deviation below 10); none was too dark, too bright or unreadable ([`quality_filter_report.txt`](results/quality_filter_report.txt)). The thresholds sit far in the tails of the distribution, so the filter only catches images that are nearly blank:
+
+![Mean intensity and intensity standard deviation of all images, with the quality-filter thresholds in red](results/quality_filter_hist.png)
+
+The [leakage check](results/leakage_check.txt) confirms that no patient is in both the training and the test split, and that in each of the five folds no patient is in both the training and the validation part (about 20,947 training and 5,237 validation patients per fold).
 
 ## Data preparation
 
@@ -50,7 +54,9 @@ CLAHE (clip limit 2.0, 8 × 8 tiles) was compared before and after on the NIH im
 | Nodule | 79 | 0.322 | 0.327 | 48.1% | 5.1% | 46.8% |
 | Cardiomegaly | 146 | 0.433 | 0.305 | 10.3% | 2.1% | 87.7% |
 
-CLAHE did not improve lesion contrast consistently. For effusions and nodules it helped in about half of the cases and made the other half worse, so the mean barely moved. For Cardiomegaly it lowered contrast in 88% of cases: the heart box is large, and CLAHE equalises contrast within each tile, which flattens the difference between the heart and the surrounding lung. CLAHE was kept because the model was trained with it; whether it helps the model's accuracy was not tested separately.
+![Three examples per finding before and after CLAHE, with the NIH lesion box in red](results/clahe_examples.png)
+
+CLAHE did not improve lesion contrast consistently. For effusions and nodules it helped in about half of the cases and made the other half worse, so the mean barely moved. For Cardiomegaly it lowered contrast in 88% of cases: the heart box is large, and CLAHE equalises contrast within each tile, which flattens the difference between the heart and the surrounding lung. CLAHE was kept because the model was trained with it. Its effect on accuracy was tested separately in the [resolution and CLAHE experiment](#resolution-and-clahe-experiment): removing it made no measurable difference.
 
 ## Focal loss γ experiment
 
@@ -124,7 +130,13 @@ Everything else is fixed: the same split, rebuilt and checked against the origin
 | B: 224 px, no CLAHE | 0.8322 | +0.0026 [-0.0022, +0.0073] | 0.8331 | +0.0017 [-0.0026, +0.0051] | 0.2578 | 61 | 22.1 |
 | A: 320 px, CLAHE | 0.8348 | **+0.0052 [+0.0007, +0.0103]** | 0.8361 | +0.0046 [-0.0006, +0.0092] | 0.2572 | 86 | 22.0 |
 
-Results by finding are in [`per_class_test_auroc.csv`](results/per_class_test_auroc.csv).
+![Fold-0 validation AUROC per epoch for R, B and A, with the original run's best value as a dashed line](results/resolution_training_curves.png)
+
+A peaks earliest (epoch 4) and stays above R for most of training. R ends below the original run, which shows the run-to-run variation.
+
+![Change in test AUROC against R for each finding, for B (no CLAHE) and A (320 px)](results/resolution_per_finding_delta.png)
+
+Results by finding are in [`per_class_test_auroc.csv`](results/per_class_test_auroc.csv), and the notebook's own report is [`resolution_clahe_results.md`](results/resolution_clahe_results.md).
 
 - **CLAHE makes no measurable difference.** Without it, AUROC is slightly higher, but the confidence interval includes 0 on both splits. This matches the [CLAHE visibility](#clahe-visibility) result: CLAHE does not consistently make lesions stand out.
 - **320 px is better, mainly for small findings.** It passes the selection rule: the validation interval is above 0. On the test split the gain is similar (+0.0046), though its interval just touches 0. The largest gains are Nodule +0.030, Pneumonia +0.019, Fibrosis +0.014 and Mass +0.014, findings whose detail is lost when the image is shrunk to 224 px. Hernia (43 positive images) and Pleural_Thickening drop.
@@ -135,7 +147,7 @@ The deployed model keeps 224 px with CLAHE. Moving to 320 px would mean training
 
 ## Ensemble results per finding
 
-Positive and negative counts refer to the NIH labels on the held-out test split.
+Positive and negative counts refer to the NIH labels on the held-out test split. Source: [`per_class_metrics.csv`](results/per_class_metrics.csv).
 
 | Finding | Positives | Negatives | Prevalence % | AUROC | AUPRC |
 | --- | --- | --- | --- | --- | --- |
@@ -218,7 +230,28 @@ The `threshold` column in [`operating_points.csv`](results/operating_points.csv)
 | Before temperature scaling | 0.0854 | 0.4905 |
 | After per-finding temperature scaling | 0.0428 | 0.5857 |
 
-Mean expected calibration error fell, while mean maximum calibration error rose. The report measures both against the NIH labels.
+Mean expected calibration error fell, while mean maximum calibration error rose. Both are measured against the NIH labels on the test split ([`calibration_summary.csv`](results/calibration_summary.csv)).
+
+Temperature scaling divides each finding's logit by one number, fitted on out-of-fold predictions. All 14 temperatures are below 1 (0.45 to 0.85), so the scaling pushes scores away from 0.5: the raw scores were too high, and scaling mostly lowers them. ECE fell for every finding ([`calibration_per_class.csv`](results/calibration_per_class.csv)):
+
+| Finding | Temperature | ECE before | ECE after |
+| --- | --- | --- | --- |
+| Atelectasis | 0.705 | 0.103 | 0.063 |
+| Cardiomegaly | 0.614 | 0.075 | 0.039 |
+| Effusion | 0.846 | 0.120 | 0.107 |
+| Infiltration | 0.522 | 0.190 | 0.112 |
+| Mass | 0.681 | 0.078 | 0.037 |
+| Nodule | 0.626 | 0.083 | 0.016 |
+| Pneumonia | 0.453 | 0.086 | 0.017 |
+| Pneumothorax | 0.744 | 0.071 | 0.047 |
+| Consolidation | 0.528 | 0.099 | 0.036 |
+| Edema | 0.602 | 0.084 | 0.053 |
+| Emphysema | 0.745 | 0.033 | 0.017 |
+| Fibrosis | 0.593 | 0.050 | 0.011 |
+| Pleural_Thickening | 0.516 | 0.110 | 0.040 |
+| Hernia | 0.607 | 0.012 | 0.002 |
+
+Two alternatives were also measured. One temperature for all findings (0.629) reached a mean ECE of 0.0458, slightly worse than one per finding. Platt scaling (a·z + b per finding) reached 0.0044 with a lower MCE (0.404), and is recorded as a backup. Per-finding temperature scaling was kept because it has one parameter per finding, which makes it hard to overfit, and because it cannot change the order of scores, so AUROC and the operating points stay exactly the same. Effusion and Infiltration remain the least calibrated findings (ECE above 0.10).
 
 ![Reliability diagram per finding, before and after temperature scaling](results/reliability_diagram.png)
 
@@ -277,7 +310,21 @@ On 202 frontal images from the CheXpert validation set, the seven findings both 
 - **The mean barely drops, but findings move in both directions.** Cardiomegaly, Edema and Pneumothorax are lower on CheXpert; Consolidation and Atelectasis are higher. With 7 and 8 positive images, the Pneumothorax and Pneumonia results are not reliable.
 - **Calibration does not transfer.** Mean ECE on CheXpert is 0.119 with raw scores and 0.132 with the NIH temperatures: scaling fitted on NIH makes CheXpert scores slightly worse, so cutoffs chosen on NIH should not be reused on another hospital's images without recalibration.
 
-The README lists the [likely causes of domain shift](../README.md#external-validation-and-domain-shift).
+The image statistics and label frequencies of the two test sets ([`domain_shift_stats_chexpert.csv`](results/domain_shift_stats_chexpert.csv)) show where the shift comes from:
+
+| | NIH test | CheXpert validation |
+| --- | --- | --- |
+| Mean pixel intensity | 132.3 | 133.8 |
+| Intensity standard deviation | 62.7 | 67.6 |
+| Atelectasis | 10.1% | 37.1% |
+| Cardiomegaly | 2.5% | 32.7% |
+| Effusion | 11.6% | 31.7% |
+| Pneumonia | 1.3% | 4.0% |
+| Pneumothorax | 4.8% | 3.5% |
+| Consolidation | 4.1% | 15.8% |
+| Edema | 2.0% | 20.8% |
+
+Brightness and contrast are almost the same, so the images themselves differ little at 224 × 224. The patients differ a lot: in the CheXpert validation set most findings are about 3 to 13 times as common (Pneumothorax is the exception), as expected for hospital patients. AUROC is not affected by prevalence, which is why it barely changes; calibrated scores and PPV do, which is why the NIH temperatures and cutoffs do not transfer. The README lists the [likely causes of domain shift](../README.md#external-validation-and-domain-shift).
 
 ## Original evaluation outputs
 
@@ -289,9 +336,13 @@ The team's report identifies these exports in `cxr_cad/results/` on the team Dri
 | Co-occurrence | `cooccurrence_heatmap.png` | [copy](results/cooccurrence_heatmap.png) |
 | CLAHE visibility | `clahe_summary.csv` | [copy](results/clahe_summary.csv) |
 | Model comparison | `model_comparison.csv` | [copy](results/model_comparison.csv) |
-| Ensemble AUROC and AUPRC by finding | `per_class_metrics.csv` | Not yet copied |
-| Youden's J, sensitivity, and specificity operating points | `operating_points.csv` | [copy](results/operating_points.csv) |
-| Calibration | `calibration_summary.csv`, `calibration_per_class.csv`, `reliability_diagram.png` | [Reliability diagram](results/reliability_diagram.png) |
+| Ensemble AUROC and AUPRC by finding | `per_class_metrics.csv` | [copy](results/per_class_metrics.csv) |
+| Youden's J, sensitivity, and specificity operating points | `operating_points.csv`, `operating_points_mean.csv` | [per finding](results/operating_points.csv), [mean](results/operating_points_mean.csv) |
+| Calibration | `calibration_summary.csv`, `calibration_per_class.csv`, `reliability_diagram.png` | [summary](results/calibration_summary.csv), [per finding](results/calibration_per_class.csv), [reliability diagram](results/reliability_diagram.png) |
+| Quality filter | `reports/quality_filter_report.txt`, `quality_filter_hist.png` | [report](results/quality_filter_report.txt), [histogram](results/quality_filter_hist.png) |
+| CLAHE examples | `reports/clahe_examples.png` | [copy](results/clahe_examples.png) |
+| Domain shift statistics | `domain_shift_stats_chexpert.csv` | [copy](results/domain_shift_stats_chexpert.csv) |
+| Temperatures and cutoffs of the deployed bundle | `final_config.json` | [`tests/models/data/final_config.json`](../tests/models/data/final_config.json) (identical to the bundle's `inference_config.json`) |
 | Subgroups | `subgroup_summary.csv` | [copy](results/subgroup_summary.csv) |
 | Worked example and threshold metrics | `final_predictions.npz` and the corresponding row in `meta.csv` | Not copied (contains predictions for every test image) |
 | External validation | `external_validation_chexpert.csv` | [copy](results/external_validation_chexpert.csv) |

@@ -21,7 +21,7 @@ Audit items: A1–A7
 | Multi-hot encoding of 14 findings; "No Finding" handled separately | Met | [`src/data/labels.py`](../src/data/labels.py), [`tests/data/test_labels.py`](../tests/data/test_labels.py) |
 | Resize to 224 × 224 and ImageNet normalisation | Met | [`src/models/inference.py`](../src/models/inference.py), [`src/models/architectures.py`](../src/models/architectures.py), [golden test](../tests/models/test_preprocessing.py) |
 | CLAHE, with a before/after visibility analysis | Met | [CLAHE visibility](model-evaluation-results.md#clahe-visibility); code: `clahe_visibility_analysis` in [`src/data/dataset.py`](../src/data/dataset.py) |
-| Filter images that are too bright or too dark, and record the count | Met | `apply_quality_filter` in [`src/data/dataset.py`](../src/data/dataset.py); 5 images removed ([README](../README.md#data-preparation)) |
+| Filter images that are too bright or too dark, and record the count | Met | `apply_quality_filter` in [`src/data/dataset.py`](../src/data/dataset.py); [`quality_filter_report.txt`](results/quality_filter_report.txt): 5 of 112,120 removed, all for low contrast |
 | Patient-wise 85:15 train/test split; 5-fold GroupKFold inside train; test evaluated once | Met | `make_splits` in [`src/data/dataset.py`](../src/data/dataset.py) |
 | Verify and document that no patient is in two sets | Met | [`leakage_check.txt`](results/leakage_check.txt): no overlap between train and test, or within any fold; `leakage_check` in [`src/data/dataset.py`](../src/data/dataset.py) stops the run on overlap |
 | Prevalence table | Met | [Prevalence and class weights](model-evaluation-results.md#prevalence-and-class-weights) |
