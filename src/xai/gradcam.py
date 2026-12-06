@@ -210,7 +210,7 @@ def load_lung_segmenter(device):
     return region
 
 
-CATEGORIES = "bone/device/text/background/anatomy/none"
+CATEGORIES = "bone/device/text/background/abdomen/chest wall/anatomy/none"
 
 
 def select_outside_lung_sample(p, thr_vec, n_sample, seed, pick="score"):
@@ -244,8 +244,8 @@ def outside_lung_analysis(
 ):
     """Grad-CAM of one flagged finding on flagged test images; share of strong activation that
     falls outside the (hull of the) lung region. Categories are filled in by hand: bone, device,
-    text/marker, background, anatomy (pleura, diaphragm, mediastinum or abdomen where the finding
-    itself lies) or none."""
+    text/marker, background, abdomen (below the diaphragm, for a lung finding), chest wall,
+    anatomy (where the finding itself lies outside the mask, such as the pleura) or none."""
     reports = Path(out_dir) if out_dir is not None else cfg.work("reports")
     reports.mkdir(parents=True, exist_ok=True)
     models, device = load_cam_models(cfg, gamma)
