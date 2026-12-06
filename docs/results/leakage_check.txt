@@ -1,0 +1,11 @@
+[Preprocessing] Total patients: 30,805, images: 112,115
+[Preprocessing] Train: 26,184 patients (95,391 images)
+[Preprocessing] Test:  4,621 patients (16,724 images)
+[Data Leakage Check]
+  Train ∩ Test: 0 [PASS]
+  Fold 0: train patients 20,947 | val patients 5,237 | intersection 0 [PASS]
+  Fold 1: train patients 20,948 | val patients 5,236 | intersection 0 [PASS]
+  Fold 2: train patients 20,947 | val patients 5,237 | intersection 0 [PASS]
+  Fold 3: train patients 20,947 | val patients 5,237 | intersection 0 [PASS]
+  Fold 4: train patients 20,947 | val patients 5,237 | intersection 0 [PASS]
+-> No data leakage confirmed

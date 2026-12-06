@@ -1,6 +1,6 @@
 # Requirements checklist
 
-This page maps each requirement of the project brief (36_흉부 X-ray 다중 질환 탐지 시스템) to where it is met. Results are summarised in the [README](../README.md#results).
+This page maps each requirement of the project brief (36_흉부 X-ray 다중 질환 탐지 시스템) to where it is met. Results are summarised in the [README](../README.md#results), and the full tables are in the [model evaluation results](model-evaluation-results.md).
 
 This page builds on Malika's [requirements audit](requirements-audit.md) of December 4. Its item IDs (A1–E6) are listed under each section heading, and [Progress since the December 4 audit](#progress-since-the-december-4-audit) shows what changed for each item and what is left.
 
@@ -20,12 +20,12 @@ Audit items: A1–A7
 | Parse DICOM metadata and pixels with pydicom; remove PHI, never store it | Met | [`src/api/dicom.py`](../src/api/dicom.py); [sample](../samples/README.md) with fake patient details |
 | Multi-hot encoding of 14 findings; "No Finding" handled separately | Met | [`src/data/labels.py`](../src/data/labels.py), [`tests/data/test_labels.py`](../tests/data/test_labels.py) |
 | Resize to 224 × 224 and ImageNet normalisation | Met | [`src/models/inference.py`](../src/models/inference.py), [`src/models/architectures.py`](../src/models/architectures.py), [golden test](../tests/models/test_preprocessing.py) |
-| CLAHE, with a before/after visibility analysis | Results pending | Code: `clahe_visibility_analysis` in [`src/data/dataset.py`](../src/data/dataset.py) |
+| CLAHE, with a before/after visibility analysis | Met | [CLAHE visibility](model-evaluation-results.md#clahe-visibility); code: `clahe_visibility_analysis` in [`src/data/dataset.py`](../src/data/dataset.py) |
 | Filter images that are too bright or too dark, and record the count | Met | `apply_quality_filter` in [`src/data/dataset.py`](../src/data/dataset.py); 5 images removed ([README](../README.md#data-preparation)) |
 | Patient-wise 85:15 train/test split; 5-fold GroupKFold inside train; test evaluated once | Met | `make_splits` in [`src/data/dataset.py`](../src/data/dataset.py) |
-| Verify and document that no patient is in two sets | Met | `leakage_check` in [`src/data/dataset.py`](../src/data/dataset.py) (fails the run on overlap) |
-| Prevalence table | Results pending | `prevalence_table` in [`src/data/dataset.py`](../src/data/dataset.py) |
-| Co-occurrence heatmap | Results pending | `plot_cooccurrence` in [`src/data/dataset.py`](../src/data/dataset.py) |
+| Verify and document that no patient is in two sets | Met | [`leakage_check.txt`](results/leakage_check.txt): no overlap between train and test, or within any fold; `leakage_check` in [`src/data/dataset.py`](../src/data/dataset.py) stops the run on overlap |
+| Prevalence table | Met | [Prevalence and class weights](model-evaluation-results.md#prevalence-and-class-weights) |
+| Co-occurrence heatmap | Met | [Co-occurrence](model-evaluation-results.md#co-occurrence) |
 
 ## 2. Model training
 
@@ -35,12 +35,12 @@ Audit items: B1, B3
 | --- | --- | --- |
 | DenseNet-121 (ImageNet) baseline with 14 sigmoid outputs | Met | [`src/models/architectures.py`](../src/models/architectures.py) |
 | Focal loss written by hand | Met | [`src/models/losses.py`](../src/models/losses.py) |
-| γ = 0, 1, 2 experiment as a table, with the reason for the choice | Results pending | `run_gamma_experiment` in [`src/models/train.py`](../src/models/train.py); γ = 0 chosen |
+| γ = 0, 1, 2 experiment as a table, with the reason for the choice | Met | [Focal loss γ experiment](model-evaluation-results.md#focal-loss-γ-experiment) |
 | pos_weight from prevalence | Met | `compute_pos_weight` in [`src/models/losses.py`](../src/models/losses.py) |
 | AdamW and cosine annealing | Met | [`src/models/train.py`](../src/models/train.py) |
 | 5-fold patient-wise cross-validation | Met | `run_cv` in [`src/models/train.py`](../src/models/train.py) |
 | Early stopping (patience 5, validation AUROC) | Met | `train_fold` in [`src/models/train.py`](../src/models/train.py), [`src/config.py`](../src/config.py) |
-| Fold results with mean ± std | Partial | Means in the [README](../README.md#model-comparison); the table for each fold is pending |
+| Fold results with mean ± std | Met | [Cross-validation](model-evaluation-results.md#cross-validation): DenseNet-121 0.8322 ± 0.0031, EfficientNet-B0 0.8274 ± 0.0027 |
 
 ## 3. TTA and ensemble
 
@@ -50,7 +50,7 @@ Audit items: B2, B4
 | --- | --- | --- |
 | Horizontal-flip TTA at inference | Met | [`src/models/inference.py`](../src/models/inference.py) |
 | Document the TTA limitation for left/right findings in Grad-CAM | Met | [README](../README.md#grad-cam-and-error-analysis): heatmaps use the original image only |
-| Mean AUROC with and without TTA | Results pending | `run_full_evaluation` in [`src/evaluation/evaluate.py`](../src/evaluation/evaluate.py) |
+| Mean AUROC with and without TTA | Met | [Model comparison](model-evaluation-results.md#model-comparison): +0.0003 for the ensemble, about +0.003 for single checkpoints |
 | EfficientNet-B0 trained in addition | Met | [`src/models/architectures.py`](../src/models/architectures.py); 5 folds in the deployed bundle |
 | Soft-voting ensemble | Met | [`src/models/inference.py`](../src/models/inference.py) |
 | Gain over a single model | Met | [README](../README.md#model-comparison): 0.8330 → 0.8478 |
@@ -61,15 +61,15 @@ Audit items: B5, B6, C1–C3
 
 | Requirement | Status | Where |
 | --- | --- | --- |
-| AUROC and AUPRC per finding (14 each) | Results pending | [`src/evaluation/evaluate.py`](../src/evaluation/evaluate.py), [`src/evaluation/per_finding.py`](../src/evaluation/per_finding.py) |
+| AUROC and AUPRC per finding (14 each) | Met | [Ensemble results per finding](model-evaluation-results.md#ensemble-results-per-finding) |
 | Mean AUROC ≥ 0.80 | Met | 0.8478 ([README](../README.md#targets)) |
 | Youden's J cutoff per finding | Met | In the model bundle; applied by the API and shown in the viewer |
-| Specificity at 90% sensitivity; sensitivity at 90% specificity | Results pending | [`src/evaluation/metrics.py`](../src/evaluation/metrics.py) |
-| Operating point for screening vs confirmation | Partial | Reasoning in the [README](../README.md#operating-points); values per finding pending |
-| Reliability diagram | Results pending | `plot_reliability` in [`src/evaluation/evaluate.py`](../src/evaluation/evaluate.py) |
+| Specificity at 90% sensitivity; sensitivity at 90% specificity | Met | [Operating points](model-evaluation-results.md#operating-points-for-screening-and-confirmation) |
+| Operating point for screening vs confirmation | Met | [Operating points](model-evaluation-results.md#operating-points-for-screening-and-confirmation), [README](../README.md#operating-points) |
+| Reliability diagram | Met | [Calibration](model-evaluation-results.md#calibration) |
 | ECE ≤ 0.10, temperature scaling compared before and after | Met | 0.0854 → 0.0428 ([README](../README.md#calibration)) |
-| Mean AUROC by sex, age (0–40, 40–60, 60+) and view (PA/AP) | Partial | Code in [`src/evaluation/evaluate.py`](../src/evaluation/evaluate.py); largest gap reported, table pending |
-| Cause analysis for subgroup gaps ≥ 10% | Met | No gap reaches 10% (to confirm with the final run) |
+| Mean AUROC by sex, age (0–40, 40–60, 60+) and view (PA/AP) | Met | [Subgroups](model-evaluation-results.md#subgroups), over all available and over the 13 shared findings |
+| Cause analysis for subgroup gaps ≥ 0.10 AUROC | Met | No mean gap reaches 0.10; the four single-finding gaps of 10% or more are analysed in [Findings with a gap of 10% or more](model-evaluation-results.md#findings-with-a-gap-of-10-or-more) |
 | External dataset (CheXpert or PadChest) | Met | [`src/evaluation/external.py`](../src/evaluation/external.py); 202 CheXpert images |
 | Internal vs external drop | Met | 0.8589 → 0.8536 on 7 findings ([README](../README.md#external-validation-and-domain-shift)) |
 | At least 3 causes of domain shift | Met | [README](../README.md#external-validation-and-domain-shift) |
@@ -128,10 +128,10 @@ Audit items: D5, E1–E4
 | Runs with `docker build` and `docker run` | Met | [README](../README.md#run-with-docker); needs the team's Hugging Face token for the model |
 | At least 3 pytest tests: preprocessing, multi-hot encoding, API schema | Met | [`tests/`](../tests/); run in CI on every pull request |
 | README: run commands | Met | [Run with Docker](../README.md#run-with-docker) |
-| README: performance table (AUROC, AUPRC, ECE) | Partial | Means present; per-finding table pending |
-| README: γ results | Results pending | [Training and focal loss](../README.md#training-and-focal-loss) |
-| README: operating points | Partial | [Operating points](../README.md#operating-points) |
-| README: subgroups and causes | Partial | [Subgroups](../README.md#subgroups) |
+| README: performance table (AUROC, AUPRC, ECE) | Met | [Targets](../README.md#targets), [Model comparison](../README.md#model-comparison) |
+| README: γ results | Met | [Training and focal loss](../README.md#training-and-focal-loss) |
+| README: operating points | Met | [Operating points](../README.md#operating-points) |
+| README: subgroups and causes | Met | [Subgroups](../README.md#subgroups) |
 | README: external validation and domain shift | Met | [External validation](../README.md#external-validation-and-domain-shift) |
 | README: FP/FN Grad-CAM report | Results pending | [Grad-CAM and error analysis](../README.md#grad-cam-and-error-analysis) |
 | README: each member's contribution | Partial | [Team](../README.md#members-and-contributions); each member confirms their line |
@@ -153,20 +153,20 @@ Audit items: D5, E1–E4
 | A1 | Partial | Met | Data loading code merged in `src/data/dataset.py` (#46) | - |
 | A2 | Missing | Met | DICOM upload with PHI removal (#89), safety checks (#119) | - |
 | A3 | Partial | Met | CLAHE in the training code (#46) and the API | - |
-| A4 | Needs verification | Results pending | `clahe_visibility_analysis` merged (#46) | Run it and add the before/after table to the README (evaluation-results task) |
+| A4 | Needs verification | Met | CLAHE before/after table from the evaluation exports | - |
 | A5 | Needs verification | Met | 5 removed images stated in the README | Check that the slides say 5, not 0 |
-| A6 | Partial | Met | `leakage_check` stops the run if a patient is in two sets (#46) | - |
+| A6 | Partial | Met | `leakage_check.txt` from the reported split is in `docs/results/` | - |
 | A7 | Needs verification | Met | `make_splits` merged (#46) | - |
 | B1 | Partial | Met | Training code merged (#46) | - |
 | B2 | Partial | Met | Training code merged (#46); bundle described in the [model management guide](api/model-management.md) | - |
-| B3 | Needs verification | Results pending | `run_gamma_experiment` merged (#46); γ = 0 chosen | Add the γ table and the reason (evaluation-results task) |
-| B4 | Partial | Results pending | Heatmap limitation of TTA documented in the README | Add AUROC with and without TTA (evaluation-results task) |
+| B3 | Needs verification | Met | γ table with the reasons for γ = 0 | - |
+| B4 | Partial | Met | AUROC with and without TTA for every model; heatmap limitation documented | - |
 | B5 | Complete | Met | Linked from the README | - |
-| B6 | Partial | Partial | Screening vs confirmation reasoning in the README | Add cutoffs and Sens 90% / Spec 90% values (evaluation-results task) |
-| C1 | Complete | Partial | Means in the README | Add the table for each finding (evaluation-results task) |
-| C2 | Complete | Partial | Largest gap in the README | Add the table for each subgroup (evaluation-results task) |
-| C3 | Partial | Met | Small sample stated in the README; 4 domain-shift causes | Larger CheXpert run if possible (evaluation-results task) |
-| C4 | Needs verification | Results pending | Analysis code merged in `src/xai/gradcam.py` (#46) | 5 FP, 5 FN and shortcut categories (Grad-CAM analysis task) |
+| B6 | Partial | Met | Sens 90% and Spec 90% operating points with NPV, and the screening vs confirmation reasoning | - |
+| C1 | Complete | Met | AUROC and AUPRC for each finding in the evaluation results | - |
+| C2 | Complete | Met | Subgroup tables over shared findings; single-finding gaps of 10% or more analysed | Confidence intervals per subgroup (optional) |
+| C3 | Partial | Met | Small sample stated in the README; 4 domain-shift causes | Larger CheXpert run if possible (#138) |
+| C4 | Needs verification | Results pending | Analysis code merged in `src/xai/gradcam.py` (#46) | 5 FP, 5 FN and shortcut categories (#139) |
 | D1 | Complete | Met | - | - |
 | D2 | Complete | Met | Heatmap averaged over five DenseNet folds (#117) | - |
 | D3 | Missing | Met | 353 ms server median for scores ([benchmark](performance/2026-12-05_03-03-33_43cb2c5.md), #106) | - |
@@ -181,7 +181,7 @@ Audit items: D5, E1–E4
 | E5 | Needs verification | Open | - | Update the slides after the results are final |
 | E6 | Waiting | Met | Mentor feedback received on December 5; addressed in #117 and #119 | - |
 
-**December 6 totals:** Met 19, Partial 6, Results pending 4, Open 1.
+**December 6 totals:** Met 25, Partial 3, Results pending 1, Open 1.
 
 When an item is resolved, update both its row above and the matching requirement in this checklist.
 
