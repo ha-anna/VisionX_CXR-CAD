@@ -1,3 +1,5 @@
+[English](requirements-checklist.md) | [한국어](requirements-checklist.ko.md)
+
 # Requirements checklist
 
 This page maps each requirement of the project brief (36_흉부 X-ray 다중 질환 탐지 시스템) to where it is met. Results are summarised in the [README](../README.md#results), and the full tables are in the [model evaluation results](model-evaluation-results.md).
@@ -100,7 +102,7 @@ Audit items: D1, D3, D7
 | `POST /predict` with a PNG/JPEG upload | Met | Also accepts DICOM |
 | 14 probabilities, detected findings, Top-1 Grad-CAM as Base64 | Met | [`src/api/schemas.py`](../src/api/schemas.py) |
 | Pydantic schemas | Met | [`src/api/schemas.py`](../src/api/schemas.py), [contract tests](../tests/api/test_contract.py) |
-| ≤ 500 ms per image | Met | Scores: 353 ms server median ([benchmark](performance/2026-12-05_03-03-33_43cb2c5.md)); with the Top-1 heatmap: 658 ms |
+| ≤ 500 ms per image | Partial | Scores only: 353 ms server median. With the Top-1 heatmap, which `/predict` returns by default: 658 ms (p95 694 ms), above 500 ms. The dashboard requests scores first and the heatmap separately ([benchmark](performance/2026-12-05_03-03-33_43cb2c5.md)) |
 | Swagger UI at `/docs` | Met | [Live](https://api.visionx.haanna.com/docs) |
 | Error message for invalid formats | Met | [`tests/api/test_errors.py`](../tests/api/test_errors.py) |
 
@@ -169,7 +171,7 @@ Audit items: D5, E1–E4
 | C4 | Needs verification | Met | Error cases and outside-the-lungs cases reviewed with the API heatmap; shortcut-learning judgement | - |
 | D1 | Complete | Met | - | - |
 | D2 | Complete | Met | Heatmap averaged over five DenseNet folds (#117) | - |
-| D3 | Missing | Met | 353 ms server median for scores ([benchmark](performance/2026-12-05_03-03-33_43cb2c5.md), #106) | - |
+| D3 | Missing | Partial | 353 ms server median for scores, 658 ms with the Top-1 heatmap ([benchmark](performance/2026-12-05_03-03-33_43cb2c5.md), #106) | Speed up the heatmap, or keep the README note |
 | D4 | Complete | Met | Redesigned viewer (#77) | - |
 | D5 | Partial | Met | `docker build` and `docker run` steps in the README (#140), checked end to end on December 6 | - |
 | D6 | Needs verification | Met | Live dashboard and API linked in the README | - |
@@ -179,11 +181,83 @@ Audit items: D5, E1–E4
 | E3 | Missing | Partial | Contribution table in the README (#140) | Each member confirms their line |
 | E4 | Partial | Partial | - | Update the report with the final numbers (#140) |
 | E5 | Needs verification | Open | - | Update the slides after the results are final |
-| E6 | Waiting | Met | Mentor feedback received on December 5; addressed in #117 and #119 | - |
+| E6 | Waiting | Met | Mentor feedback from the October 30 meeting and the December 5 email; each point and where it was addressed is listed under [Mentor feedback](#mentor-feedback) | - |
 
-**December 6 totals:** Met 27, Partial 2, Open 1.
+**December 6 totals:** Met 26, Partial 3, Open 1.
 
 When an item is resolved, update both its row above and the matching requirement in this checklist.
+
+## Mentor feedback
+
+### October 30 meeting
+
+At the midterm meeting the mentor found the application side (upload, API, Grad-CAM, dashboard, Docker, project management) essentially done. The blocker was training: it ran on a MacBook, slowly and with low accuracy. His advice, and what came of it:
+
+| Recommendation | Response |
+| --- | --- |
+| Train on a GPU (Colab Pro+) | Done: all models were trained on Colab GPUs (A100 or L4) |
+| Find the resolution with the best trade-off between accuracy and cost, and present it as a finding | [Resolution and CLAHE experiment](model-evaluation-results.md#resolution-and-clahe-experiment): 224 vs 320 px, with CPU time per image. Lower resolutions and cropping to the chest were not tested; masking or cropping outside the lungs is listed as future work |
+| Push accuracy up with hyperparameters, preprocessing and the ensemble; document the effort | Focal loss γ, class weights, CLAHE, resolution, 5-fold ensemble of two architectures, flip TTA and temperature scaling, each measured ([model evaluation results](model-evaluation-results.md)) |
+| Accuracy of about 96–97% | Plain accuracy is misleading on NIH ChestX-ray14, where most labels are negative. The brief's metric is mean AUROC ≥ 0.80; the ensemble reaches 0.8478, in line with published DenseNet-121 results (CheXNet: about 0.84) |
+| External validation on another dataset | Done on CheXpert, with four causes of domain shift (#76, #138) |
+| Make every metric the brief requires visible; graders may check the repository against the brief | This checklist, and the [Results](../README.md#results) section of the README |
+| Check whether "dashboard" means an overview of all patients | The brief's dashboard is a reading aid for one image (upload, 14 scores, Grad-CAM overlay, colour bands), which is what was built. No overview page was added |
+| Optional: deploy to the cloud | Done: API on a VPS with HTTPS and CI/CD, dashboard on Render (#80, #90) |
+| Optional: report generation with a Grad-CAM explanation | Done: PDF report with a summary page and a Grad-CAM page per selected finding, in Korean or English (#89) |
+| Optional: a mini hospital system with a database; simpler explanations of findings | Not done |
+| Optional: bonus tasks such as uncertainty | Not done (see [Bonus tasks](#bonus-tasks-optional)) |
+| Keep polishing the UI | Dashboard redesign (#77), viewer zoom, PDF report and DICOM upload (#89) |
+
+### December 5 email
+
+The mentor reviewed the dashboard and an AI code review of the repository, and asked us to fix the important points before submitting. The review described the repository as it was before December 5; the table shows where each point was addressed.
+
+**Dashboard (functionality and UX)**
+
+| Feedback | Response |
+| --- | --- |
+| Nothing missing from the per-study view; small UX issues need no changes | No change needed |
+| Example: default the study date to today | Done: the patient form defaults to today and rejects future dates (#89) |
+| Example: the left panel scrolls when it has many items | Accepted as is, as the mentor suggested |
+| Submit how much the model's accuracy improved | [Model comparison](model-evaluation-results.md#model-comparison): single checkpoint 0.8299 → ensemble with TTA 0.8478 mean AUROC |
+
+**Code review: high priority** (the four points the mentor asked us to fix)
+
+| # | Feedback | Response |
+| --- | --- | --- |
+| 1 | Ruff's `models` exclude also skipped `src/models/`, hiding an undefined name in dead code | Exclude anchored to the root (`./models`); dead helper removed; `src/models` linted (#108) |
+| 2 | CI ran only ruff, so untested code reached production | CI runs ruff, pytest and mypy, and the deploy workflow runs only after these checks pass (#108) |
+| 3 | The rate limit was global: one user could block everyone | Limits per client IP (IPv6 per /64), and per viewer for dashboard requests (#108; viewer IP on Render fixed in #149) |
+| 4 | The single inference slot was held during slow uploads | The slot is taken only after the upload is read and validated, with a short wait queue (#108) |
+
+**Code review: medium priority**
+
+| # | Feedback | Response |
+| --- | --- | --- |
+| 5 | `/predict` computed a Grad-CAM the dashboard discarded | `include_heatmap=false`; the dashboard requests the Top-1 heatmap once (#98) |
+| 6 | Grad-CAM explained only fold 0 of DenseNet-121 | Averaged over all five DenseNet-121 folds; the viewer and PDF say so (#117) |
+| 7 | Error handling differed between paths; images were decoded twice | Consistent 400/422/503 errors; one decoder for model input (#110, #111) |
+| 8 | `/health` was hard-coded | Startup warm-up prediction; `/health` reports the real model state (#110) |
+| 9 | `/uptime` called UptimeRobot on every request | Cached results, and slow UptimeRobot calls no longer block threads (#119) |
+| - | Two inference paths (single model and ensemble) | Single-model path removed; the API serves only the ensemble (#117) |
+
+**Code review: low priority and suggestions**
+
+| Feedback | Response |
+| --- | --- |
+| Model weights committed to Git | No longer tracked (#113); the model is downloaded from Hugging Face. The old file remains in the Git history |
+| Debug `print` calls | Replaced by `logging` (#113) |
+| Label list duplicated in three places | The API uses one definition and checks the model's labels at startup (#113); the dashboard keeps its own copy and checks every API response against it |
+| Legacy `is_stub` and `schema_version="0.1"` | Removed; schema version 1.0 (#113) |
+| Deploying as `root`; duplicated SSH clean-up step | Dedicated `deploy` user (#113) |
+| Root `compose.yaml` did not work | Fixed for local development (#113) |
+| Dashboard image installed PyTorch | Dashboard image on `python:3.11-slim` with only `requirements/dashboard.txt` (#117) |
+| Overlays at full resolution | Built at display size (#117) |
+| API image on the full `python:3.11` base, single stage | Not changed |
+| Training, evaluation and split code missing from the repository | Added: data preparation, training, evaluation, Grad-CAM analysis and prediction (#42, #46) |
+| Document which split the cutoffs and temperatures come from | Out-of-fold predictions, never the test set ([operating points](model-evaluation-results.md#operating-points-for-screening-and-confirmation), [calibration](model-evaluation-results.md#calibration)) |
+| Support DICOM | DICOM upload with patient details removed (#89, #119) |
+| Endpoint tests with a fake model, API–dashboard contract tests, preprocessing tests | Added: preprocessing tests (#88), API–dashboard contract tests (#117), endpoint tests with a fake ensemble (#119) |
 
 ## Bonus tasks (optional)
 

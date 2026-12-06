@@ -1,3 +1,5 @@
+[English](architecture.md) | [한국어](architecture.ko.md)
+
 # Dashboard architecture
 
 Streamlit owns the page and Python session state. A registered custom component serves the interactive HTML, CSS and JavaScript viewer inside that page. Python sends prediction and Grad-CAM requests to the separately deployed API.
