@@ -125,7 +125,7 @@ Audit items: D5, E1–E4
 | Requirement | Status | Where |
 | --- | --- | --- |
 | Dockerfile for the API | Met | [`Dockerfile`](../Dockerfile) |
-| Runs with `docker build` and `docker run` | Met | [README](../README.md#run-with-docker); needs the team's Hugging Face token for the model |
+| Runs with `docker build` and `docker run` | Met | [README](../README.md#run-with-docker); the model downloads from a public Hugging Face repository, no token needed |
 | At least 3 pytest tests: preprocessing, multi-hot encoding, API schema | Met | [`tests/`](../tests/); run in CI on every pull request |
 | README: run commands | Met | [Run with Docker](../README.md#run-with-docker) |
 | README: performance table (AUROC, AUPRC, ECE) | Met | [Targets](../README.md#targets), [Model comparison](../README.md#model-comparison) |

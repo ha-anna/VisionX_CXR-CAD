@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `API_URL` | FastAPI base URL, reachable from the Streamlit server | [settings.py](../../src/dashboard/settings.py) |
 | `DASHBOARD_API_KEY` | Optional secret matching the API's value; lets the API rate-limit each viewer IP separately | [settings.py](../../src/dashboard/settings.py) |
-| `DASHBOARD_PROXY_HOPS` | Number of proxies in front of the dashboard that append to `X-Forwarded-For` (default `1`, for Render); the viewer IP is read that many entries from the right | [settings.py](../../src/dashboard/settings.py) |
+| `DASHBOARD_PROXY_HOPS` | Number of proxies in front of the dashboard that append to `X-Forwarded-For` (default `2`, for Render: Cloudflare appends the viewer's IP, then Render's proxy appends Cloudflare's edge IP); the viewer IP is read that many entries from the right | [settings.py](../../src/dashboard/settings.py) |
 | `PORT` | Listening port supplied by Render and consumed by the start command | [Deployment guide](deployment.md) |
 | `MAX_BYTES` | Dashboard upload byte limit | [settings.py](../../src/dashboard/settings.py) |
 | `LABELS` | Expected disease labels in the prediction response | [settings.py](../../src/dashboard/settings.py) |

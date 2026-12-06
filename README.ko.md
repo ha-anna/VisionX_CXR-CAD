@@ -182,30 +182,20 @@ CheXpert 검증셋의 정면 영상 202장에서 앙상블은 공통 소견 7개
 
 ## Docker로 실행
 
-API 이미지는 빌드 중에 팀의 비공개 Hugging Face 저장소에서 학습된 앙상블을 다운로드합니다. 해당 저장소를 읽을 수 있는 Hugging Face 토큰과 릴리스 값 `HF_REPO_ID`, `HF_REVISION`, `MODEL_ARCHIVE_NAME`, `MODEL_ARCHIVE_SHA256`이 필요하며, 둘 다 팀 리더에게 요청하십시오. 토큰은 절대 커밋하지 마십시오.
+API 이미지는 빌드 중에 팀의 공개 Hugging Face 저장소 [visionx-cxr-cad/visionx-ensemble](https://huggingface.co/visionx-cxr-cad/visionx-ensemble)에서 학습된 앙상블을 다운로드합니다. 계정이나 토큰은 필요하지 않습니다. Dockerfile이 배포된 릴리스(고정된 커밋과 아카이브의 SHA-256)를 지정하므로 모든 빌드가 같은 모델을 받습니다.
 
 아래 단계는 2026년 12월 6일에 Docker Desktop이 설치된 Mac에서 마지막으로 확인했습니다. Dev Container 안이 아니라 컴퓨터의 터미널에서 실행하십시오.
 
 1. Docker를 시작합니다. 개발 환경이 실행 중이면 포트 8000과 8501을 비우기 위해 중지합니다: `docker compose down`.
 
-2. 토큰을 저장소 밖의 파일(또는 Git이 무시하는 저장소 루트의 `hf_token`)에 저장하고, 그 경로와 릴리스 값을 `.env`에 넣은 뒤([`.env.example`](.env.example) 참고) 불러옵니다.
+2. API와 대시보드 이미지를 빌드합니다. API 빌드는 PyTorch와 모델을 다운로드하고 아카이브의 SHA-256을 확인합니다. 첫 빌드는 몇 분이 걸리며 이미지 크기는 약 5 GB입니다.
 
    ```bash
-   set -a; source .env; set +a
-   export MODEL_BUNDLE_DIR=/workspace/models/2026_11_23_ensemble
-   ```
-
-3. API와 대시보드 이미지를 빌드합니다. API 빌드는 PyTorch와 모델을 다운로드하고 아카이브의 SHA-256을 확인합니다. 첫 빌드는 몇 분이 걸리며 이미지 크기는 약 5 GB입니다.
-
-   ```bash
-   docker build --target production --secret id=hf_token,src="$HF_TOKEN_FILE" \
-     --build-arg HF_REPO_ID --build-arg HF_REVISION --build-arg MODEL_ARCHIVE_NAME \
-     --build-arg MODEL_ARCHIVE_SHA256 --build-arg MODEL_BUNDLE_DIR \
-     -t visionx-api .
+   docker build --target production -t visionx-api .
    docker build -f Dockerfile.streamlit -t visionx-dashboard .
    ```
 
-4. 두 컨테이너를 같은 네트워크에서 시작합니다. 이전 실행에서 같은 이름의 컨테이너가 남아 있으면 먼저 `docker rm -f visionx-api visionx-dashboard`로 제거합니다.
+3. 두 컨테이너를 같은 네트워크에서 시작합니다. 이전 실행에서 같은 이름의 컨테이너가 남아 있으면 먼저 `docker rm -f visionx-api visionx-dashboard`로 제거합니다.
 
    ```bash
    docker network create visionx
@@ -215,7 +205,7 @@ API 이미지는 빌드 중에 팀의 비공개 Hugging Face 저장소에서 학
      python -m streamlit run src/dashboard/app.py --server.address=0.0.0.0 --server.port=8501
    ```
 
-5. API를 확인합니다. 10개 모델을 불러오고 워밍업 예측을 통과하면 `/health`가 다음과 같이 응답합니다.
+4. API를 확인합니다. 10개 모델을 불러오고 워밍업 예측을 통과하면 `/health`가 다음과 같이 응답합니다.
 
    ```bash
    curl -s http://localhost:8000/health
@@ -224,13 +214,13 @@ API 이미지는 빌드 중에 팀의 비공개 Hugging Face 저장소에서 학
 
    이후 대시보드는 http://localhost:8501, Swagger UI는 http://localhost:8000/docs 에서 엽니다.
 
-6. 명령줄에서 예측을 실행해 봅니다. 합성 DICOM 샘플의 최상위 소견은 흉수이며, 점수는 약 0.85로 기준값 0.31 이상입니다.
+5. 명령줄에서 예측을 실행해 봅니다. 합성 DICOM 샘플의 최상위 소견은 흉수이며, 점수는 약 0.85로 기준값 0.31 이상입니다.
 
    ```bash
    curl -s -F "file=@samples/sample-xray.dcm" "http://localhost:8000/predict?include_heatmap=false"
    ```
 
-7. 모두 중지합니다.
+6. 모두 중지합니다.
 
    ```bash
    docker rm -f visionx-dashboard visionx-api && docker network rm visionx

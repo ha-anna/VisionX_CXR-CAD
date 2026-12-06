@@ -14,7 +14,7 @@ Deploy the dashboard as its own Render web service. It uses the repository's `Do
 | Docker build context | Repository root (`.`) |
 | Environment variable `API_URL` | Public HTTPS base URL of the FastAPI service |
 | Environment variable `DASHBOARD_API_KEY` | Same secret as in the API's `.env`; optional, enables per-viewer rate limits |
-| Environment variable `DASHBOARD_PROXY_HOPS` | Optional; default `1`. Proxies in front of the dashboard that append to `X-Forwarded-For` |
+| Environment variable `DASHBOARD_PROXY_HOPS` | Optional; default `2`, right for Render (Cloudflare, then Render's proxy). Proxies in front of the dashboard that append to `X-Forwarded-For` |
 | Health check path | `/_stcore/health` |
 | Docker Command | Command below |
 
