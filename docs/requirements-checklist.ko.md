@@ -2,7 +2,7 @@
 
 # 요구사항 체크리스트
 
-이 문서는 프로젝트 과제 명세(36_흉부 X-ray 다중 질환 탐지 시스템)의 각 요구사항이 어디에서 충족되는지 정리합니다. 결과 요약은 [README](../README.ko.md#결과)에, 전체 표는 [모델 평가 결과](model-evaluation-results.md)(영문)에 있습니다.
+이 문서는 프로젝트 과제 명세(36_흉부 X-ray 다중 질환 탐지 시스템)의 각 요구사항이 어디에서 충족되는지 정리합니다. 결과 요약은 [README](../README.ko.md#결과)에, 전체 표는 [모델 평가 결과](model-evaluation-results.ko.md)에 있습니다.
 
 이 문서는 Malika가 12월 4일에 작성한 [요구사항 점검](requirements-audit.md)(영문)을 바탕으로 합니다. 점검 항목 ID(A1–E6)는 각 섹션 제목 아래에 적혀 있으며, [12월 4일 점검 이후 진행 상황](#12월-4일-점검-이후-진행-상황)에서 항목별 변경 사항과 남은 작업을 확인할 수 있습니다.
 
@@ -22,12 +22,12 @@
 | pydicom으로 DICOM 메타데이터와 픽셀 파싱, 개인식별정보(PHI) 제거 및 비저장 | 충족 | [`src/api/dicom.py`](../src/api/dicom.py), 가상의 환자 정보가 들어 있는 [샘플](../samples/README.md) |
 | 14개 소견의 Multi-hot Encoding, "No Finding" 별도 처리 | 충족 | [`src/data/labels.py`](../src/data/labels.py), [`tests/data/test_labels.py`](../tests/data/test_labels.py) |
 | 224 × 224 리사이즈와 ImageNet 정규화 | 충족 | [`src/models/inference.py`](../src/models/inference.py), [`src/models/architectures.py`](../src/models/architectures.py), [골든 테스트](../tests/models/test_preprocessing.py) |
-| CLAHE 적용과 전후 시인성 분석 | 충족 | [CLAHE 시인성](model-evaluation-results.md#clahe-visibility), 코드: [`src/data/dataset.py`](../src/data/dataset.py)의 `clahe_visibility_analysis` |
+| CLAHE 적용과 전후 시인성 분석 | 충족 | [CLAHE 시인성](model-evaluation-results.ko.md#clahe-가시성), 코드: [`src/data/dataset.py`](../src/data/dataset.py)의 `clahe_visibility_analysis` |
 | 너무 밝거나 어두운 영상 필터링과 개수 기록 | 충족 | [`src/data/dataset.py`](../src/data/dataset.py)의 `apply_quality_filter`, [`quality_filter_report.txt`](results/quality_filter_report.txt): 112,120장 중 5장 제거, 모두 낮은 대비 |
 | 환자 단위 85:15 Train/Test 분할, Train 내부 5-Fold GroupKFold, Test는 1회 평가 | 충족 | [`src/data/dataset.py`](../src/data/dataset.py)의 `make_splits` |
 | 같은 환자가 두 세트에 없음을 검증하고 문서화 | 충족 | [`leakage_check.txt`](results/leakage_check.txt): Train과 Test 사이, 각 폴드 사이에 겹침 없음. [`src/data/dataset.py`](../src/data/dataset.py)의 `leakage_check`는 겹침이 있으면 실행을 중단 |
-| 유병률 표 | 충족 | [유병률과 클래스 가중치](model-evaluation-results.md#prevalence-and-class-weights) |
-| 동시 발생 히트맵 | 충족 | [동시 발생](model-evaluation-results.md#co-occurrence) |
+| 유병률 표 | 충족 | [유병률과 클래스 가중치](model-evaluation-results.ko.md#유병률과-클래스-가중치) |
+| 동시 발생 히트맵 | 충족 | [동시 발생](model-evaluation-results.ko.md#동시-발생) |
 
 ## 2. 모델 학습
 
@@ -37,12 +37,12 @@
 | --- | --- | --- |
 | DenseNet-121(ImageNet) 베이스라인, 14개 Sigmoid 출력 | 충족 | [`src/models/architectures.py`](../src/models/architectures.py) |
 | Focal Loss 직접 구현 | 충족 | [`src/models/losses.py`](../src/models/losses.py) |
-| γ = 0, 1, 2 실험 표와 선택 근거 | 충족 | [Focal Loss γ 실험](model-evaluation-results.md#focal-loss-γ-experiment) |
+| γ = 0, 1, 2 실험 표와 선택 근거 | 충족 | [Focal Loss γ 실험](model-evaluation-results.ko.md#focal-loss-γ-실험) |
 | 유병률 기반 pos_weight | 충족 | [`src/models/losses.py`](../src/models/losses.py)의 `compute_pos_weight` |
 | AdamW와 Cosine Annealing | 충족 | [`src/models/train.py`](../src/models/train.py) |
 | 환자 단위 5-Fold 교차 검증 | 충족 | [`src/models/train.py`](../src/models/train.py)의 `run_cv` |
 | Early Stopping(patience 5, 검증 AUROC) | 충족 | [`src/models/train.py`](../src/models/train.py)의 `train_fold`, [`src/config.py`](../src/config.py) |
-| 폴드별 결과와 Mean ± Std | 충족 | [교차 검증](model-evaluation-results.md#cross-validation): DenseNet-121 0.8322 ± 0.0031, EfficientNet-B0 0.8274 ± 0.0027 |
+| 폴드별 결과와 Mean ± Std | 충족 | [교차 검증](model-evaluation-results.ko.md#교차-검증): DenseNet-121 0.8322 ± 0.0031, EfficientNet-B0 0.8274 ± 0.0027 |
 
 ## 3. TTA와 앙상블
 
@@ -52,7 +52,7 @@
 | --- | --- | --- |
 | 추론 시 Horizontal Flip TTA | 충족 | [`src/models/inference.py`](../src/models/inference.py) |
 | 좌우 위치에 의존하는 소견의 Grad-CAM에 대한 TTA 제한 사항 문서화 | 충족 | [README](../README.ko.md#grad-cam과-오류-분석): 히트맵은 원본 영상만 사용 |
-| TTA 적용 전후 Mean AUROC | 충족 | [모델 비교](model-evaluation-results.md#model-comparison): 앙상블 +0.0003, 단일 체크포인트 약 +0.003 |
+| TTA 적용 전후 Mean AUROC | 충족 | [모델 비교](model-evaluation-results.ko.md#모델-비교): 앙상블 +0.0003, 단일 체크포인트 약 +0.003 |
 | EfficientNet-B0 추가 학습 | 충족 | [`src/models/architectures.py`](../src/models/architectures.py), 배포 번들에 5개 폴드 포함 |
 | Soft Voting 앙상블 | 충족 | [`src/models/inference.py`](../src/models/inference.py) |
 | 단일 모델 대비 향상 폭 | 충족 | [README](../README.ko.md#모델-비교): 0.8330 → 0.8478 |
@@ -63,15 +63,15 @@
 
 | 요구사항 | 상태 | 위치 |
 | --- | --- | --- |
-| 소견별 AUROC와 AUPRC(각 14개) | 충족 | [소견별 앙상블 결과](model-evaluation-results.md#ensemble-results-per-finding) |
+| 소견별 AUROC와 AUPRC(각 14개) | 충족 | [소견별 앙상블 결과](model-evaluation-results.ko.md#앙상블-소견별-결과) |
 | Mean AUROC 0.80 이상 | 충족 | 0.8478([README](../README.ko.md#목표-달성)) |
 | 소견별 Youden's J 기준값 | 충족 | 모델 번들에 포함, API가 적용하고 뷰어에 표시 |
-| 민감도 90%에서의 특이도, 특이도 90%에서의 민감도 | 충족 | [운영점](model-evaluation-results.md#operating-points-for-screening-and-confirmation) |
-| 스크리닝 vs 확진 용도의 운영점 | 충족 | [운영점](model-evaluation-results.md#operating-points-for-screening-and-confirmation), [README](../README.ko.md#운영점) |
-| Reliability Diagram | 충족 | [확률 보정](model-evaluation-results.md#calibration) |
+| 민감도 90%에서의 특이도, 특이도 90%에서의 민감도 | 충족 | [운영점](model-evaluation-results.ko.md#선별과-확인을-위한-운영점) |
+| 스크리닝 vs 확진 용도의 운영점 | 충족 | [운영점](model-evaluation-results.ko.md#선별과-확인을-위한-운영점), [README](../README.ko.md#운영점) |
+| Reliability Diagram | 충족 | [확률 보정](model-evaluation-results.ko.md#확률-보정) |
 | ECE 0.10 이하, Temperature Scaling 전후 비교 | 충족 | 0.0854 → 0.0428([README](../README.ko.md#확률-보정)) |
-| 성별, 연령대(0–40, 40–60, 60+), 촬영 방향(PA/AP)별 Mean AUROC | 충족 | [하위 집단](model-evaluation-results.md#subgroups), 사용 가능한 전체 소견과 공통 13개 소견 기준 |
-| 하위 집단 간 0.10 AUROC 이상 차이의 원인 분석 | 충족 | 평균 차이는 0.10에 미치지 않음. 10% 이상인 단일 소견 차이 4건은 [10% 이상 차이 나는 소견](model-evaluation-results.md#findings-with-a-gap-of-10-or-more)에서 분석 |
+| 성별, 연령대(0–40, 40–60, 60+), 촬영 방향(PA/AP)별 Mean AUROC | 충족 | [하위 집단](model-evaluation-results.ko.md#하위-집단), 사용 가능한 전체 소견과 공통 13개 소견 기준 |
+| 하위 집단 간 0.10 AUROC 이상 차이의 원인 분석 | 충족 | 평균 차이는 0.10에 미치지 않음. 10% 이상인 단일 소견 차이 4건은 [10% 이상 차이 나는 소견](model-evaluation-results.ko.md#차이가-10-이상인-소견)에서 분석 |
 | 외부 데이터셋(CheXpert 또는 PadChest) | 충족 | [`src/evaluation/external.py`](../src/evaluation/external.py), CheXpert 영상 202장 |
 | 내부 vs 외부 성능 하락 폭 | 충족 | 7개 소견 기준 0.8589 → 0.8536([README](../README.ko.md#외부-검증과-도메인-시프트)) |
 | 도메인 시프트 원인 3가지 이상 | 충족 | [README](../README.ko.md#외부-검증과-도메인-시프트) |
@@ -85,11 +85,11 @@
 | 마지막 합성곱 레이어 대상 Grad-CAM | 충족 | [`src/models/inference.py`](../src/models/inference.py) |
 | 양성 소견의 히트맵 | 충족 | 뷰어: 선택한 모든 소견의 히트맵, Top-1 히트맵을 먼저 불러옴 |
 | 원본 영상 위 오버레이 | 충족 | 뷰어와 PDF 보고서 |
-| 폐 영역을 벗어난 활성화 사례 5건 이상 | 충족 | API 히트맵으로 100건 중 19건, 각각 분류: [폐 밖 활성화](model-evaluation-results.md#activation-outside-the-lungs) |
-| 지름길 학습(뼈, 의료기기, 텍스트) | 충족 | 19건 중 12건이 복부, 영상 가장자리, 뼈, 의료기기를 가리키며 대부분 약한 표시: [모델이 지름길을 쓰는가?](model-evaluation-results.md#is-the-model-using-shortcuts) |
-| False Positive 5건 이상과 Grad-CAM | 충족 | 히트맵과 판독을 포함한 6건: [오류 사례](model-evaluation-results.md#error-cases) |
+| 폐 영역을 벗어난 활성화 사례 5건 이상 | 충족 | API 히트맵으로 100건 중 19건, 각각 분류: [폐 밖 활성화](model-evaluation-results.ko.md#폐-밖의-활성) |
+| 지름길 학습(뼈, 의료기기, 텍스트) | 충족 | 19건 중 12건이 복부, 영상 가장자리, 뼈, 의료기기를 가리키며 대부분 약한 표시: [모델이 지름길을 쓰는가?](model-evaluation-results.ko.md#모델이-지름길을-사용하는가) |
+| False Positive 5건 이상과 Grad-CAM | 충족 | 히트맵과 판독을 포함한 6건: [오류 사례](model-evaluation-results.ko.md#오류-사례) |
 | False Negative 5건 이상과 Grad-CAM | 충족 | 6건, 같은 섹션 |
-| 모델 오류 vs 라벨 오류, 공통 패턴과 개선 방향 | 충족 | [패턴과 개선 방향](model-evaluation-results.md#patterns-and-improvements), 판독은 영상의학과 전문의의 판독이 아님 |
+| 모델 오류 vs 라벨 오류, 공통 패턴과 개선 방향 | 충족 | [패턴과 개선 방향](model-evaluation-results.ko.md#패턴과-개선-방안), 판독은 영상의학과 전문의의 판독이 아님 |
 
 ## 6. 모델 서빙 API
 
@@ -177,7 +177,7 @@
 | D6 | 확인 필요 | 충족 | 실제 대시보드와 API를 README에 링크 | - |
 | D7 | 확인 필요 | 충족 | 빌드 시 아카이브 SHA-256 확인, 배포마다 모델 점수 확인(#119) | - |
 | E1 | 누락 | 충족 | API, 대시보드, 모델, 라벨 테스트, CI에서 pytest와 mypy 실행(#88, #108) | - |
-| E2 | 누락 | 충족 | README의 결과 섹션과 [모델 평가 결과](model-evaluation-results.md)의 전체 표(#138, #139, #140) | - |
+| E2 | 누락 | 충족 | README의 결과 섹션과 [모델 평가 결과](model-evaluation-results.ko.md)의 전체 표(#138, #139, #140) | - |
 | E3 | 누락 | 일부 충족 | README의 기여 표(#140) | 각 팀원이 자신의 항목을 확인 |
 | E4 | 일부 충족 | 일부 충족 | - | 최종 수치로 보고서 업데이트(#140) |
 | E5 | 확인 필요 | 미완료 | - | 결과가 확정된 후 발표 자료 업데이트 |
@@ -196,8 +196,8 @@
 | 권고 | 반영 |
 | --- | --- |
 | GPU(Colab Pro+)에서 학습 | 완료: 모든 모델을 Colab GPU(A100 또는 L4)에서 학습 |
-| 정확도와 비용의 균형이 가장 좋은 해상도를 찾아 결과로 제시 | [해상도와 CLAHE 실험](model-evaluation-results.md#resolution-and-clahe-experiment): 224 px vs 320 px, 영상 1장당 CPU 시간 포함. 더 낮은 해상도와 흉부 크롭은 실험하지 않았으며, 폐 밖 영역의 마스킹이나 크롭은 향후 과제로 기재 |
-| 하이퍼파라미터, 전처리, 앙상블로 정확도를 높이고 그 과정을 문서화 | Focal Loss γ, 클래스 가중치, CLAHE, 해상도, 두 아키텍처의 5-Fold 앙상블, Flip TTA, Temperature Scaling을 각각 측정([모델 평가 결과](model-evaluation-results.md)) |
+| 정확도와 비용의 균형이 가장 좋은 해상도를 찾아 결과로 제시 | [해상도와 CLAHE 실험](model-evaluation-results.ko.md#해상도와-clahe-실험): 224 px vs 320 px, 영상 1장당 CPU 시간 포함. 더 낮은 해상도와 흉부 크롭은 실험하지 않았으며, 폐 밖 영역의 마스킹이나 크롭은 향후 과제로 기재 |
+| 하이퍼파라미터, 전처리, 앙상블로 정확도를 높이고 그 과정을 문서화 | Focal Loss γ, 클래스 가중치, CLAHE, 해상도, 두 아키텍처의 5-Fold 앙상블, Flip TTA, Temperature Scaling을 각각 측정([모델 평가 결과](model-evaluation-results.ko.md)) |
 | 약 96–97% 정확도 | NIH ChestX-ray14는 대부분의 라벨이 음성이므로 단순 정확도는 오해를 일으킵니다. 과제 명세의 지표는 Mean AUROC 0.80 이상이며, 앙상블은 0.8478로 발표된 DenseNet-121 결과(CheXNet: 약 0.84)와 비슷합니다 |
 | 다른 데이터셋으로 외부 검증 | 완료: CheXpert, 도메인 시프트 원인 4가지(#76, #138) |
 | 명세가 요구하는 모든 지표를 보이게 하기(채점자가 저장소를 명세와 대조할 수 있음) | 이 체크리스트와 README의 [결과](../README.ko.md#결과) 섹션 |
@@ -219,7 +219,7 @@
 | 검사별 화면에 빠진 내용이 없으며, 작은 UX 문제는 수정하지 않아도 됨 | 변경 없음 |
 | 예: 촬영일 기본값을 오늘로 | 완료: 환자 정보 양식의 기본값은 오늘이며 미래 날짜를 거부(#89) |
 | 예: 항목이 많아지면 왼쪽 패널에 세로 스크롤이 생김 | 멘토의 말대로 그대로 유지 |
-| 모델 정확도를 얼마나 개선했는지 제출 | [모델 비교](model-evaluation-results.md#model-comparison): 단일 체크포인트 0.8299 → TTA를 적용한 앙상블 0.8478 Mean AUROC |
+| 모델 정확도를 얼마나 개선했는지 제출 | [모델 비교](model-evaluation-results.ko.md#모델-비교): 단일 체크포인트 0.8299 → TTA를 적용한 앙상블 0.8478 Mean AUROC |
 
 **코드 리뷰: 높음**(멘토가 수정을 요청한 4가지)
 
@@ -255,7 +255,7 @@
 | 원본 해상도의 오버레이 | 표시 크기로 생성(#117) |
 | API 이미지가 전체 `python:3.11` 기반의 단일 단계 빌드 | 변경 없음 |
 | 저장소에 학습, 평가, 분할 코드가 없음 | 추가: 데이터 준비, 학습, 평가, Grad-CAM 분석, 예측(#42, #46) |
-| 기준값과 Temperature를 어느 분할에서 구했는지 문서화 | Out-of-fold 예측이며 Test 세트는 사용하지 않음([운영점](model-evaluation-results.md#operating-points-for-screening-and-confirmation), [확률 보정](model-evaluation-results.md#calibration)) |
+| 기준값과 Temperature를 어느 분할에서 구했는지 문서화 | Out-of-fold 예측이며 Test 세트는 사용하지 않음([운영점](model-evaluation-results.ko.md#선별과-확인을-위한-운영점), [확률 보정](model-evaluation-results.ko.md#확률-보정)) |
 | DICOM 지원 | 환자 정보를 제거하는 DICOM 업로드(#89, #119) |
 | 가짜 모델을 쓰는 엔드포인트 테스트, API–대시보드 계약 테스트, 전처리 테스트 | 추가: 전처리 테스트(#88), API–대시보드 계약 테스트(#117), 가짜 앙상블을 쓰는 엔드포인트 테스트(#119) |
 
