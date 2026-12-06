@@ -1,3 +1,5 @@
+[English](design.md) | [한국어](design.ko.md)
+
 # Dashboard redesign and design decisions
 
 This page explains how the VisionX dashboard changed in the redesign (#64, #77) and the follow-up work (#82, #89, #98, #117), and why it looks and behaves the way it does. It covers the screens, the visual language and the decisions behind them. For how the dashboard is built, see [Architecture](architecture.md). For step-by-step use, see [User workflow](user-workflow.md).
