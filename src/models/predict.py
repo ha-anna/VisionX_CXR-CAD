@@ -96,8 +96,6 @@ class Predictor:
         import torch
 
         from src.evaluation.evaluate import _device, load_model
-        from src.models.architectures import get_target_layer
-        from src.xai.gradcam import GradCAM
 
         self.cfg = Config(work_dir=str(work_dir))
         self.final = json.loads((self.cfg.work("results") / "final_config.json").read_text())
@@ -110,11 +108,6 @@ class Predictor:
             ]
             for arch in self.final["archs"]
         }
-        self.cams = (
-            [GradCAM(m, get_target_layer(m, "densenet121")) for m in self.models["densenet121"]]
-            if "densenet121" in self.models
-            else []
-        )
         self._torch = torch
 
     def _input(self, g224):
@@ -138,10 +131,10 @@ class Predictor:
         return np.mean(per_arch, axis=0)
 
     def _top1_cam(self, x, class_idx):
-        cams = [cam(x, class_idx)[0] for cam in self.cams]
-        cam = np.mean(cams, axis=0)
-        cam = cam - cam.min()
-        return cam / (cam.max() + 1e-8)
+        """The API's heatmap (`src.models.inference.averaged_cam`) at the 224 x 224 input size."""
+        from src.xai.gradcam import ensemble_cam
+
+        return ensemble_cam(self.models["densenet121"], x, class_idx)
 
     def predict(
         self, image_path, out_dir=None, finding=None, criterion=DEFAULT_CRITERION, with_cam=True
@@ -167,7 +160,7 @@ class Predictor:
         if out_dir is not None:
             out = Path(out_dir)
             out.mkdir(parents=True, exist_ok=True)
-            if with_cam and self.cams:
+            if with_cam and "densenet121" in self.models:
                 from src.xai.gradcam import overlay
 
                 cam = self._top1_cam(x, top)

@@ -161,7 +161,7 @@ See the [external validation results](docs/model-evaluation-results.md#external-
 
 ### Grad-CAM and error analysis
 
-Heatmaps are Grad-CAM at the last convolution of DenseNet-121, averaged over the five folds, computed on the original image only, so flip TTA does not mix up left and right.
+Heatmaps are Grad-CAM on DenseNet-121's last convolutional feature map (all 1,024 channels its classifier pools), averaged over the five folds, computed on the original image only, so flip TTA does not mix up left and right. The error cases and outside-the-lungs results below were made with an earlier heatmap that used only the last convolution (32 of the 1,024 channels); they are being re-run with the current heatmap (#163).
 
 - **Error cases:** the six most confident false positives and false negatives, at the Youden's J cutoff:
 

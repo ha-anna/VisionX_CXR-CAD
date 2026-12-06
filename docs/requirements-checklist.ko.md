@@ -82,7 +82,7 @@
 
 | 요구사항 | 상태 | 위치 |
 | --- | --- | --- |
-| 마지막 합성곱 레이어 대상 Grad-CAM | 충족 | [`src/models/inference.py`](../src/models/inference.py) |
+| 마지막 합성곱 레이어 대상 Grad-CAM | 충족 | [`src/models/inference.py`](../src/models/inference.py): 분류기가 사용하는 마지막 합성곱 특징 맵의 1,024개 채널 전체(#163) |
 | 양성 소견의 히트맵 | 충족 | 뷰어: 선택한 모든 소견의 히트맵, Top-1 히트맵을 먼저 불러옴 |
 | 원본 영상 위 오버레이 | 충족 | 뷰어와 PDF 보고서 |
 | 폐 영역을 벗어난 활성화 사례 5건 이상 | 충족 | API 히트맵으로 100건 중 19건, 각각 분류: [폐 밖 활성화](model-evaluation-results.md#activation-outside-the-lungs) |
