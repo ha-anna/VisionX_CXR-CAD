@@ -1,0 +1,6 @@
+[Quality Filter] thresholds: mean in [20.0, 235.0], std >= 10.0
+  unreadable / missing: 0
+  too dark:             0
+  too bright:           0
+  low contrast:         5
+  TOTAL filtered:       5 of 112120

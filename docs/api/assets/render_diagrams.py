@@ -171,7 +171,7 @@ a.node("a", 245, 560, 470, ["Average within each architecture"])
 a.node("b", 245, 680, 470, ["Average architecture scores"])
 a.node("t", 245, 800, 470, ["Per-label temperature calibration"])
 a.node("f", 70, 940, 360, ["Compare finding thresholds"])
-a.node("g", 530, 940, 360, ["Grad-CAM", "first DenseNet"])
+a.node("g", 530, 940, 360, ["Grad-CAM", "DenseNet folds averaged"])
 a.node("r", 245, 1060, 470, ["Prediction response"], "accent")
 a.h = 1210
 a.parts[0] = a.parts[0].replace("1170", "1210")

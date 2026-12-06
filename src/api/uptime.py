@@ -1,18 +1,30 @@
 import json
+import logging
 import os
 from datetime import datetime, timedelta, timezone
-from threading import Lock
 from time import monotonic
 from urllib.parse import urlencode
 from urllib.request import urlopen
+
+import anyio
+
+logger = logging.getLogger(__name__)
 
 DAYS = 30
 MONITORS_URL = "https://api.uptimerobot.com/v2/getMonitors"
 STATUS_NAMES = {0: "paused", 1: "pending", 2: "up", 8: "warning", 9: "down"}
 
-CACHE_SECONDS = 60
-_cache: tuple[float, dict] | None = None
-_cache_lock = Lock()
+CACHE_SECONDS = 60  # a successful result is reused this long
+RETRY_AFTER_FAILURE_SECONDS = 30  # no UptimeRobot call this long after a failed one
+MAX_STALE_SECONDS = 600  # while refreshing fails, an older result is still shown this long
+
+_cache: tuple[float, dict] | None = None  # (monotonic time fetched, result)
+_failed_at: float | None = None
+_refreshing = False
+
+
+class UptimeUnavailable(Exception):
+    """No uptime history recent enough to show."""
 
 
 def fetch_uptime():
@@ -75,14 +87,49 @@ def fetch_uptime():
     }
 
 
-def get_uptime():
-    """Return uptime history, calling UptimeRobot at most once per CACHE_SECONDS."""
-    global _cache
-    with _cache_lock:
-        now = monotonic()
-        if _cache is not None and now - _cache[0] < CACHE_SECONDS:
-            return _cache[1]
+def cached(max_age: float) -> dict | None:
+    if _cache is not None and monotonic() - _cache[0] < max_age:
+        return _cache[1]
+    return None
 
-        result = fetch_uptime()
-        _cache = (now, result)
-        return result
+
+def stale_or_unavailable() -> dict:
+    stale = cached(MAX_STALE_SECONDS)
+    if stale is None:
+        raise UptimeUnavailable("Uptime history is temporarily unavailable.")
+    return stale
+
+
+async def get_uptime() -> dict:
+    """Return uptime history without letting a slow UptimeRobot hold up the API.
+
+    At most one UptimeRobot call is in flight, in a worker thread, and none for
+    RETRY_AFTER_FAILURE_SECONDS after a failure. Other requests never wait for it: they get
+    the last result while it is at most MAX_STALE_SECONDS old, otherwise UptimeUnavailable.
+    The flag needs no lock: it is only read and set on the event loop, with no await between.
+    """
+    global _cache, _failed_at, _refreshing
+
+    fresh = cached(CACHE_SECONDS)
+    if fresh is not None:
+        return fresh
+
+    backing_off = _failed_at is not None and monotonic() - _failed_at < RETRY_AFTER_FAILURE_SECONDS
+    if _refreshing or backing_off:
+        return stale_or_unavailable()
+
+    _refreshing = True
+    try:
+        result = await anyio.to_thread.run_sync(fetch_uptime)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        _failed_at = monotonic()
+        logger.warning("UptimeRobot refresh failed: %s", type(exc).__name__)
+        stale = cached(MAX_STALE_SECONDS)
+        if stale is None:
+            raise UptimeUnavailable("Uptime history is temporarily unavailable.") from exc
+        return stale
+    finally:
+        _refreshing = False
+
+    _cache, _failed_at = (monotonic(), result), None
+    return result

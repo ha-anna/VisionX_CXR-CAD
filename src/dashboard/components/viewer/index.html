@@ -134,7 +134,8 @@
   <div class="page" inert aria-hidden="true">
     <header>
       <div class="brand">
-        <a id="home" class="wordmark" href="/" target="_top" aria-label="Refresh VisionX" data-i18n-aria="refreshVisionX">
+        <a id="home" class="wordmark" href="/" target="_top" aria-label="Refresh VisionX"
+          data-i18n-aria="refreshVisionX">
           VisionX
         </a>
         <span class="brand-tagline" data-i18n="brandTagline">Chest X-ray CAD</span>
@@ -142,7 +143,8 @@
       <nav class="actions"><button id="upload"><svg width="18" height="18">
             <use href="#upload-small" />
           </svg><span data-i18n="uploadImage">Upload image</span></button>
-        <button class="theme" aria-label="Switch light and dark theme" data-i18n-aria="switchTheme"><svg width="20" height="20">
+        <button class="theme" aria-label="Switch light and dark theme" data-i18n-aria="switchTheme"><svg width="20"
+            height="20">
             <use href="#moon" />
           </svg></button><button id="language" data-i18n="otherLang">한국어</button>
         <button id="info" data-i18n="modelInfo">Model info</button>
@@ -209,7 +211,10 @@
               <use href="#upload-large" />
             </svg><strong data-i18n="drop"></strong><span data-i18n="formats"></span><button id="choose"
               data-i18n="chooseFile"></button></div>
-          <button id="sample" data-i18n="sample"></button>
+          <div class="sample-row">
+            <button id="sample" class="sample-button" data-i18n="sample"></button>
+            <button id="sample-dicom" class="sample-button" data-i18n="sampleDicom"></button>
+          </div>
           <p id="message" role="status" data-i18n="startNote"></p>
         </div>
         <div id="upload-failure" hidden>
@@ -237,8 +242,8 @@
             <div id="film">
               <img id="xray" alt="Uploaded chest X-ray" data-i18n-alt="uploadedXray" draggable="false">
               <img id="overlay" alt="" draggable="false" hidden>
-              <div id="split-divider" role="slider" tabindex="0" aria-label="Original image revealed" data-i18n-aria="originalRevealed" aria-valuemin="0"
-                aria-valuemax="100" aria-valuenow="50" hidden>
+              <div id="split-divider" role="slider" tabindex="0" aria-label="Original image revealed"
+                data-i18n-aria="originalRevealed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden>
                 <span class="split-grip" aria-hidden="true">‹ ›</span>
               </div>
             </div>
@@ -275,8 +280,8 @@
             <output id="zoom-value">100%</output>
             <button id="zoom-in" type="button" aria-label="Zoom in" data-i18n-aria="zoomIn" disabled>+</button>
 
-            <button id="invert-image" type="button" aria-label="Invert image" data-i18n-aria="invertImage" title="Invert image" data-i18n-title="invertImage" aria-pressed="false"
-              disabled>
+            <button id="invert-image" type="button" aria-label="Invert image" data-i18n-aria="invertImage"
+              title="Invert image" data-i18n-title="invertImage" aria-pressed="false" disabled>
               <svg width="20" height="20" aria-hidden="true">
                 <use href="#tool-3"></use>
               </svg>

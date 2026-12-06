@@ -33,5 +33,11 @@ FAVICON = ASSETS_DIR / "favicon.ico"
 SAMPLE_IMAGE = (
     Path(__file__).resolve().parent / "components" / "viewer" / "assets" / "sample-xray.png"
 )
+SAMPLE_DICOM = Path(__file__).resolve().parents[2] / "samples" / "sample-xray.dcm"
 
 DASHBOARD_API_KEY = os.getenv("DASHBOARD_API_KEY", "")
+# Number of proxies in front of the dashboard that append to X-Forwarded-For. On Render it
+# is 2: Cloudflare appends the viewer's IP, then Render's proxy appends Cloudflare's edge IP,
+# so the header ends "viewer, cloudflare-edge". The viewer's IP is read that many entries
+# from the right; see services/api_client.py.
+DASHBOARD_PROXY_HOPS = int(os.getenv("DASHBOARD_PROXY_HOPS", "2"))

@@ -11,7 +11,7 @@ Use the bundled sample or synthetic/de-identified fixtures. Record the dashboard
 | Initial visit and refresh | Startup cover clears; fonts, icons and viewer load |
 | Sample selection | Image becomes visible and ready; prediction waits for Analyze |
 | Valid PNG and JPEG | Metadata and image render; analysis can start |
-| Valid DICOM (CR/DX, uncompressed) | Converted image renders with a neutral name; analysis and Grad-CAM work |
+| Valid DICOM (`samples/sample-xray.dcm`) | Converted image renders as "DICOM X-ray"; analysis and Grad-CAM work |
 | Unsupported DICOM (CT, multi-frame, compressed, burned-in) | Specific error in English and Korean; current study kept |
 | Patient details | Study date defaults to today; future dates cannot be saved |
 | Invalid uploads | Empty, unsupported, corrupt, oversized and multi-file inputs show an error |
@@ -23,7 +23,7 @@ Use the bundled sample or synthetic/de-identified fixtures. Record the dashboard
 | Invalid replacement | Current study remains available after dismissing the error |
 | English and Korean | Controls, statuses and errors update in both languages |
 | Light and dark viewer | Text, controls and overlays remain legible |
-| PDF report | Downloads; summary and one page per chosen finding; Korean text renders; heatmap note names DenseNet-121, fold 0 |
+| PDF report | Downloads; summary and one page per chosen finding; Korean text renders; heatmap note names DenseNet-121, all folds |
 | Separate browser sessions | Uploaded studies and map caches are not mixed |
 | Prediction failure | Image remains; prediction results clear and the analysis error appears |
 | Grad-CAM failure | Scores remain; overlay clears and the map error appears |

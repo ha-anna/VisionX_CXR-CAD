@@ -1,0 +1,7 @@
+case,image,disease,prob_calibrated,ground_truth,true_labels,view,gradcam_analysis,cause (model error vs label error)
+FN-1,00011606_014.png,Infiltration,0.00611925090523417,1,Infiltration,AP,,
+FN-2,00012089_013.png,Infiltration,0.016227443644116168,1,Infiltration,AP,,
+FN-3,00014648_000.png,Effusion,0.002533271731701014,1,Effusion|Pneumothorax,PA,,
+FN-4,00006647_006.png,Effusion,0.003303134660062965,1,Atelectasis|Effusion|Nodule,AP,,
+FN-5,00022067_000.png,Atelectasis,0.0002174802478363988,1,Atelectasis,PA,,
+FN-6,00010649_001.png,Atelectasis,0.0015946111663759114,1,Atelectasis,PA,,

@@ -58,12 +58,20 @@ def test_same_image_gives_same_scores(client):
     assert first == second
 
 
-def test_heatmap_is_a_png_of_the_uploaded_size(client):
+def test_small_upload_keeps_its_heatmap_size(client):
     body = predict(client, encode(xray((300, 240)), "PNG")).json()
     if body["heatmap_base64"] is None:  # random weights can give an empty map
         pytest.skip("Grad-CAM map was empty for this random model")
     heatmap = Image.open(io.BytesIO(base64.b64decode(body["heatmap_base64"], validate=True)))
     assert heatmap.format == "PNG" and heatmap.size == (300, 240)
+
+
+def test_large_upload_gets_a_display_size_heatmap(client):
+    body = predict(client, encode(xray((2400, 1800)), "PNG")).json()
+    if body["heatmap_base64"] is None:  # random weights can give an empty map
+        pytest.skip("Grad-CAM map was empty for this random model")
+    heatmap = Image.open(io.BytesIO(base64.b64decode(body["heatmap_base64"], validate=True)))
+    assert heatmap.size == (1024, 768)
 
 
 def test_gradcam_rejects_an_unknown_finding(client):
@@ -113,3 +121,65 @@ def test_gradcam_decode_failure_is_400(client, monkeypatch):
         "/gradcam", params={"disease": "Effusion"}, files={"file": ("x.png", data, "image/png")}
     )
     assert response.status_code == 400
+
+
+def test_a_failing_model_is_logged(client, monkeypatch, caplog):
+    def broken(*args, **kwargs):
+        raise RuntimeError("CUDA-free but still broken")
+
+    monkeypatch.setattr(api_main, "analyze_ensemble", broken)
+    monkeypatch.setattr(api_main, "ensemble_grad_cam", broken)
+    labels = client.app.state.ensemble[0]["class_names"]
+    files = {"file": ("x.png", encode(xray(), "PNG"), "image/png")}
+
+    with caplog.at_level("ERROR", logger="visionx.api"):
+        assert client.post("/predict", files=files).status_code == 503
+        gradcam = client.post("/gradcam", params={"disease": labels[0]}, files=files)
+        assert gradcam.status_code == 503
+
+    failures = [record for record in caplog.records if record.levelname == "ERROR"]
+    assert [record.getMessage() for record in failures] == [
+        "Prediction failed",
+        f"Grad-CAM failed for {labels[0]}",
+    ]
+    assert all(record.exc_info for record in failures)  # with the traceback
+
+
+def test_gradcam_can_leave_out_the_overlay(client):
+    label = client.app.state.ensemble[0]["class_names"][0]
+    files = {"file": ("x.png", encode(xray(), "PNG"), "image/png")}
+
+    full = client.post("/gradcam", params={"disease": label}, files=files).json()
+    lean = client.post(
+        "/gradcam", params={"disease": label, "include_overlay": "false"}, files=files
+    ).json()
+
+    assert lean["heatmap_base64"] is None
+    assert lean["layer_base64"] == full["layer_base64"]
+
+
+def test_gradcam_by_image_id_matches_an_upload(client):
+    label = client.app.state.ensemble[0]["class_names"][0]
+    data = encode(xray(), "PNG")
+    files = {"file": ("x.png", data, "image/png")}
+
+    image_id = predict(client, data).json()["image_id"]
+    by_id = client.post("/gradcam", params={"disease": label, "image_id": image_id})
+    by_upload = client.post("/gradcam", params={"disease": label}, files=files)
+
+    assert by_id.status_code == 200
+    assert by_id.json() == by_upload.json()
+
+
+def test_gradcam_with_an_unknown_image_id_is_404(client):
+    label = client.app.state.ensemble[0]["class_names"][0]
+
+    response = client.post("/gradcam", params={"disease": label, "image_id": "expired"})
+
+    assert response.status_code == 404
+
+
+def test_gradcam_needs_a_file_or_an_image_id(client):
+    label = client.app.state.ensemble[0]["class_names"][0]
+
+    assert client.post("/gradcam", params={"disease": label}).status_code == 422

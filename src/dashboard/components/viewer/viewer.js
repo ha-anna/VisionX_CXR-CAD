@@ -4,6 +4,12 @@ byId("home").href =
   new URLSearchParams(window.location.search).get("streamlitUrl")
   || document.referrer
   || "/";
+// The viewer runs in Streamlit's sandboxed iframe, which may not navigate the main page.
+// Reset the study inside the app instead.
+byId("home").onclick = event => {
+  event.preventDefault();
+  emit({ kind: "reset" });
+};
 const page = document.querySelector(".page");
 const picker = byId("file");
 const drop = byId("drop");
@@ -342,6 +348,15 @@ byId("sample").onclick = () => {
     preloadSample().then(() => showSamplePreview(request));
   }
   emit({ kind: "sample" });
+};
+byId("sample-dicom").onclick = () => {
+  if (pendingSample || pendingUpload) return;
+  revision++;
+  // Browsers cannot display DICOM, so wait for Streamlit to convert it instead of previewing.
+  pendingSample = { previousImageId: view.image_id };
+  updateMessage("sampleSelected");
+  paint();
+  emit({ kind: "sample", variant: "dicom" });
 };
 function showSamplePreview(request) {
   // A server response may have arrived while the preload was still running.
@@ -890,6 +905,10 @@ function paintErrors() {
         "PNG, JPEG 또는 DICOM 영상을 선택하세요."
       ),
       empty: both("This file is empty.", "빈 파일입니다."),
+      too_many_pixels: both(
+        "The image is too large. The limit is 8,192 pixels per side and 16 megapixels.",
+        "영상이 너무 큽니다. 한 변 8,192픽셀, 전체 1,600만 픽셀까지 가능합니다."
+      ),
       unreadable: both(
         "The image could not be opened. Choose another file.",
         "영상을 열 수 없습니다. 다른 파일을 선택하세요."
@@ -1062,6 +1081,7 @@ function paint() {
   byId("upload").querySelector("span").textContent = hasImage ? words.replace : words.uploadImage;
   byId("image-meta").hidden = !hasImage || registering;
   byId("sample").disabled = registering;
+  byId("sample-dicom").disabled = registering;
   byId("upload").disabled = busy || fetching || registering;
   one(".status").classList.remove("has-flags");
   one(".status").textContent = busy ? words.analyzing : words.notAnalyzed;

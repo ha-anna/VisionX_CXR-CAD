@@ -46,6 +46,13 @@ Avoid:
 | Patient-wise split | 환자 단위 데이터 분할 |
 | Preprocessing | 전처리 |
 | Threshold | 임계값 |
+| Cutoff (per-finding decision threshold shown in the viewer) | 기준값 |
+| Flag / flagged (score meets the cutoff) | 표시 / 표시된 |
+| Heatmap | 히트맵 |
+| Operating point | 운영점 |
+| Subgroup | 하위 집단 |
+| Domain shift | 도메인 시프트 |
+| Shortcut learning | 지름길 학습 |
 | Sensitivity | 민감도 |
 | Specificity | 특이도 |
 | Calibration | 확률 보정 |

@@ -1,4 +1,7 @@
 import io
+import json
+import os
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -82,3 +85,42 @@ def test_decode_grayscale_returns_grayscale_of_upload_size():
 def test_decode_grayscale_rejects_garbage():
     with pytest.raises(ValueError):
         decode_grayscale(b"not an image")
+
+
+GOLDEN = Path(__file__).with_name("preprocessing_golden.json")
+
+
+def golden_image():
+    """Fixed synthetic image with gradients and a dark block, so CLAHE has local contrast."""
+    y, x = np.mgrid[0:300, 0:240]
+    gray = ((x * 0.7 + y * 0.3) % 256).astype(np.uint8)
+    gray[100:180, 60:140] = 30
+    return Image.fromarray(gray)
+
+
+def fingerprint(tensor):
+    pooled = torch.nn.functional.adaptive_avg_pool2d(tensor[:1].unsqueeze(0), 8)[0, 0]
+    return {
+        "shape": list(tensor.shape),
+        "mean": round(float(tensor.mean()), 5),
+        "std": round(float(tensor.std()), 5),
+        "grid": [[round(value, 4) for value in row] for row in pooled.tolist()],
+    }
+
+
+@pytest.mark.parametrize("apply_before_resize", [True, False])
+def test_preprocessing_matches_golden(apply_before_resize):
+    key = f"clahe_before_resize={apply_before_resize}"
+    result = fingerprint(preprocess_tensor(golden_image(), preprocessing(apply_before_resize)))
+
+    if os.getenv("UPDATE_GOLDEN") == "1":
+        stored = json.loads(GOLDEN.read_text()) if GOLDEN.exists() else {}
+        stored[key] = result
+        GOLDEN.write_text(json.dumps(stored, indent=2) + "\n")
+        pytest.skip("Golden file updated")
+
+    expected = json.loads(GOLDEN.read_text())[key]
+    assert result["shape"] == expected["shape"]
+    assert result["mean"] == pytest.approx(expected["mean"], abs=1e-3)
+    assert result["std"] == pytest.approx(expected["std"], abs=1e-3)
+    np.testing.assert_allclose(result["grid"], expected["grid"], atol=1e-3)
