@@ -1,6 +1,9 @@
 # Deep learning
 torch==2.14.1
 torchvision==0.29.1
+# A torch dependency. Pinned because the PyTorch CPU index installs an older filelock
+# (4.2.4) with known vulnerabilities; this upgrades it in the images, CI and the audit.
+filelock==4.3.3
 
 # Data handling and evaluation
 pandas==3.0.6
