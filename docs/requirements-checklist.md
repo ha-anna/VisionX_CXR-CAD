@@ -84,10 +84,10 @@ Audit items: C4, D2
 | Heatmaps for positive findings | Met | Viewer: heatmap for any selected finding; the Top-1 heatmap loads first |
 | Overlay on the original image | Met | Viewer and PDF report |
 | At least 5 cases with activation outside the lungs | Partial | 19 of 100 found with a single-fold heatmap; re-run with the five-fold heatmap pending |
-| Shortcut learning (bone, device, text) | Results pending | `outside_lung_analysis` in [`src/xai/gradcam.py`](../src/xai/gradcam.py); categories assigned by hand |
-| At least 5 false positives with Grad-CAM | Results pending | `error_case_analysis` in [`src/xai/gradcam.py`](../src/xai/gradcam.py) |
-| At least 5 false negatives with Grad-CAM | Results pending | Same |
-| Model error vs label error; common patterns and improvements | Results pending | Same |
+| Shortcut learning (bone, device, text) | Partial | One possible device shortcut found among the [error cases](model-evaluation-results.md#patterns-and-improvements); categories for the outside-the-lungs cases pending (`outside_lung_analysis` in [`src/xai/gradcam.py`](../src/xai/gradcam.py)) |
+| At least 5 false positives with Grad-CAM | Met | 6 cases with heatmaps and readings in [Error cases](model-evaluation-results.md#error-cases) |
+| At least 5 false negatives with Grad-CAM | Met | 6 cases, same section |
+| Model error vs label error; common patterns and improvements | Met | [Patterns and improvements](model-evaluation-results.md#patterns-and-improvements); readings are not a radiologist's |
 
 ## 6. Serving API
 
@@ -133,7 +133,7 @@ Audit items: D5, E1–E4
 | README: operating points | Met | [Operating points](../README.md#operating-points) |
 | README: subgroups and causes | Met | [Subgroups](../README.md#subgroups) |
 | README: external validation and domain shift | Met | [External validation](../README.md#external-validation-and-domain-shift) |
-| README: FP/FN Grad-CAM report | Results pending | [Grad-CAM and error analysis](../README.md#grad-cam-and-error-analysis) |
+| README: FP/FN Grad-CAM report | Met | [Grad-CAM and error analysis](../README.md#grad-cam-and-error-analysis) |
 | README: each member's contribution | Partial | [Team](../README.md#members-and-contributions); each member confirms their line |
 
 ## Constraints
@@ -166,7 +166,7 @@ Audit items: D5, E1–E4
 | C1 | Complete | Met | AUROC and AUPRC for each finding in the evaluation results | - |
 | C2 | Complete | Met | Subgroup tables over shared findings; single-finding gaps of 10% or more analysed | Confidence intervals per subgroup (optional) |
 | C3 | Partial | Met | Small sample stated in the README; 4 domain-shift causes | Larger CheXpert run if possible (#138) |
-| C4 | Needs verification | Results pending | Analysis code merged in `src/xai/gradcam.py` (#46) | 5 FP, 5 FN and shortcut categories (#139) |
+| C4 | Needs verification | Partial | 6 FP and 6 FN cases reviewed on their Grad-CAM, with readings and improvements | Outside-the-lungs re-run with the five-fold heatmap, and shortcut categories (#139) |
 | D1 | Complete | Met | - | - |
 | D2 | Complete | Met | Heatmap averaged over five DenseNet folds (#117) | - |
 | D3 | Missing | Met | 353 ms server median for scores ([benchmark](performance/2026-12-05_03-03-33_43cb2c5.md), #106) | - |
@@ -181,7 +181,7 @@ Audit items: D5, E1–E4
 | E5 | Needs verification | Open | - | Update the slides after the results are final |
 | E6 | Waiting | Met | Mentor feedback received on December 5; addressed in #117 and #119 | - |
 
-**December 6 totals:** Met 25, Partial 3, Results pending 1, Open 1.
+**December 6 totals:** Met 25, Partial 4, Open 1.
 
 When an item is resolved, update both its row above and the matching requirement in this checklist.
 

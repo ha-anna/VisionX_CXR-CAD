@@ -326,6 +326,52 @@ The image statistics and label frequencies of the two test sets ([`domain_shift_
 
 Brightness and contrast are almost the same, so the images themselves differ little at 224 × 224. The patients differ a lot: in the CheXpert validation set most findings are about 3 to 13 times as common (Pneumothorax is the exception), as expected for hospital patients. AUROC is not affected by prevalence, which is why it barely changes; calibrated scores and PPV do, which is why the NIH temperatures and cutoffs do not transfer. The README lists the [likely causes of domain shift](../README.md#external-validation-and-domain-shift).
 
+## Error cases
+
+The six false positives and six false negatives with the most confident wrong score were selected on the test split, at the Youden's J cutoff, with at most two per finding and one per image. Scores are the calibrated ensemble scores; the Grad-CAM heatmaps come from one DenseNet-121 checkpoint (fold 0), on the image at 224 × 224.
+
+The readings below come from looking at the images and heatmaps, not from a radiologist; "likely label error" means the image appears to support the model, and should be confirmed by someone qualified.
+
+### False positives
+
+![Grad-CAM of the six false positives](results/error_cases_fp.png)
+
+| Case | Finding | Score | NIH labels | View | Heatmap | Reading |
+| --- | --- | --- | --- | --- | --- | --- |
+| FP-1 | Hernia | 0.992 | Nodule | PA | Lower mediastinum, behind the heart | Likely label error: a hiatal hernia shows there, and the same patient is flagged on a second image (FP-2) |
+| FP-2 | Hernia | 0.991 | No Finding | PA | Lower mediastinum, behind the heart | Likely label error, as FP-1 |
+| FP-3 | Emphysema | 0.990 | No Finding | PA | Right upper lung and right chest wall | Unclear: the right chest wall appears to contain air in the soft tissue (subcutaneous emphysema), which NIH's report-mined "Emphysema" label can also match; a label-definition problem more than a model error |
+| FP-4 | Emphysema | 0.990 | No Finding | AP | Both upper lungs, over many lines and wires | Possible shortcut: an intensive-care image with tubes and wires across both upper lungs; the model may react to the devices or the setting |
+| FP-5 | Cardiomegaly | 0.998 | No Finding | PA | Heart | Likely label error: the heart appears enlarged |
+| FP-6 | Cardiomegaly | 0.997 | No Finding | PA | Heart | Likely label error: the heart appears enlarged |
+
+### False negatives
+
+![Grad-CAM of the six false negatives](results/error_cases_fn.png)
+
+| Case | Finding | Score | NIH labels | View | Heatmap | Reading |
+| --- | --- | --- | --- | --- | --- | --- |
+| FN-1 | Infiltration | 0.006 | Infiltration | AP | Top corners of the image, outside the lungs | Lungs appear clear; likely label error or a finding too subtle at 224 px. The corner activation is noise (see below) |
+| FN-2 | Infiltration | 0.016 | Infiltration | AP | No visible activation | Lungs appear clear; likely label error or too subtle |
+| FN-3 | Effusion | 0.003 | Effusion, Pneumothorax | PA | Above the lung apices, near the marker in the top right | Costophrenic angles appear sharp; likely label error. Activation outside the lungs |
+| FN-4 | Effusion | 0.003 | Atelectasis, Effusion, Nodule | AP | No visible activation | No clear effusion visible; likely label error or too subtle |
+| FN-5 | Atelectasis | 0.0002 | Atelectasis | PA | No visible activation | Lungs appear clear; likely label error |
+| FN-6 | Atelectasis | 0.002 | Atelectasis | PA | No visible activation | Lungs appear clear; likely label error |
+
+### Patterns and improvements
+
+- **Most confident errors look like label errors.** For four of the six false positives the heatmap sits on the right anatomy (heart for Cardiomegaly, behind the heart for Hernia) and the image appears to show the finding. For the false negatives the lungs appear clear. NIH labels were mined from reports, which can describe findings from earlier images, findings not visible on this one, or wording such as "subcutaneous emphysema".
+- **Heatmaps of near-zero scores are not meaningful.** When the score is near 0, the gradients are tiny and the heatmap, scaled to its own maximum, shows noise; this explains the corner and border activation in FN-1 and FN-3. The outside-the-lungs analysis is not affected, because it only uses findings scored above their cutoff.
+- **One possible shortcut:** FP-4, where activation covers lines and wires on an intensive-care image.
+
+Improvements:
+
+1. Review a second set of errors close to the cutoff, where genuine model mistakes are more likely than label errors.
+2. Have a sample of test labels checked by a radiologist, to separate model errors from label errors and measure the label noise.
+3. Treat "Emphysema" carefully: exclude or separate subcutaneous emphysema in the labels.
+4. Use a higher input resolution for subtle findings; the [resolution experiment](#resolution-and-clahe-experiment) already shows gains for small findings at 320 px.
+5. Reduce device shortcuts, for example by masking the area outside the lungs during training or by adding more intensive-care images without the finding.
+
 ## Original evaluation outputs
 
 The team's report identifies these exports in `cxr_cad/results/` on the team Drive. The [notebook output guide](../notebooks/README.md#where-each-result-comes-from) maps them to the steps that generate them.
@@ -350,5 +396,6 @@ The team's report identifies these exports in `cxr_cad/results/` on the team Dri
 | Focal loss γ experiment | `reports/gamma_experiment.csv` | [copy](results/gamma_experiment.csv) |
 | Resolution and CLAHE variants | `per_class_test_auroc.csv` | [copy](results/per_class_test_auroc.csv) |
 | Subgroups by finding | `subgroup_per_class_age.csv`, `_sex.csv`, `_view.csv` | [age](results/subgroup_per_class_age.csv), [sex](results/subgroup_per_class_sex.csv), [view](results/subgroup_per_class_view.csv) |
+| Error cases | `reports/error_cases_fp.csv`, `error_cases_fn.csv`, `error_cases_fp.png`, `error_cases_fn.png` | [FP table](results/error_cases_fp.csv), [FN table](results/error_cases_fn.csv), [FP figure](results/error_cases_fp.png), [FN figure](results/error_cases_fn.png) |
 | Cross-validation | `reports/cv_densenet121_g0.csv`, `cv_efficientnet_b0_g0.csv` | [DenseNet-121](results/cv_densenet121_g0.csv), [EfficientNet-B0](results/cv_efficientnet_b0_g0.csv) |
 

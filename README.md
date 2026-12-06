@@ -112,11 +112,16 @@ Heatmaps use Grad-CAM on the last convolution layer of DenseNet-121, averaged ov
 
 In an earlier check of 100 cases with a single-fold heatmap, 19 had more than half of their strongest activation outside the lung region, estimated with an automatic lung segmentation.
 
-**Pending:**
+The six most confident false positives and six most confident false negatives were reviewed on their Grad-CAM heatmaps (see [error cases](docs/model-evaluation-results.md#error-cases)):
 
-- The same check with the five-fold heatmap, with each outside case labelled as bone, medical device, text/marker or background, and a judgement on shortcut learning.
-- At least 5 false positives and 5 false negatives, each with its Grad-CAM, marked as a model error or a likely label error.
-- Common patterns in the errors, and ways to improve.
+- **Most look like label errors.** For four of the false positives, the heatmap sits on the right anatomy and the image appears to show the finding: an enlarged heart for Cardiomegaly, and the area behind the heart for Hernia, flagged on two images of the same patient. For the false negatives, the lungs appear clear.
+- **One possible shortcut:** an Emphysema false positive on an intensive-care image, with activation over tubes and wires.
+- **Report wording:** an Emphysema false positive appears to show air in the chest-wall soft tissue (subcutaneous emphysema), which the report-mined label can also match.
+- **Heatmaps of near-zero scores are noise.** For missed findings they light up image corners and borders, so they say nothing about where the model looked.
+
+These readings are not a radiologist's. The suggested improvements are to review errors close to the cutoff, have test labels checked by a radiologist, train at a higher resolution, and mask the area outside the lungs.
+
+**Pending:** the outside-the-lungs check with the five-fold heatmap, with each outside case labelled as bone, medical device, text/marker or background.
 
 ## Run with Docker
 
