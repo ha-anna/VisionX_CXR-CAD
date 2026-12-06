@@ -1,3 +1,5 @@
+[English](model-evaluation-results.md) | [한국어](model-evaluation-results.ko.md)
+
 # Model evaluation results
 
 These tables come from the team's Model Performance Report. The evaluated checkpoint names, horizontal-flip test-time augmentation (TTA), and all 14 displayed Youden's J cutoffs agree with the available configuration for model bundle `2026_11_23_ensemble`. The other tables and the two figures come from the evaluation exports copied to [`results/`](results/).

@@ -1,3 +1,5 @@
+[English](preprocessing.md) | [한국어](preprocessing.ko.md)
+
 # Image Preprocessing Pipeline
 
 What happens to an NIH ChestX-ray14 image between the PNG file and the model, why each step is there, and what we checked.
