@@ -121,21 +121,22 @@ CLAHE(Contrast Limited Adaptive Histogram Equalization, 대비 제한 적응형 
 | 크기 조정 → CLAHE 대 CLAHE → 크기 조정(중간 분석에서 측정) | 영상별 평균 차이: 중앙값 5.4 그레이 레벨, 95번째 백분위수 7.1. **서로 바꿔 쓸 수 없습니다.** |
 | API 전처리 대 학습 전처리 | `tests/models/test_predict_logic.py`가 독립 실행형 예측 스크립트와 `load_and_preprocess`의 픽셀이 같은지 확인 |
 
-최종 모델은 CLAHE를 크기 조정 전에 적용해 학습했으므로, 번들의 `inference_config.json`과 API는 다음 설정을 사용해야 합니다.
+최종 모델은 CLAHE를 크기 조정 전에 적용해 학습했습니다. 배포 번들의 `inference_config.json`에 이 설정이 기록되어 있습니다([`tests/models/data/inference_config.json`](../../tests/models/data/inference_config.json)에 사본).
 
 ```json
 "preprocessing": {
-  "grayscale": true,
+  "read": "grayscale",
+  "clahe": {"clipLimit": 2.0, "tileGridSize": [8, 8], "applied_before_resize": true},
   "resize": [224, 224],
-  "resize_strategy": "direct_resize",
   "interpolation": "INTER_AREA",
-  "clahe": true,
-  "clahe_settings": {"clip_limit": 2.0, "tile_grid_size": [8, 8], "apply_before_resize": true},
-  "channels": "repeat_grayscale_3_times",
-  "mean": [0.485, 0.456, 0.406],
-  "std": [0.229, 0.224, 0.225]
+  "scale": "x / 255",
+  "channels": "grayscale replicated to 3 channels",
+  "normalize_mean": [0.485, 0.456, 0.406],
+  "normalize_std": [0.229, 0.224, 0.225]
 }
 ```
+
+API는 `prepare_ensemble_image`(`src/models/inference.py`)에서 이 블록을 읽어 같은 설정을 `preprocess_tensor`에 전달합니다.
 
 아직 확인하지 않은 것: JPEG 업로드(손실 압축 때문에 원본 PNG와 픽셀이 약간 다름)와 DICOM 입력이 점수를 얼마나 바꾸는지.
 
