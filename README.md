@@ -13,7 +13,7 @@ Upload a PNG, JPEG or DICOM chest X-ray. VisionX scores 14 findings, flags the o
 ## Contents
 
 - [How it works](#how-it-works)
-- [Results](#results): [targets](#targets), [models](#model-comparison), [data](#data-preparation), [focal loss](#training-and-focal-loss), [operating points](#operating-points), [calibration](#calibration), [subgroups](#subgroups), [external validation](#external-validation-and-domain-shift), [Grad-CAM and errors](#grad-cam-and-error-analysis)
+- [Results](#results): [targets](#targets), [models](#model-comparison), [by finding](#performance-by-finding), [data](#data-preparation), [focal loss](#training-and-focal-loss), [operating points](#operating-points), [calibration](#calibration), [subgroups](#subgroups), [external validation](#external-validation-and-domain-shift), [Grad-CAM and errors](#grad-cam-and-error-analysis)
 - [Run with Docker](#run-with-docker)
 - [API](#api)
 - [Reproduce training and evaluation](#reproduce-training-and-evaluation)
@@ -22,6 +22,7 @@ Upload a PNG, JPEG or DICOM chest X-ray. VisionX scores 14 findings, flags the o
 - [Development](#development)
 - [Documentation](#documentation)
 - [Team](#team)
+- [Acknowledgements and license](#acknowledgements-and-license)
 
 ## How it works
 
@@ -70,6 +71,30 @@ The 500 ms target is met for scores. `/predict` also returns a Top-1 heatmap by 
 Mean test AUROC. The ensemble is 0.0148 above a single DenseNet-121 checkpoint; most of the gain comes from averaging the five folds. Flip TTA adds about 0.003 to a single checkpoint but only 0.0003 to the ensemble. Five-fold cross-validation gives a validation AUROC of 0.8322 ± 0.0031 for DenseNet-121 and 0.8274 ± 0.0027 for EfficientNet-B0. By finding, test AUROC ranges from 0.703 (Infiltration) to 0.939 (Hernia).
 
 A controlled experiment on one fold ([notebook](notebooks/2026-12-05_resolution_clahe_experiments.ipynb)) found that removing CLAHE makes no measurable difference, and that training at 320 × 320 raises validation AUROC by 0.0052 (95% CI +0.0007 to +0.0103), mostly for small findings such as nodules, at 39% more CPU time per model. See [the experiment](docs/model-evaluation-results.md#resolution-and-clahe-experiment).
+
+### Performance by finding
+
+Ensemble on the test set. ECE is after temperature scaling; sources: [`per_class_metrics.csv`](docs/results/per_class_metrics.csv), [`calibration_per_class.csv`](docs/results/calibration_per_class.csv).
+
+| Finding | Test positives | AUROC | AUPRC | ECE after scaling |
+| --- | --- | --- | --- | --- |
+| Hernia | 43 | 0.939 | 0.365 | 0.002 |
+| Emphysema | 417 | 0.935 | 0.398 | 0.017 |
+| Cardiomegaly | 426 | 0.921 | 0.292 | 0.039 |
+| Edema | 333 | 0.902 | 0.181 | 0.053 |
+| Effusion | 1,935 | 0.890 | 0.536 | 0.107 |
+| Pneumothorax | 810 | 0.886 | 0.347 | 0.047 |
+| Mass | 835 | 0.857 | 0.339 | 0.037 |
+| Fibrosis | 281 | 0.833 | 0.123 | 0.011 |
+| Consolidation | 692 | 0.829 | 0.174 | 0.036 |
+| Pleural_Thickening | 497 | 0.823 | 0.151 | 0.040 |
+| Atelectasis | 1,691 | 0.814 | 0.350 | 0.063 |
+| Pneumonia | 220 | 0.771 | 0.047 | 0.017 |
+| Nodule | 930 | 0.767 | 0.233 | 0.016 |
+| Infiltration | 2,941 | 0.703 | 0.337 | 0.112 |
+| **Mean** | | **0.848** | **0.277** | **0.043** |
+
+AUPRC depends on how common a finding is, so it is low for rare findings such as Pneumonia (1.3% of test images) even when AUROC is reasonable. Infiltration, the most common and the noisiest NIH label, has the lowest AUROC.
 
 ### Data preparation
 
@@ -134,7 +159,18 @@ See the [external validation results](docs/model-evaluation-results.md#external-
 
 Heatmaps are Grad-CAM at the last convolution of DenseNet-121, averaged over the five folds, computed on the original image only, so flip TTA does not mix up left and right.
 
-- **Error cases:** of the six most confident false positives and false negatives, most look like label errors: for four false positives the heatmap sits on an enlarged heart or a hiatal hernia that the labels miss, and in the false negatives the lungs appear clear.
+- **Error cases:** the six most confident false positives and false negatives, at the Youden's J cutoff:
+
+  | Case | Finding | Score | NIH label | Heatmap | Reading |
+  | --- | --- | --- | --- | --- | --- |
+  | FP-1, FP-2 | Hernia | 0.99 | Nodule; No Finding | Behind the heart, on two images of one patient | Likely label error: a hiatal hernia appears to be there |
+  | FP-3 | Emphysema | 0.99 | No Finding | Right lung and chest wall | Report wording: air in the chest wall (subcutaneous emphysema) |
+  | FP-4 | Emphysema | 0.99 | No Finding | Upper lungs, over lines and wires | Possible shortcut on an intensive-care image |
+  | FP-5, FP-6 | Cardiomegaly | 1.00 | No Finding | Heart | Likely label error: the heart appears enlarged |
+  | FN-1 to FN-6 | Infiltration, Effusion, Atelectasis (2 each) | 0.0002–0.016 | Positive | Image border and shoulders: noise, as at any near-zero score | Lungs appear clear: likely label errors, or too subtle at 224 px |
+
+  ![Grad-CAM of the six most confident false positives](docs/results/error_cases_fp.png)
+
 - **Activation outside the lungs:** on 100 flagged test images, 19 heatmaps are mostly outside an automatic lung mask. 12 of them point at the upper abdomen, the image border, a bone or a device, which suggests shortcuts, but they come mostly with weak flags (half score 0.05 or less). The other 7 point at plausible places such as the pleura.
 - **Emphysema** seems to react to air in the chest wall as well as in the lung.
 
@@ -224,7 +260,6 @@ sequenceDiagram
     A->>M: Grad-CAM of the 5 DenseNet-121 models, averaged
     A-->>D: Heatmap layer (PNG, Base64)
 ```
-
 
 `/predict` and `/gradcam` accept PNG, JPEG and uncompressed DICOM up to 10 MB. Invalid files get a 400, 413 or 415 with a reason. The response of `/predict?include_heatmap=false` for the [sample DICOM](samples/README.md), shortened:
 
@@ -344,6 +379,10 @@ Ruff and mypy use the settings in `pyproject.toml`.
 Dependencies are installed during the container build, so `make install`
 is usually only needed after changing `requirements.txt`.
 
+### Configuration
+
+Settings are kept out of the code: deployment values and secrets in `.env` (template: [`.env.example`](.env.example)), API limits in [`src/api/config.py`](src/api/config.py), dashboard settings in [`src/dashboard/settings.py`](src/dashboard/settings.py), and training and evaluation settings in [`src/config.py`](src/config.py), whose paths can be set with environment variables. The model bundle carries its own preprocessing, temperatures and cutoffs in `inference_config.json`. See [API configuration](docs/api/configuration.md) and [dashboard configuration](docs/dashboard/configuration.md).
+
 ### Tests
 
 More than 200 pytest tests cover preprocessing, multi-hot label encoding, the API response schemas and errors, DICOM handling, ensemble calibration and cutoffs, rate limits and the dashboard's API client. Every pull request runs them with Ruff and mypy in CI, and every deploy additionally checks that the real model reproduces the recorded scores of a sample X-ray.
@@ -401,3 +440,13 @@ We are a team of Computer Science and Engineering students at Sogang University 
 | Zaripov Damir | [dkapro](https://github.com/dkapro) | Project dependencies and first Dockerfile; data preprocessing; model training on Colab; model testing and evaluation; data preparation, training, evaluation, Grad-CAM analysis and prediction pipeline in the repository; research on a repeatable evaluation pipeline |
 | Mukhiddinova Malika | [likamuradovna](https://github.com/likamuradovna) | First `/health` and `/predict` endpoints with upload checks; audit of the capstone requirements; Korean translation of the dashboard documentation; presentation preparation and presenting |
 | Sadullaeva Madina | [madina1727](https://github.com/madina1727) | Repository structure; pytest tests for preprocessing, label encoding and API schemas; API error tests and real-model check; PDF report, DICOM upload and viewer zoom controls; Docker guide in the README; presentation preparation; meeting notes |
+
+## Acknowledgements and license
+
+- **NIH ChestX-ray14:** X. Wang, Y. Peng, L. Lu, Z. Lu, M. Bagheri and R. M. Summers, "ChestX-ray8: Hospital-scale Chest X-ray Database and Benchmarks on Weakly-Supervised Classification and Localization of Common Thorax Diseases", CVPR 2017. Images and labels from the NIH Clinical Center.
+- **CheXpert:** J. Irvin et al., "CheXpert: A Large Chest Radiograph Dataset with Uncertainty Labels and Expert Comparison", AAAI 2019. Used for external validation only.
+- **Lung segmentation** for the Grad-CAM analysis: [TorchXRayVision](https://github.com/mlmed/torchxrayvision).
+- **Pretrained weights:** DenseNet-121 and EfficientNet-B0 ImageNet weights from torchvision.
+
+The code is released under the [MIT License](LICENSE). The datasets keep their own terms of use and are not stored in this repository. The only X-ray images here are the dashboard's sample image (with a DICOM copy that carries fake patient details) and the figures in `docs/results/` and `docs/images/`.
+
