@@ -372,6 +372,34 @@ Improvements:
 4. Use a higher input resolution for subtle findings; the [resolution experiment](#resolution-and-clahe-experiment) already shows gains for small findings at 320 px.
 5. Reduce device shortcuts, for example by masking the area outside the lungs during training or by adding more intensive-care images without the finding.
 
+## Activation outside the lungs
+
+The first run of this analysis explained **one** DenseNet-121 fold, at its whole last dense block, on 100 test images flagged for at least one finding. A finding counts as "outside" when more than half of its strongest activation (the top half of the heatmap) falls outside an automatic lung mask (torchxrayvision's lung segmentation, widened to its convex hull so the heart and mediastinum count as inside). Full results: [`outside_lung_analysis_single_fold.csv`](results/outside_lung_analysis_single_fold.csv).
+
+**19 of 100 heatmaps** were mostly outside the lungs:
+
+| Finding | In the sample | Outside |
+| --- | --- | --- |
+| Pleural_Thickening | 14 | 6 |
+| Emphysema | 5 | 5 |
+| Fibrosis | 15 | 4 |
+| Hernia | 16 | 3 |
+| Atelectasis | 3 | 1 |
+| 8 other findings | 47 | 0 |
+
+![The eight heatmaps with the largest share outside the lungs, first run (single fold)](results/outside_lung_cases_single_fold.png)
+
+Reading the eight cases with the largest share outside the lungs:
+
+- **Plausible anatomy (3 cases):** two Pleural_Thickening maps sit on the chest wall and the edge of the lung, where the pleura lies, and an Atelectasis map sits at the left lung base behind the heart, a common place for atelectasis. The lung mask leaves out the pleura and parts of the lung bases, so "outside" does not always mean wrong.
+- **Below the diaphragm (3 cases):** two Fibrosis maps and one Hernia map sit in the upper abdomen. For Hernia this can be anatomy (a hiatal hernia lies at the diaphragm); for Fibrosis, a lung finding, it cannot. These three scores are 0.00 to 0.03, so the maps explain almost nothing.
+- **Chest wall (1 case):** an Emphysema map on the soft tissue of the right chest wall of an AP image. All five Emphysema maps in the sample fall outside the lungs, which matches the error cases: the model's "Emphysema" seems to respond to air in the chest wall (subcutaneous emphysema) as well as in the lung.
+- **Neck and lower lung (1 case):** a Pleural_Thickening map above the right clavicle, near the neck.
+
+**The sample was biased toward findings with tiny cutoffs.** Each image explained the finding with the highest score relative to its cutoff. Hernia's cutoff is 0.0013, so a score of 0.002 already counts as far above it: Hernia, with 0.26% prevalence, made up 16 of 100 cases, and Fibrosis 15. The [re-run notebook](../notebooks/2026-12-06_gradcam_rerun.ipynb) explains the flagged finding with the highest calibrated score instead, as the viewer shows it, and also repeats the old rule for comparison.
+
+**Pending (re-run):** the same analysis with the API's heatmap (five folds, last convolution), the category of each outside case (bone, device, text, background, anatomy or none), and a judgement on shortcut learning.
+
 ## Original evaluation outputs
 
 The team's report identifies these exports in `cxr_cad/results/` on the team Drive. The [notebook output guide](../notebooks/README.md#where-each-result-comes-from) maps them to the steps that generate them.
@@ -397,5 +425,6 @@ The team's report identifies these exports in `cxr_cad/results/` on the team Dri
 | Resolution and CLAHE variants | `per_class_test_auroc.csv` | [copy](results/per_class_test_auroc.csv) |
 | Subgroups by finding | `subgroup_per_class_age.csv`, `_sex.csv`, `_view.csv` | [age](results/subgroup_per_class_age.csv), [sex](results/subgroup_per_class_sex.csv), [view](results/subgroup_per_class_view.csv) |
 | Error cases | `reports/error_cases_fp.csv`, `error_cases_fn.csv`, `error_cases_fp.png`, `error_cases_fn.png` | [FP table](results/error_cases_fp.csv), [FN table](results/error_cases_fn.csv), [FP figure](results/error_cases_fp.png), [FN figure](results/error_cases_fn.png) |
+| Activation outside the lungs (first run, single fold) | `reports/outside_lung_analysis.csv`, `outside_lung_cases.png` | [table](results/outside_lung_analysis_single_fold.csv), [figure](results/outside_lung_cases_single_fold.png) |
 | Cross-validation | `reports/cv_densenet121_g0.csv`, `cv_efficientnet_b0_g0.csv` | [DenseNet-121](results/cv_densenet121_g0.csv), [EfficientNet-B0](results/cv_efficientnet_b0_g0.csv) |
 

@@ -110,7 +110,7 @@ By finding, Cardiomegaly (-0.067), Edema and Pneumothorax drop on CheXpert while
 
 Heatmaps use Grad-CAM on the last convolution layer of DenseNet-121, averaged over the five folds. EfficientNet-B0 is not included in the heatmap. The scores use flip TTA, but the heatmaps are computed on the original image only, so the left/right position of findings such as Cardiomegaly is not mixed with the flipped view.
 
-In an earlier check of 100 cases with a single-fold heatmap, 19 had more than half of their strongest activation outside the lung region, estimated with an automatic lung segmentation.
+In a first check of 100 flagged test images with a single-fold heatmap, 19 had more than half of their strongest activation outside the lung region, estimated with an automatic lung segmentation. Most of these are Pleural_Thickening, Emphysema, Fibrosis and Hernia. Several are plausible (the pleura and the diaphragm lie at or beyond the edge of the lung mask), but every Emphysema map in the sample sits outside the lungs, which suggests the model also reacts to air in the chest wall. The sample over-represented findings with tiny cutoffs, such as Hernia. See [activation outside the lungs](docs/model-evaluation-results.md#activation-outside-the-lungs).
 
 The six most confident false positives and six most confident false negatives were reviewed on their Grad-CAM heatmaps (see [error cases](docs/model-evaluation-results.md#error-cases)):
 
@@ -121,7 +121,7 @@ The six most confident false positives and six most confident false negatives we
 
 These readings are not a radiologist's. The suggested improvements are to review errors close to the cutoff, have test labels checked by a radiologist, train at a higher resolution, and mask the area outside the lungs.
 
-**Pending:** the outside-the-lungs check with the five-fold heatmap, with each outside case labelled as bone, medical device, text/marker or background.
+**Pending:** the outside-the-lungs check with the API's five-fold heatmap and a fairer sample ([re-run notebook](notebooks/2026-12-06_gradcam_rerun.ipynb)), with each outside case labelled as bone, device, text, background or anatomy.
 
 ## Run with Docker
 

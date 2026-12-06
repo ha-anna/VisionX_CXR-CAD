@@ -83,7 +83,7 @@ Audit items: C4, D2
 | Grad-CAM on the last convolution layer | Met | [`src/models/inference.py`](../src/models/inference.py) |
 | Heatmaps for positive findings | Met | Viewer: heatmap for any selected finding; the Top-1 heatmap loads first |
 | Overlay on the original image | Met | Viewer and PDF report |
-| At least 5 cases with activation outside the lungs | Partial | 19 of 100 found with a single-fold heatmap; re-run with the five-fold heatmap pending |
+| At least 5 cases with activation outside the lungs | Partial | 19 of 100 in the [first run](model-evaluation-results.md#activation-outside-the-lungs) (single fold); re-run with the API's five-fold heatmap pending ([notebook](../notebooks/2026-12-06_gradcam_rerun.ipynb)) |
 | Shortcut learning (bone, device, text) | Partial | One possible device shortcut found among the [error cases](model-evaluation-results.md#patterns-and-improvements); categories for the outside-the-lungs cases pending (`outside_lung_analysis` in [`src/xai/gradcam.py`](../src/xai/gradcam.py)) |
 | At least 5 false positives with Grad-CAM | Met | 6 cases with heatmaps and readings in [Error cases](model-evaluation-results.md#error-cases) |
 | At least 5 false negatives with Grad-CAM | Met | 6 cases, same section |
