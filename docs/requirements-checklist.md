@@ -171,7 +171,7 @@ Audit items: D5, E1–E4
 | D2 | Complete | Met | Heatmap averaged over five DenseNet folds (#117) | - |
 | D3 | Missing | Met | 353 ms server median for scores ([benchmark](performance/2026-12-05_03-03-33_43cb2c5.md), #106) | - |
 | D4 | Complete | Met | Redesigned viewer (#77) | - |
-| D5 | Partial | Met | `docker build` and `docker run` steps in the README (#140) | Try the steps once on a clean machine |
+| D5 | Partial | Met | `docker build` and `docker run` steps in the README (#140), checked end to end on December 6 | - |
 | D6 | Needs verification | Met | Live dashboard and API linked in the README | - |
 | D7 | Needs verification | Met | The build checks the archive's SHA-256, and each deploy checks the model's scores (#119) | - |
 | E1 | Missing | Met | API, dashboard, model and label tests; pytest and mypy in CI (#88, #108) | - |

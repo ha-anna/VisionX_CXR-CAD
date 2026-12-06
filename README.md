@@ -133,25 +133,28 @@ Both analyses use the API's heatmap and can be repeated with the [re-run noteboo
 
 The API image downloads the trained ensemble from the team's private Hugging Face repository while it builds. You need a Hugging Face read token with access to it and the release values `HF_REPO_ID`, `HF_REVISION`, `MODEL_ARCHIVE_NAME` and `MODEL_ARCHIVE_SHA256`; ask the team leader for both. Never commit the token.
 
-1. Start Docker. From the repository root, save the token in a file that Git ignores, and set the release values:
+These steps were last checked on December 6, 2026, on a Mac with Docker Desktop. Run them in a terminal on your computer, not inside the Dev Container.
+
+1. Start Docker. If the development setup is running, stop it so ports 8000 and 8501 are free: `docker compose down`.
+
+2. Save the token in a file outside the repository (or as `hf_token` in the repository root, which Git ignores), put its path and the release values in `.env` (see [`.env.example`](.env.example)), and load them:
 
    ```bash
-   printf '%s' 'hf_your_token' > hf_token
-   export HF_REPO_ID=... HF_REVISION=... MODEL_ARCHIVE_NAME=... MODEL_ARCHIVE_SHA256=...
+   set -a; source .env; set +a
    export MODEL_BUNDLE_DIR=/workspace/models/2026_11_23_ensemble
    ```
 
-2. Build the API and dashboard images:
+3. Build the API and dashboard images. The API build downloads PyTorch and the model and checks the archive's SHA-256; the first build takes several minutes, and the image is about 5 GB.
 
    ```bash
-   docker build --target production --secret id=hf_token,src=hf_token \
+   docker build --target production --secret id=hf_token,src="$HF_TOKEN_FILE" \
      --build-arg HF_REPO_ID --build-arg HF_REVISION --build-arg MODEL_ARCHIVE_NAME \
      --build-arg MODEL_ARCHIVE_SHA256 --build-arg MODEL_BUNDLE_DIR \
      -t visionx-api .
    docker build -f Dockerfile.streamlit -t visionx-dashboard .
    ```
 
-3. Start both on a shared network:
+4. Start both on a shared network. If containers with these names exist from an earlier run, remove them first with `docker rm -f visionx-api visionx-dashboard`.
 
    ```bash
    docker network create visionx
@@ -161,15 +164,22 @@ The API image downloads the trained ensemble from the team's private Hugging Fac
      python -m streamlit run src/dashboard/app.py --server.address=0.0.0.0 --server.port=8501
    ```
 
-4. Check the API: `curl http://localhost:8000/health` reports `"model_loaded": true` once the ten models are loaded, which takes about a minute. Then open http://localhost:8501 for the dashboard and http://localhost:8000/docs for the Swagger UI.
-
-5. Try a prediction from the command line:
+5. Check the API. Once the ten models are loaded and the warm-up prediction has passed, `/health` reports:
 
    ```bash
-   curl -F "file=@samples/sample-xray.dcm" "http://localhost:8000/predict?include_heatmap=false"
+   curl -s http://localhost:8000/health
+   # {"status":"ok","model_loaded":true,"mode":"ensemble","model_version":"2026_11_23_ensemble"}
    ```
 
-6. Stop everything:
+   Then open http://localhost:8501 for the dashboard and http://localhost:8000/docs for the Swagger UI.
+
+6. Try a prediction from the command line. For the synthetic DICOM sample, the top finding is Effusion with a score of about 0.85, above its cutoff of 0.31:
+
+   ```bash
+   curl -s -F "file=@samples/sample-xray.dcm" "http://localhost:8000/predict?include_heatmap=false"
+   ```
+
+7. Stop everything:
 
    ```bash
    docker rm -f visionx-dashboard visionx-api && docker network rm visionx
