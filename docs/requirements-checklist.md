@@ -102,7 +102,7 @@ Audit items: D1, D3, D7
 | `POST /predict` with a PNG/JPEG upload | Met | Also accepts DICOM |
 | 14 probabilities, detected findings, Top-1 Grad-CAM as Base64 | Met | [`src/api/schemas.py`](../src/api/schemas.py) |
 | Pydantic schemas | Met | [`src/api/schemas.py`](../src/api/schemas.py), [contract tests](../tests/api/test_contract.py) |
-| ≤ 500 ms per image | Met | Scores: 353 ms server median ([benchmark](performance/2026-12-05_03-03-33_43cb2c5.md)); with the Top-1 heatmap: 658 ms |
+| ≤ 500 ms per image | Partial | Scores only: 353 ms server median. With the Top-1 heatmap, which `/predict` returns by default: 658 ms (p95 694 ms), above 500 ms. The dashboard requests scores first and the heatmap separately ([benchmark](performance/2026-12-05_03-03-33_43cb2c5.md)) |
 | Swagger UI at `/docs` | Met | [Live](https://api.visionx.haanna.com/docs) |
 | Error message for invalid formats | Met | [`tests/api/test_errors.py`](../tests/api/test_errors.py) |
 
@@ -171,7 +171,7 @@ Audit items: D5, E1–E4
 | C4 | Needs verification | Met | Error cases and outside-the-lungs cases reviewed with the API heatmap; shortcut-learning judgement | - |
 | D1 | Complete | Met | - | - |
 | D2 | Complete | Met | Heatmap averaged over five DenseNet folds (#117) | - |
-| D3 | Missing | Met | 353 ms server median for scores ([benchmark](performance/2026-12-05_03-03-33_43cb2c5.md), #106) | - |
+| D3 | Missing | Partial | 353 ms server median for scores, 658 ms with the Top-1 heatmap ([benchmark](performance/2026-12-05_03-03-33_43cb2c5.md), #106) | Speed up the heatmap, or keep the README note |
 | D4 | Complete | Met | Redesigned viewer (#77) | - |
 | D5 | Partial | Met | `docker build` and `docker run` steps in the README (#140), checked end to end on December 6 | - |
 | D6 | Needs verification | Met | Live dashboard and API linked in the README | - |
@@ -183,7 +183,7 @@ Audit items: D5, E1–E4
 | E5 | Needs verification | Open | - | Update the slides after the results are final |
 | E6 | Waiting | Met | Mentor feedback from the October 30 meeting and the December 5 email; each point and where it was addressed is listed under [Mentor feedback](#mentor-feedback) | - |
 
-**December 6 totals:** Met 27, Partial 2, Open 1.
+**December 6 totals:** Met 26, Partial 3, Open 1.
 
 When an item is resolved, update both its row above and the matching requirement in this checklist.
 
