@@ -7,8 +7,8 @@
 | 설정 | 용도 | 출처 |
 | --- | --- | --- |
 | `API_URL` | Streamlit 서버에서 접근할 수 있는 FastAPI 기본 URL | [settings.py](../../src/dashboard/settings.py) |
-| `DASHBOARD_API_KEY` | API의 값과 일치하는 선택적 시크릿. API가 사용자 IP별로 요청 한도를 따로 적용할 수 있게 합니다 |
-| `DASHBOARD_PROXY_HOPS` | 대시보드 앞에서 `X-Forwarded-For`에 값을 덧붙이는 프록시의 수. 기본값은 `2`이며 Render에 맞는 값입니다(Cloudflare가 사용자 IP를 덧붙이고, Render의 프록시가 Cloudflare 엣지 IP를 덧붙입니다). 사용자 IP는 오른쪽에서 그 개수만큼 떨어진 항목에서 읽습니다 | [settings.py](../../src/dashboard/settings.py) | [settings.py](../../src/dashboard/settings.py) |
+| `DASHBOARD_API_KEY` | API의 값과 일치하는 선택적 시크릿. API가 사용자 IP별로 요청 한도를 따로 적용할 수 있게 합니다 | [settings.py](../../src/dashboard/settings.py) |
+| `DASHBOARD_PROXY_HOPS` | 대시보드 앞에서 `X-Forwarded-For`에 값을 덧붙이는 프록시의 수. 기본값은 `2`이며 Render에 맞는 값입니다(Cloudflare가 사용자 IP를 덧붙이고, Render의 프록시가 Cloudflare 엣지 IP를 덧붙입니다). 사용자 IP는 오른쪽에서 그 개수만큼 떨어진 항목에서 읽습니다 | [settings.py](../../src/dashboard/settings.py) |
 | `PORT` | Render가 제공하고 시작 명령이 사용하는 수신 포트 | [배포 가이드](deployment.ko.md) |
 | `MAX_BYTES` | 대시보드 업로드 바이트 제한 | [settings.py](../../src/dashboard/settings.py) |
 | `LABELS` | 예측 응답에 포함되어야 하는 질환 레이블 | [settings.py](../../src/dashboard/settings.py) |
