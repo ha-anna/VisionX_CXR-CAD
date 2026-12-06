@@ -91,7 +91,7 @@ The evaluation compares held-out test images by sex (male, female), age (0–39,
 | Age | 0–39 0.8529 · 40–59 0.8405 · 60+ 0.8160 | 0.025 (0.037 between 0–39 and 60+) |
 | View | PA 0.8292 · AP 0.8271 | 0.002 |
 
-Means are over the 13 findings every group shares (Hernia has no positive image in some groups); over all available findings the PA/AP gap looked larger (0.012) only because of Hernia. No mean gap comes close to 0.10 AUROC. By finding, four gaps reach 10%: Infiltration is harder on PA than AP images (0.639 vs 0.734), Fibrosis is harder in women and in patients over 60, and Pneumonia is harder at ages 40–59 than over 60. Few positive images per group (Fibrosis and Pneumonia have under 300 in total) are the most likely cause; the [subgroup analysis](docs/model-evaluation-results.md#findings-with-a-gap-of-10-or-more) gives the other likely causes.
+Age and view means are over the 13 findings every group shares, because some age and view groups have no positive Hernia image; sex means use all 14. Over all available findings the PA/AP gap looked larger (0.012), only because of Hernia. No mean gap comes close to 0.10 AUROC. By finding, four gaps reach 10%: Infiltration is harder on PA than AP images (0.639 vs 0.734), Fibrosis is harder in women and in patients over 60, and Pneumonia is harder at ages 40–59 than over 60. Few positive images per group (Fibrosis and Pneumonia have under 300 in total) are the most likely cause; the [subgroup analysis](docs/model-evaluation-results.md#findings-with-a-gap-of-10-or-more) gives the other likely causes.
 
 ### External validation and domain shift
 
@@ -125,9 +125,7 @@ The six most confident false positives and six most confident false negatives we
 - **Report wording:** an Emphysema false positive appears to show air in the chest-wall soft tissue (subcutaneous emphysema), which the report-mined label can also match.
 - **Heatmaps of near-zero scores are noise.** For missed findings they light up image corners and borders, so they say nothing about where the model looked.
 
-These readings are not a radiologist's. The suggested improvements are to review errors close to the cutoff, have test labels checked by a radiologist, train at a higher resolution, and mask the area outside the lungs.
-
-Both analyses use the API's heatmap and can be repeated with the [re-run notebook](notebooks/2026-12-06_gradcam_rerun.ipynb). The suggested next steps are to mask or crop the area outside the lungs during training and to review the very low cutoffs of Hernia and Fibrosis.
+These readings are not a radiologist's. Both analyses use the API's heatmap and can be repeated with the [re-run notebook](notebooks/2026-12-06_gradcam_rerun.ipynb). Suggested next steps: mask or crop the area outside the lungs during training, review the very low Hernia and Fibrosis cutoffs, train at a higher resolution, review errors close to the cutoff, and have a sample of test labels checked by a radiologist.
 
 ## Run with Docker
 
@@ -210,11 +208,11 @@ src/
   dashboard/    Streamlit dashboard
 tests/          automated tests (mirror the src/ layout)
 configs/        label order, preprocessing baseline, split settings, recorded model scores
-notebooks/      Colab notebook that runs the training and evaluation pipeline
+notebooks/      Colab notebooks: training and evaluation pipeline, resolution and CLAHE experiment, Grad-CAM re-run
 scripts/        model download, benchmark, sample DICOM and smoke-check scripts
 samples/        synthetic DICOM sample with fake patient details
 deploy/         production Compose file for the VPS
-docs/           project, API, dashboard and workflow documentation
+docs/           project, API, dashboard and workflow documentation; evaluation results in docs/results/
 data/           local datasets — ignored by Git
 models/         local weights and checkpoints — ignored by Git
 ```
@@ -227,6 +225,7 @@ Datasets, model weights (`*.pt`, `*.pth`, `*.ckpt`, `*.onnx`), and generated out
 | --- | --- |
 | [Documentation index](docs/README.md) | Overview of the project guides |
 | [Requirements checklist](docs/requirements-checklist.md) | Each project requirement and where it is met |
+| [Model evaluation results](docs/model-evaluation-results.md) | Full evaluation tables and figures for the deployed model |
 | [API](docs/api/README.md) | Architecture, endpoints, model management, configuration, security, and operations |
 | [Streamlit dashboard](docs/dashboard/README.md) | Architecture, user workflow, local development, configuration, and troubleshooting |
 | [Deployment overview](docs/deployment.md) | API and dashboard hosting and deployment |
