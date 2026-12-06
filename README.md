@@ -10,43 +10,48 @@ Upload a PNG, JPEG or DICOM chest X-ray. VisionX scores 14 findings, flags the o
 
 ## Results
 
-All figures below are on the fixed NIH test set: 16,724 images from 4,621 patients that were never used for training, tuning or calibration. AUROC and AUPRC are averaged over the 14 findings.
+Internal model performance was measured on the fixed NIH ChestX-ray14 test set of 16,724 images from 4,621 patients. Calibration temperatures and decision thresholds were fitted on out-of-fold predictions from the training set. AUROC and AUPRC are averaged over the 14 findings. The [model evaluation results](docs/model-evaluation-results.md) identify the checkpoints, test split and source exports for model bundle `2026_11_23_ensemble`.
 
 Items marked **Pending** are produced by the training and evaluation code in [`src/`](src/) and [the Colab notebook](notebooks/cxr_cad_colab.ipynb), and are filled in after the final evaluation run.
 
 ### Targets
 
-| Requirement | Target | Result |
-| --- | --- | --- |
-| Mean AUROC | ≥ 0.80 | **0.8478** (ensemble) |
-| Calibration error (mean ECE) | ≤ 0.10 after temperature scaling | **0.0428** (0.0854 before scaling) |
-| Inference time per image | ≤ 500 ms | **353 ms** server median for scores (p95 376 ms); 475 ms median end to end over HTTPS |
-| Subgroup gaps (sex, age, view) | Analyse causes of gaps ≥ 10% | <!-- TODO: confirm from the evaluation run --> Largest gap 0.019 AUROC (age 60+); no gap reaches 10% |
-| External validation | CheXpert or PadChest | CheXpert, 7 shared findings: 0.8536 vs 0.8589 on NIH |
+| Requirement | Target | Result | Source |
+| --- | --- | --- | --- |
+| Mean AUROC | ≥ 0.80 | **0.8478** (ensemble) | [Model comparison](docs/model-evaluation-results.md#model-comparison) |
+| Calibration error (mean ECE) | ≤ 0.10 after temperature scaling | **0.0428** (0.0854 before scaling) | [Calibration](docs/model-evaluation-results.md#calibration) |
+| Inference time per image | ≤ 500 ms | **353 ms** server median for scores (p95 376 ms), 475 ms median end to end over HTTPS | [Benchmark](docs/performance/2026-12-05_03-03-33_43cb2c5.md) |
+| Subgroup gaps (sex, age, view) | Analyse causes of gaps ≥ 0.10 AUROC | Largest mean gap 0.025 (age 60+ vs 40–59, same 13 findings); 4 single-finding gaps reach 10% and are analysed | [Subgroups](docs/model-evaluation-results.md#subgroups) |
+| External validation | CheXpert or PadChest | CheXpert, 7 shared findings: 0.8536 vs 0.8589 on NIH | [External validation](docs/model-evaluation-results.md#external-validation) |
 
 The inference target is met by the scores. `/predict` also returns a Top-1 heatmap by default, which takes 658 ms on the server; the dashboard therefore asks for scores first (`include_heatmap=false`) and requests heatmaps separately. Timings come from 30 requests per mode against the production server; see the [benchmark report](docs/performance/2026-12-05_03-03-33_43cb2c5.md).
 
 ### Model comparison
 
-| Model | Mean AUROC | Mean AUPRC |
+| Model | Without TTA | With flip TTA |
 | --- | --- | --- |
-| DenseNet-121, five fold models evaluated one by one (average) | 0.8330 | 0.2549 |
-| DenseNet-121, predictions of the five fold models combined | 0.8455 | 0.2719 |
-| **VisionX ensemble: 5 DenseNet-121 + 5 EfficientNet-B0, soft voting, flip TTA** | **0.8478** | **0.2767** |
+| DenseNet-121, single checkpoint (mean of 5) | 0.8299 | 0.8330 |
+| EfficientNet-B0, single checkpoint (mean of 5) | 0.8253 | 0.8282 |
+| DenseNet-121, 5 checkpoints averaged | 0.8446 | 0.8455 |
+| EfficientNet-B0, 5 checkpoints averaged | 0.8411 | 0.8420 |
+| **VisionX ensemble: 5 DenseNet-121 + 5 EfficientNet-B0, soft voting** | 0.8475 | **0.8478** |
 
-Combining the five DenseNet folds gives the largest gain (+0.0125 AUROC over a single model); adding EfficientNet-B0 adds a further 0.0023. **Pending:** EfficientNet-B0 on its own, and the ensemble with and without test-time augmentation (TTA).
+Mean AUROC on the test set. Averaging five DenseNet-121 checkpoints adds 0.0125 AUROC over a single one, and adding EfficientNet-B0 adds a further 0.0023; the deployed ensemble is 0.0148 above a single DenseNet-121 checkpoint. Flip TTA adds about 0.003 to a single checkpoint but only 0.0003 to the full ensemble. AUPRC and standard deviations are in the [model comparison results](docs/model-evaluation-results.md#model-comparison).
 
-Five-fold cross-validation (validation AUROC, mean ± std): <!-- TODO: confirm from the evaluation run --> DenseNet-121 0.832 ± 0.003, EfficientNet-B0 0.827 ± 0.003. **Pending:** the table for each fold.
+Five-fold cross-validation, validation AUROC (mean ± std): DenseNet-121 **0.8322 ± 0.0031**, EfficientNet-B0 **0.8274 ± 0.0027**. The folds agree closely; see the [table for each fold](docs/model-evaluation-results.md#cross-validation).
 
-**Pending:** AUROC and AUPRC for each of the 14 findings. <!-- TODO: confirm from the evaluation run --> Strongest: Hernia 0.939, Emphysema 0.936, Cardiomegaly 0.921. Weakest: Infiltration 0.703, Nodule 0.767, Pneumonia 0.771.
+**Resolution and CLAHE:** a controlled DenseNet-121 experiment on fold 0 ([notebook](notebooks/2026-12-05_resolution_clahe_experiments.ipynb)) retrained the deployed settings, the same without CLAHE, and the same at 320 × 320. Removing CLAHE made no measurable difference. Training at 320 px raised validation AUROC by 0.0052 (95% CI +0.0007 to +0.0103) and test AUROC by 0.0046, with the largest gains for small findings (Nodule +0.030, Pneumonia +0.019), at 39% more CPU time per model. The deployed model keeps 224 px with CLAHE; 320 px is the most promising next step. See the [resolution and CLAHE experiment](docs/model-evaluation-results.md#resolution-and-clahe-experiment).
+
+The [ensemble results per finding](docs/model-evaluation-results.md#ensemble-results-per-finding) show test counts, AUROC and AUPRC for all 14 findings. AUROC ranges from 0.7031 for Infiltration to 0.9386 for Hernia, which had 43 positive test images. For a single DenseNet-121 checkpoint by finding, see variant R of the [resolution and CLAHE experiment](docs/model-evaluation-results.md#resolution-and-clahe-experiment).
 
 ### Data preparation
 
 - **Dataset:** NIH ChestX-ray14, 112,120 images from 30,805 patients. 14 findings are multi-hot encoded; "No Finding" is a row with all 14 labels at 0.
-- **Quality filter:** images that are too dark, too bright or too flat (mean brightness outside 20–235, or standard deviation below 10) are removed. 5 images were removed, leaving 112,115.
-- **Split:** by patient, 85% train and 15% fixed test, then 5-fold GroupKFold inside train. An automatic check confirms that no patient appears in two sets.
+- **Quality filter:** images that are too dark, too bright or too flat (mean brightness outside 20–235, or standard deviation below 10) are removed. 5 images were removed, all for low contrast, leaving 112,115 ([report and histogram](docs/model-evaluation-results.md#model-and-split)).
+- **Split:** by patient, 85% train (95,391 images, 26,184 patients) and 15% fixed test (16,724 images, 4,621 patients), then 5-fold GroupKFold inside train. The [leakage check](docs/results/leakage_check.txt) confirms that no patient is in two sets, for the test split and for every fold.
 - **Preprocessing:** CLAHE (clip limit 2.0, 8 × 8 tiles), resize to 224 × 224, ImageNet normalisation. DICOM files are read with pydicom, and patient identifiers are removed before anything else happens.
-- **Pending:** the prevalence table, the co-occurrence heatmap, and the CLAHE before/after visibility comparison.
+- **Prevalence:** from 17.7% (Infiltration) down to 0.2% (Hernia); 53.8% of images have no finding. The loss weights each finding by the square root of its negative-to-positive ratio, so rare findings count more without Hernia (ratio 517) dominating. Findings often co-occur, most often Effusion with Infiltration (4,000 images). See the [prevalence table and co-occurrence heatmap](docs/model-evaluation-results.md#data-preparation).
+- **CLAHE:** measured on NIH lesion boxes, CLAHE improved lesion contrast in about half of Effusion and Nodule cases and worsened it in the rest, and lowered it in 88% of Cardiomegaly cases, where the box covers a large structure. See the [CLAHE visibility comparison](docs/model-evaluation-results.md#clahe-visibility).
 
 ### Training and focal loss
 
@@ -54,11 +59,11 @@ DenseNet-121 (ImageNet weights) with a 14-output sigmoid head, a hand-written fo
 
 | Focal loss γ | Mean AUROC | Mean AUPRC | ECE | Reading |
 | --- | --- | --- | --- | --- |
-| 0 (class-weighted BCE) | Pending | Pending | Pending | Pending |
-| 1 | Pending | Pending | Pending | Pending |
-| 2 | Pending | Pending | Pending | Pending |
+| **0 (class-weighted BCE)** | **0.8313** | **0.2669** | **0.084** | Best on all three; chosen |
+| 1 | 0.8307 | 0.2666 | 0.152 | Same ranking, calibration much worse |
+| 2 | 0.8249 | 0.2511 | 0.215 | Ranking and calibration both worse |
 
-γ = 0 was chosen because it gave the highest validation AUROC. **Pending:** the values above and the explanation of why down-weighting easy examples did not help here.
+Validation results of DenseNet-121 on fold 0. Focal loss did not help here: the class weights already handle the imbalance, many of the "hard" examples it emphasises are NIH label errors, and pushing confident scores toward the middle nearly triples the calibration error at γ = 2. See the [γ experiment](docs/model-evaluation-results.md#focal-loss-γ-experiment).
 
 ### Operating points
 
@@ -70,15 +75,23 @@ Each finding has three cutoffs, chosen on out-of-fold validation predictions, ne
 | Sensitivity 90% | Screening, such as routine check-ups | Missing a disease costs more than a follow-up test; more false positives are accepted |
 | Specificity 90% | Confirming a suspected finding | Avoids unnecessary tests and patient anxiety; some positives may be missed |
 
-**Pending:** cutoffs, sensitivity, specificity, PPV and NPV per finding, and specificity at 90% sensitivity and sensitivity at 90% specificity.
+The [dashboard cutoff table](docs/model-evaluation-results.md#dashboard-cutoffs) gives the Youden's J cutoff, sensitivity, specificity and PPV for all 14 findings. In [one Effusion example](docs/model-evaluation-results.md#worked-example), the viewer flagged a score of 0.7543 against a cutoff of 0.3147. The NIH reference label was positive. At the 90% sensitivity cutoff, mean specificity falls to 0.543 but an image below the cutoff is negative 98.9% of the time, which suits screening. At the 90% specificity cutoff, mean PPV rises from 0.098 to 0.208 but sensitivity falls to 0.584, so a negative result should not rule a finding out. All three operating points, with NPV, are in the [operating point table](docs/model-evaluation-results.md#operating-points-for-screening-and-confirmation).
 
 ### Calibration
 
-Temperature scaling, fitted separately for each finding on out-of-fold predictions, lowered the mean expected calibration error (ECE) from 0.0854 to 0.0428. The maximum calibration error (MCE) increased, so the improvement is on average rather than in every score range. **Pending:** the reliability diagram.
+Temperature scaling, fitted separately for each finding on out-of-fold predictions, lowered the mean expected calibration error (ECE) from 0.0854 to 0.0428, and lowered it for every one of the 14 findings. The maximum calibration error (MCE) increased, so the improvement is on average rather than in every score range: the [reliability diagram](docs/results/reliability_diagram.png) shows most curves moving toward the diagonal at low scores, while the few highest-score bins still overestimate.
 
 ### Subgroups
 
-The test set is compared by sex (male, female), age (0–39, 40–59, 60+) and view (PA, AP). <!-- TODO: confirm from the evaluation run --> The largest gap is 0.019 mean AUROC (age 60+), below the 10% that would require a cause analysis. **Pending:** the table for each subgroup.
+The evaluation compares held-out test images by sex (male, female), age (0–39, 40–59, 60+) and view (PA, AP). Mean AUROC against the largest group of each factor:
+
+| Factor | Groups (mean AUROC) | Largest gap |
+| --- | --- | --- |
+| Sex | Male 0.8552 · Female 0.8392 | 0.016 |
+| Age | 0–39 0.8529 · 40–59 0.8405 · 60+ 0.8160 | 0.025 (0.037 between 0–39 and 60+) |
+| View | PA 0.8292 · AP 0.8271 | 0.002 |
+
+Means are over the 13 findings every group shares (Hernia has no positive image in some groups); over all available findings the PA/AP gap looked larger (0.012) only because of Hernia. No mean gap comes close to 0.10 AUROC. By finding, four gaps reach 10%: Infiltration is harder on PA than AP images (0.639 vs 0.734), Fibrosis is harder in women and in patients over 60, and Pneumonia is harder at ages 40–59 than over 60. Few positive images per group (Fibrosis and Pneumonia have under 300 in total) are the most likely cause; the [subgroup analysis](docs/model-evaluation-results.md#findings-with-a-gap-of-10-or-more) gives the other likely causes.
 
 ### External validation and domain shift
 
@@ -88,10 +101,10 @@ Sources of domain shift between the two datasets:
 
 1. **Hospital and equipment:** NIH images come from the NIH Clinical Center; CheXpert comes from Stanford Hospital, with different scanners and acquisition settings.
 2. **Labels:** NIH labels were extracted automatically from reports; CheXpert uses its own report labeller, which marks uncertain findings (ignored here), and <!-- TODO: confirm --> its validation set was labelled by radiologists.
-3. **Patients and views:** the two hospitals see different patient groups, and the share of AP images, typically taken of patients too ill to stand, differs.
-4. **Image processing:** the datasets differ in resolution, file format and contrast processing, which the model only sees after resizing to 224 × 224.
+3. **Patients and views:** the CheXpert validation images come from much sicker patients. Cardiomegaly is 13 times as common as in the NIH test set (32.7% vs 2.5%), Edema 10 times (20.8% vs 2.0%) and Atelectasis almost 4 times. AUROC is not affected by prevalence, but calibrated scores and PPV are, which is why the NIH calibration does not transfer.
+4. **Image processing:** the datasets differ in resolution, file format and contrast processing. After resizing to 224 × 224 the difference is small: mean intensity 132 vs 134, standard deviation 63 vs 68 ([domain shift statistics](docs/model-evaluation-results.md#external-validation)).
 
-**Pending:** a larger CheXpert run, and the gap for each finding.
+By finding, Cardiomegaly (-0.067), Edema and Pneumothorax drop on CheXpert while Consolidation and Atelectasis rise, so the small mean drop hides shifts in both directions. Calibration does not transfer: applying the NIH temperatures raises CheXpert's mean ECE from 0.119 to 0.132. See the [external validation results](docs/model-evaluation-results.md#external-validation). **Pending:** a larger CheXpert run (the notebook can sample 5,000 images from `train.csv`).
 
 ### Grad-CAM and error analysis
 

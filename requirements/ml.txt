@@ -1,0 +1,8 @@
+# Training and evaluation pipeline only: src/data/dataset.py, src/models/train.py, src/evaluation/
+# and src/xai/. The API and the dashboard do not import these, but CI installs them for mypy and the
+# tests, and requirements.txt includes this file.
+# scipy 1.18 requires Python 3.12; the images and CI run Python 3.11 (see .github/dependabot.yml).
+scipy==1.17.1
+seaborn==0.13.2
+tabulate==0.10.0
+tqdm==4.70.1
