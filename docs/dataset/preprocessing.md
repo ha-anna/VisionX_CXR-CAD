@@ -121,21 +121,22 @@ What the check does **not** catch:
 | Resize → CLAHE vs. CLAHE → resize (measured at the midterm) | Per-image mean difference: median 5.4 grey levels, 95th percentile 7.1. **Not interchangeable.** |
 | API preprocessing vs. training preprocessing | `tests/models/test_predict_logic.py` checks that the standalone prediction script gives the same pixels as `load_and_preprocess` |
 
-The final models were trained with CLAHE before the resize, so the bundle's `inference_config.json` and the API must use:
+The final models were trained with CLAHE before the resize. The deployed bundle's `inference_config.json` records this (copy in [`tests/models/data/inference_config.json`](../../tests/models/data/inference_config.json)):
 
 ```json
 "preprocessing": {
-  "grayscale": true,
+  "read": "grayscale",
+  "clahe": {"clipLimit": 2.0, "tileGridSize": [8, 8], "applied_before_resize": true},
   "resize": [224, 224],
-  "resize_strategy": "direct_resize",
   "interpolation": "INTER_AREA",
-  "clahe": true,
-  "clahe_settings": {"clip_limit": 2.0, "tile_grid_size": [8, 8], "apply_before_resize": true},
-  "channels": "repeat_grayscale_3_times",
-  "mean": [0.485, 0.456, 0.406],
-  "std": [0.229, 0.224, 0.225]
+  "scale": "x / 255",
+  "channels": "grayscale replicated to 3 channels",
+  "normalize_mean": [0.485, 0.456, 0.406],
+  "normalize_std": [0.229, 0.224, 0.225]
 }
 ```
+
+The API reads this block in `prepare_ensemble_image` (`src/models/inference.py`) and passes the same settings to `preprocess_tensor`.
 
 Not checked yet: how much JPEG uploads (lossy compression gives slightly different pixels than the original PNG) and DICOM input change the scores.
 
