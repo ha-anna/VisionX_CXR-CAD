@@ -24,15 +24,17 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
 FROM dev AS production
 
 # Use a Hugging Face commit hash for a reproducible model version.
-ARG HF_REPO_ID
-ARG HF_REVISION
-ARG MODEL_ARCHIVE_NAME
-ARG MODEL_ARCHIVE_SHA256
-ARG MODEL_BUNDLE_DIR
+# The defaults are the deployed release; production passes its own values from .env.
+ARG HF_REPO_ID=visionx-cxr-cad/visionx-ensemble
+ARG HF_REVISION=385700e7b95439a4cc7bea437224104a68fb82a4
+ARG MODEL_ARCHIVE_NAME=visionx-ensemble-2026-11-23.tar.gz
+ARG MODEL_ARCHIVE_SHA256=50704ce4336c111abfc8368a1bdb1ef09605518dd637a5b15a1581e01ad4b6cf
+ARG MODEL_BUNDLE_DIR=/workspace/models/2026_11_23_ensemble
 
 # Download and verify models before copying application code.
-# The token is supplied through a BuildKit secret.
-RUN --mount=type=secret,id=hf_token,required=true \
+# The model repository is public, so no token is needed. A token can still be
+# supplied through the optional BuildKit secret hf_token, for a private copy.
+RUN --mount=type=secret,id=hf_token,required=false \
     set -eu; \
     : "${HF_REPO_ID:?HF_REPO_ID is required}"; \
     : "${HF_REVISION:?HF_REVISION is required}"; \
@@ -43,8 +45,11 @@ RUN --mount=type=secret,id=hf_token,required=true \
         /workspace/models/*) ;; \
         *) echo "MODEL_BUNDLE_DIR must be under /workspace/models/" >&2; exit 1 ;; \
     esac; \
-    curl --fail --silent --show-error --location --retry 3 \
-        --header "Authorization: Bearer $(cat /run/secrets/hf_token)" \
+    set --; \
+    if [ -s /run/secrets/hf_token ]; then \
+        set -- --header "Authorization: Bearer $(cat /run/secrets/hf_token)"; \
+    fi; \
+    curl --fail --silent --show-error --location --retry 3 "$@" \
         --output /tmp/visionx-ensemble.tar.gz \
         "https://huggingface.co/${HF_REPO_ID}/resolve/${HF_REVISION}/${MODEL_ARCHIVE_NAME}"; \
     printf '%s  %s\n' \
