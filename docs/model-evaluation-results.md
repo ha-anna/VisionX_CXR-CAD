@@ -6,6 +6,7 @@ These tables come from the team's Model Performance Report. The evaluated checkp
 
 ## Model and split
 
+- **Model version:** bundle `2026_11_23_ensemble`, the one the API serves. It is the archive `visionx-ensemble-2026-11-23.tar.gz` in the Hugging Face repository `visionx-cxr-cad/visionx-ensemble`, revision `385700e7b95439a4cc7bea437224104a68fb82a4` (pinned in the `Dockerfile` and `scripts/download_models.sh`).
 - **Model bundle:** five DenseNet-121 checkpoints and five EfficientNet-B0 checkpoints, combined by soft voting with horizontal-flip TTA. All checkpoints use focal loss γ = 0.
 - **Training split:** 95,391 images from 26,184 patients. Out-of-fold predictions from five patient-wise folds were used to choose TTA, temperature-scaling parameters, and cutoffs.
 - **Held-out NIH ChestX-ray14 test split:** 16,724 images from 4,621 patients. Internal metrics measure agreement with the NIH reference labels.

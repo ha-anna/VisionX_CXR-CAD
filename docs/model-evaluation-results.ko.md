@@ -6,6 +6,7 @@
 
 ## 모델과 데이터 분할
 
+- **모델 버전:** API가 사용하는 번들 `2026_11_23_ensemble`입니다. Hugging Face 저장소 `visionx-cxr-cad/visionx-ensemble`의 리비전 `385700e7b95439a4cc7bea437224104a68fb82a4`에 있는 압축 파일 `visionx-ensemble-2026-11-23.tar.gz`이며, `Dockerfile`과 `scripts/download_models.sh`에 고정되어 있습니다.
 - **모델 번들:** DenseNet-121 체크포인트 5개와 EfficientNet-B0 체크포인트 5개를 좌우 반전 TTA와 함께 soft voting으로 결합합니다. 모든 체크포인트는 focal loss γ = 0을 사용합니다.
 - **학습 분할:** 환자 26,184명의 영상 95,391장입니다. 환자 단위 fold 5개의 out-of-fold 예측으로 TTA, Temperature Scaling 파라미터, 기준값을 정했습니다.
 - **별도로 남겨 둔 NIH ChestX-ray14 테스트 분할:** 환자 4,621명의 영상 16,724장입니다. 내부 지표는 NIH 기준 레이블과의 일치도를 측정합니다.
