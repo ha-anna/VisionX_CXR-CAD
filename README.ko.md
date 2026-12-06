@@ -226,7 +226,7 @@ API 이미지는 빌드 중에 팀의 공개 Hugging Face 저장소 [visionx-cxr
    docker rm -f visionx-dashboard visionx-api && docker network rm visionx
    ```
 
-개발 시에는 `make download-models`가 `.env`의 값으로 같은 번들을 `models/`에 다운로드하고, `make docker-up`이 저장소를 마운트한 상태로 API와 대시보드를 시작합니다([`compose.yaml`](compose.yaml) 참고).
+개발 시에는 `make download-models`가 같은 번들을 `models/`에 다운로드하고(토큰 불필요), `make docker-up`이 저장소를 마운트한 상태로 API와 대시보드를 시작합니다([`compose.yaml`](compose.yaml) 참고).
 
 ## API
 
@@ -348,7 +348,7 @@ Dev Container 안의 저장소 루트에서 실행합니다.
 | --- | --- |
 | `make help` | 명령어 도움말 표시 |
 | `make install` | `requirements.txt`의 의존성 설치 |
-| `make download-models` | Hugging Face에서 운영 모델 번들을 `models/`로 다운로드(`.env`의 `HF_*`, `MODEL_ARCHIVE_*` 값 필요) |
+| `make download-models` | Hugging Face에서 운영 모델 번들을 `models/`로 다운로드(기본값은 배포된 릴리스이며, `.env`의 값이 있으면 그 값을 사용) |
 | `make sample-dicom` | PNG 샘플로 합성 DICOM 샘플 `samples/sample-xray.dcm`을 다시 생성 |
 | `make lint` | Python 린트 규칙 검사 |
 | `make lint-fix` | 지원되는 린트 문제 자동 수정 |
