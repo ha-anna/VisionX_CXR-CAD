@@ -24,6 +24,8 @@ class PredictResponse(BaseModel):
     inference_time_ms: float
     thresholds_applied: bool = False
     cutoffs: dict[str, float] = Field(default_factory=dict)
+    # Pass to /gradcam instead of uploading the image again. Expires after a while or on restart.
+    image_id: str | None = None
 
 
 class HealthResponse(BaseModel):

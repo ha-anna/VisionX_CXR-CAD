@@ -4,7 +4,7 @@
 
 ## Artifact lifecycle
 
-The [Dockerfile](../../Dockerfile) downloads a Hugging Face archive using a required BuildKit token secret, checks SHA-256, extracts under `/workspace/models`, verifies `inference_config.json`, and removes the archive. Use an immutable repository revision. Artifacts are embedded in the image; startup does not download them.
+The [Dockerfile](../../Dockerfile) downloads the archive from the public Hugging Face repository (an optional BuildKit secret `hf_token` adds a token, for a private copy), checks SHA-256, extracts under `/workspace/models`, verifies `inference_config.json`, and removes the archive. Use an immutable repository revision. Artifacts are embedded in the image; startup does not download them.
 
 The ensemble bundle contains `inference_config.json` and a `models/` directory. The configuration defines `class_names`, `archs`, `model_files`, `preprocessing`, `use_tta`, `temperatures`, and optional `thresholds_calibrated`. Do not assume a fixed checkpoint count or release-specific filename. The API accepts no other bundle format.
 

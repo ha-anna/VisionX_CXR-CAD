@@ -11,7 +11,7 @@ Use [.env.example](../../.env.example) for environment variable names. Never com
 | `MODEL_ARCHIVE_NAME` | Archive filename |
 | `MODEL_ARCHIVE_SHA256` | Expected archive digest |
 | `MODEL_BUNDLE_DIR` | Container model path under `/workspace/models/` |
-| `HF_TOKEN_FILE` | Host path to token file, required by current build |
+| `HF_TOKEN_FILE` | Host path to a Hugging Face token file. The model repository is public, so the token is optional for `docker build`; the production Compose file still mounts this file as the `hf_token` secret, so it must point to an existing file (it may be empty) |
 | `API_DOMAIN` | Public hostname, no scheme or trailing slash |
 | `UPTIMEROBOT_MONITOR_KEY` | Monitor-specific secret |
 | `LOG_LEVEL` | API log level; `INFO` by default, `DEBUG` adds Grad-CAM steps |

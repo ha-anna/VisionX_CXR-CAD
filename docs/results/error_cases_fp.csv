@@ -1,0 +1,7 @@
+case,image,disease,prob_calibrated,ground_truth,true_labels,view,gradcam_analysis,cause (model error vs label error)
+FP-1,00000716_000.png,Hernia,0.9922975552280989,0,Nodule,PA,,
+FP-2,00000716_002.png,Hernia,0.9905525363416888,0,No Finding,PA,,
+FP-3,00029129_006.png,Emphysema,0.9900542841019689,0,No Finding,PA,,
+FP-4,00026412_057.png,Emphysema,0.9896396482020229,0,No Finding,AP,,
+FP-5,00000211_003.png,Cardiomegaly,0.9979679078620123,0,No Finding,PA,,
+FP-6,00012114_000.png,Cardiomegaly,0.9974118818975021,0,No Finding,PA,,

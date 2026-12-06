@@ -27,7 +27,13 @@ def render_viewer():
 
     if event == "reset":
         # Back to the start screen: forget the image, results, cached maps and report.
-        for key in ("viewer_state", "viewer_upload", "viewer_maps", "viewer_report_request"):
+        for key in (
+            "viewer_state",
+            "viewer_upload",
+            "viewer_maps",
+            "viewer_report_request",
+            "viewer_image_id",
+        ):
             state.pop(key, None)
         st.rerun()
 

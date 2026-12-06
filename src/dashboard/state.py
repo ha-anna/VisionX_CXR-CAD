@@ -78,6 +78,7 @@ def load_image(selection):
     )
 
     state["viewer_maps"] = {}
+    state.pop("viewer_image_id", None)  # belongs to the previous image
     name = "dicom-xray.png" if from_dicom else selection.name
     state["viewer_upload"] = (selection.data, name, mime)
     state["viewer_state"] = view
@@ -102,7 +103,8 @@ def request_map(name):
 
     try:
         raw, filename, mime = st.session_state["viewer_upload"]
-        cache[name] = gradcam_request(raw, filename, mime, name)
+        image_id = st.session_state.get("viewer_image_id")
+        cache[name] = gradcam_request(raw, filename, mime, name, image_id=image_id)
     except requests.HTTPError as exc:
         return None, http_error_reason(exc), retry_after_seconds(exc)
     except requests.Timeout:
@@ -228,6 +230,7 @@ def analyze(view):
         return
 
     view.pop("analysis_error", None)
+    st.session_state["viewer_image_id"] = response.get("image_id")
 
     scores = response["predictions"]
     applied = response.get("thresholds_applied") is True

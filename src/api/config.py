@@ -20,5 +20,9 @@ MAX_CONCURRENT_INFERENCES = 1
 # Upload decoding (PNG/JPEG load, DICOM conversion) runs in worker threads; this caps how many
 # decode at once, and so the memory they use together.
 MAX_CONCURRENT_DECODES = 2
+
+# Images kept after /predict so /gradcam can use them by ID (at most 10 MB each).
+IMAGE_CACHE_ITEMS = 16
+IMAGE_CACHE_SECONDS = 15 * 60
 INFERENCE_QUEUE_TIMEOUT_SECONDS = 5
 INFERENCE_RETRY_AFTER_SECONDS = 10
