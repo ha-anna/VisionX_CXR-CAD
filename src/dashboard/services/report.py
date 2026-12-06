@@ -139,6 +139,16 @@ def printable(text):
     return "".join(char if ord(char) in known else "?" for char in text)
 
 
+def score_text(value):
+    """Two decimals, or two significant digits below 0.1, so small cutoffs such as Hernia's
+    (0.0013) do not print as 0.00. Same rule as formatScore in the viewer."""
+    if value >= 0.1:
+        return f"{value:.2f}"
+    if value >= 0.001:
+        return f"{value:#.2g}"
+    return "<0.001"
+
+
 def finding_name(name, locale):
     return KO_NAMES.get(name, name) if locale == "ko" else name.replace("_", " ")
 
@@ -287,8 +297,8 @@ class Report:
                 self.pdf.rect(MARGIN, self.y - 5, INNER, 18, stroke=0, fill=1)
             self.text(MARGIN + 4, finding_name(name, self.request.locale), 10, flagged)
             self.bar(MARGIN + 130, 130, score, cutoff)
-            self.text(score_x, f"{score:.2f}", 10, flagged, right=True)
-            self.text(cut_x, "-" if cutoff is None else f"{cutoff:.2f}", 10, right=True)
+            self.text(score_x, score_text(score), 10, flagged, right=True)
+            self.text(cut_x, "-" if cutoff is None else score_text(cutoff), 10, right=True)
             color = WARN if flagged else MUTED
             self.text(status_x, words[status], 10, flagged, color, right=True)
             self.y -= 18
@@ -313,8 +323,8 @@ class Report:
         status, cutoff = self.status(name), self.cutoff(name)
         score = self.result["scores"][name]
         for label, value, color in (
-            (words["score"], f"{score:.2f}", INK),
-            (words["cutoff"], "-" if cutoff is None else f"{cutoff:.2f}", INK),
+            (words["score"], score_text(score), INK),
+            (words["cutoff"], "-" if cutoff is None else score_text(cutoff), INK),
             (words["status"], words[status], WARN if status == "flagged" else INK),
         ):
             column = (words["score"], words["cutoff"], words["status"]).index(label)
