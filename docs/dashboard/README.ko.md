@@ -15,6 +15,7 @@ VisionX는 교육 및 연구용 프로토타입이며 임상 진단 시스템이
 | [로컬 개발](local-development.ko.md) | 기존 API에 연결하여 대시보드 실행 |
 | [Render 배포](deployment.ko.md) | Docker 설정, 시작 명령, 헬스 체크 |
 | [사용자 워크플로](user-workflow.ko.md) | 업로드, 분석, 확인, 교체, 인쇄 |
+| [설계 결정](design.ko.md) | 재설계 목표, 화면, 점수·기준값·표시를 보여 주는 방식, 구현된 것과 계획된 것 |
 | [테스트 및 운영](testing-and-operations.ko.md) | 수동 점검, 문제 해결, 업그레이드 시 고려 사항 |
 
 ## 빠른 시작
