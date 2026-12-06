@@ -110,19 +110,28 @@ The performance report gives no confidence interval for these differences.
 
 ## Resolution and CLAHE experiment
 
-Three DenseNet-121 variants were evaluated on the held-out test split, with flip TTA: the reference at 224 × 224 with CLAHE, the same without CLAHE, and 320 × 320 with CLAHE. Full results by finding are in [`per_class_test_auroc.csv`](results/per_class_test_auroc.csv). <!-- TODO: confirm that each variant is a single fold-0 checkpoint, and add the code that trained B and A; it is not in src/. -->
+The mentor suggested finding the input resolution with the best trade-off between accuracy and cost, and the preprocessing documentation left open what CLAHE adds. [`2026-12-05_resolution_clahe_experiments.ipynb`](../notebooks/2026-12-05_resolution_clahe_experiments.ipynb) answers both with a controlled experiment on DenseNet-121, fold 0:
 
-| Variant | Mean AUROC | Mean AUPRC | Change in AUROC |
-| --- | --- | --- | --- |
-| R: 224 px, CLAHE (reference, as deployed) | 0.8314 | 0.2535 | - |
-| B: 224 px, no CLAHE | 0.8331 | 0.2578 | +0.0017 |
-| A: 320 px, CLAHE | 0.8361 | 0.2572 | +0.0047 |
+- **R:** the deployed settings (224 × 224, CLAHE), trained again as the reference.
+- **B:** R without CLAHE.
+- **A:** R at 320 × 320.
 
-- **CLAHE did not improve accuracy.** Without it, mean AUROC is 0.0017 higher, which matches the [CLAHE visibility](#clahe-visibility) result: CLAHE does not consistently make lesions stand out.
-- **Higher resolution helps small findings most.** At 320 px, Nodule gains 0.030 AUROC, Pneumonia 0.019, Fibrosis 0.014 and Mass 0.014. Small lesions lose detail when the image is shrunk to 224 px. Hernia (43 positive images) and Pleural_Thickening drop.
-- **The cost:** 320 × 320 has about twice the pixels of 224 × 224, so inference would take roughly twice as long, while scores currently take 353 ms on the server against a 500 ms target. This was not measured.
+Everything else is fixed: the same split, rebuilt and checked against the original counts; the original training code, unchanged; γ = 0; batch size 64; early stopping on validation AUROC. Each variant gets its own output folder. The rule, set before the runs, was to choose on the fold-0 validation set and only report the test split. Differences use a patient-level paired bootstrap (500 resamples, 95% confidence interval).
 
-Each variant is a single training run, and the single-checkpoint standard deviation is about 0.004 AUROC (see [Model comparison](#model-comparison)), so the CLAHE difference is within noise and the resolution gain is about one standard deviation. The deployed model keeps 224 px with CLAHE; 320 px is the most promising change for future work.
+| Variant | Validation AUROC | Validation change vs R [95% CI] | Test AUROC (TTA) | Test change vs R [95% CI] | Test AUPRC | CPU ms per image per model | Training minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R: 224 px, CLAHE | 0.8296 | - | 0.8314 | - | 0.2535 | 62 | 19.7 |
+| B: 224 px, no CLAHE | 0.8322 | +0.0026 [-0.0022, +0.0073] | 0.8331 | +0.0017 [-0.0026, +0.0051] | 0.2578 | 61 | 22.1 |
+| A: 320 px, CLAHE | 0.8348 | **+0.0052 [+0.0007, +0.0103]** | 0.8361 | +0.0046 [-0.0006, +0.0092] | 0.2572 | 86 | 22.0 |
+
+Results by finding are in [`per_class_test_auroc.csv`](results/per_class_test_auroc.csv).
+
+- **CLAHE makes no measurable difference.** Without it, AUROC is slightly higher, but the confidence interval includes 0 on both splits. This matches the [CLAHE visibility](#clahe-visibility) result: CLAHE does not consistently make lesions stand out.
+- **320 px is better, mainly for small findings.** It passes the selection rule: the validation interval is above 0. On the test split the gain is similar (+0.0046), though its interval just touches 0. The largest gains are Nodule +0.030, Pneumonia +0.019, Fibrosis +0.014 and Mass +0.014, findings whose detail is lost when the image is shrunk to 224 px. Hernia (43 positive images) and Pleural_Thickening drop.
+- **The cost is 39% more CPU time per model** (86 vs 62 ms per image on the Colab CPU, one model, no Grad-CAM). If the deployed ten-model ensemble scaled the same way, its 353 ms server time would come close to the 500 ms target. Training time barely changed on the A100.
+- **Run-to-run variation is about as large as the CLAHE effect.** R, trained again with the deployed settings, reached 0.8296 on validation against 0.8313 in the original run.
+
+The deployed model keeps 224 px with CLAHE. Moving to 320 px would mean training 5 folds per architecture again, refitting temperatures and cutoffs on out-of-fold predictions, and checking the API against the 500 ms target. It is the most promising next step for accuracy, especially for nodules and masses.
 
 ## Ensemble results per finding
 
