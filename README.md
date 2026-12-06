@@ -12,7 +12,7 @@ Upload a PNG, JPEG or DICOM chest X-ray. VisionX scores 14 findings, flags the o
 
 Internal model performance was measured on the fixed NIH ChestX-ray14 test set of 16,724 images from 4,621 patients. Calibration temperatures and decision thresholds were fitted on out-of-fold predictions from the training set. AUROC and AUPRC are averaged over the 14 findings. The [model evaluation results](docs/model-evaluation-results.md) identify the checkpoints, test split and source exports for model bundle `2026_11_23_ensemble`.
 
-Items marked **Pending** are produced by the training and evaluation code in [`src/`](src/) and [the Colab notebook](notebooks/cxr_cad_colab.ipynb), and are filled in after the final evaluation run.
+The results come from the training and evaluation code in [`src/`](src/), run with [the Colab notebook](notebooks/cxr_cad_colab.ipynb); the source files are in [`docs/results/`](docs/results/).
 
 ### Targets
 
@@ -100,47 +100,61 @@ On 202 frontal images from the CheXpert validation set, the ensemble scored 0.85
 Sources of domain shift between the two datasets:
 
 1. **Hospital and equipment:** NIH images come from the NIH Clinical Center; CheXpert comes from Stanford Hospital, with different scanners and acquisition settings.
-2. **Labels:** NIH labels were extracted automatically from reports; CheXpert uses its own report labeller, which marks uncertain findings (ignored here), and <!-- TODO: confirm --> its validation set was labelled by radiologists.
+2. **Labels:** NIH labels were mined automatically from radiology reports, while each CheXpert validation label is the majority vote of three board-certified radiologists ([CheXpert paper](https://arxiv.org/abs/1901.07031)). The external test therefore has cleaner labels than the NIH test, so part of any difference can come from NIH label noise rather than from the model.
 3. **Patients and views:** the CheXpert validation images come from much sicker patients. Cardiomegaly is 13 times as common as in the NIH test set (32.7% vs 2.5%), Edema 10 times (20.8% vs 2.0%) and Atelectasis almost 4 times. AUROC is not affected by prevalence, but calibrated scores and PPV are, which is why the NIH calibration does not transfer.
 4. **Image processing:** the datasets differ in resolution, file format and contrast processing. After resizing to 224 × 224 the difference is small: mean intensity 132 vs 134, standard deviation 63 vs 68 ([domain shift statistics](docs/model-evaluation-results.md#external-validation)).
 
-By finding, Cardiomegaly (-0.067), Edema and Pneumothorax drop on CheXpert while Consolidation and Atelectasis rise, so the small mean drop hides shifts in both directions. Calibration does not transfer: applying the NIH temperatures raises CheXpert's mean ECE from 0.119 to 0.132. See the [external validation results](docs/model-evaluation-results.md#external-validation). **Pending:** a larger CheXpert run (the notebook can sample 5,000 images from `train.csv`).
+By finding, Cardiomegaly (-0.067), Edema and Pneumothorax drop on CheXpert while Consolidation and Atelectasis rise, so the small mean drop hides shifts in both directions. Calibration does not transfer: applying the NIH temperatures raises CheXpert's mean ECE from 0.119 to 0.132. See the [external validation results](docs/model-evaluation-results.md#external-validation). The CheXpert validation set is small (202 frontal images); the notebook can also sample 5,000 images from the CheXpert training set, whose labels come from a report labeller.
 
 ### Grad-CAM and error analysis
 
 Heatmaps use Grad-CAM on the last convolution layer of DenseNet-121, averaged over the five folds. EfficientNet-B0 is not included in the heatmap. The scores use flip TTA, but the heatmaps are computed on the original image only, so the left/right position of findings such as Cardiomegaly is not mixed with the flipped view.
 
-In an earlier check of 100 cases with a single-fold heatmap, 19 had more than half of their strongest activation outside the lung region, estimated with an automatic lung segmentation.
+On 100 flagged test images, **19 heatmaps** had more than half of their strong activation outside the lungs, estimated with an automatic lung segmentation. Reviewing each one:
 
-**Pending:**
+- **12 point at something unrelated to the finding** (12% of the flagged images): the upper abdomen below the diaphragm (6, mostly Fibrosis), the image border (4), a bone or a device (1 each). These are possible shortcuts.
+- **They mostly come with weak flags.** Half of them score 0.05 or less, just above the very low Fibrosis and Hernia cutoffs. Of the 7 outside cases scored above 0.5, five point at plausible places: the pleura, the lung base, the chest wall or the lung itself.
+- **The rest are plausible** (7): the pleura for Pleural_Thickening and Effusion, the area of a hiatal hernia, the chest wall, or lung that the mask missed.
 
-- The same check with the five-fold heatmap, with each outside case labelled as bone, medical device, text/marker or background, and a judgement on shortcut learning.
-- At least 5 false positives and 5 false negatives, each with its Grad-CAM, marked as a model error or a likely label error.
-- Common patterns in the errors, and ways to improve.
+See [activation outside the lungs](docs/model-evaluation-results.md#activation-outside-the-lungs), which also compares the first, single-fold run.
+
+The six most confident false positives and six most confident false negatives were reviewed on their Grad-CAM heatmaps (see [error cases](docs/model-evaluation-results.md#error-cases)):
+
+- **Most look like label errors.** For four of the false positives, the heatmap sits on the right anatomy and the image appears to show the finding: an enlarged heart for Cardiomegaly, and the area behind the heart for Hernia, flagged on two images of the same patient. For the false negatives, the lungs appear clear.
+- **One possible shortcut:** an Emphysema false positive on an intensive-care image, with activation over tubes and wires.
+- **Report wording:** an Emphysema false positive appears to show air in the chest-wall soft tissue (subcutaneous emphysema), which the report-mined label can also match.
+- **Heatmaps of near-zero scores are noise.** For missed findings they light up image corners and borders, so they say nothing about where the model looked.
+
+These readings are not a radiologist's. The suggested improvements are to review errors close to the cutoff, have test labels checked by a radiologist, train at a higher resolution, and mask the area outside the lungs.
+
+Both analyses use the API's heatmap and can be repeated with the [re-run notebook](notebooks/2026-12-06_gradcam_rerun.ipynb). The suggested next steps are to mask or crop the area outside the lungs during training and to review the very low cutoffs of Hernia and Fibrosis.
 
 ## Run with Docker
 
 The API image downloads the trained ensemble from the team's private Hugging Face repository while it builds. You need a Hugging Face read token with access to it and the release values `HF_REPO_ID`, `HF_REVISION`, `MODEL_ARCHIVE_NAME` and `MODEL_ARCHIVE_SHA256`; ask the team leader for both. Never commit the token.
 
-1. Start Docker. From the repository root, save the token in a file that Git ignores, and set the release values:
+These steps were last checked on December 6, 2026, on a Mac with Docker Desktop. Run them in a terminal on your computer, not inside the Dev Container.
+
+1. Start Docker. If the development setup is running, stop it so ports 8000 and 8501 are free: `docker compose down`.
+
+2. Save the token in a file outside the repository (or as `hf_token` in the repository root, which Git ignores), put its path and the release values in `.env` (see [`.env.example`](.env.example)), and load them:
 
    ```bash
-   printf '%s' 'hf_your_token' > hf_token
-   export HF_REPO_ID=... HF_REVISION=... MODEL_ARCHIVE_NAME=... MODEL_ARCHIVE_SHA256=...
+   set -a; source .env; set +a
    export MODEL_BUNDLE_DIR=/workspace/models/2026_11_23_ensemble
    ```
 
-2. Build the API and dashboard images:
+3. Build the API and dashboard images. The API build downloads PyTorch and the model and checks the archive's SHA-256; the first build takes several minutes, and the image is about 5 GB.
 
    ```bash
-   docker build --target production --secret id=hf_token,src=hf_token \
+   docker build --target production --secret id=hf_token,src="$HF_TOKEN_FILE" \
      --build-arg HF_REPO_ID --build-arg HF_REVISION --build-arg MODEL_ARCHIVE_NAME \
      --build-arg MODEL_ARCHIVE_SHA256 --build-arg MODEL_BUNDLE_DIR \
      -t visionx-api .
    docker build -f Dockerfile.streamlit -t visionx-dashboard .
    ```
 
-3. Start both on a shared network:
+4. Start both on a shared network. If containers with these names exist from an earlier run, remove them first with `docker rm -f visionx-api visionx-dashboard`.
 
    ```bash
    docker network create visionx
@@ -150,15 +164,22 @@ The API image downloads the trained ensemble from the team's private Hugging Fac
      python -m streamlit run src/dashboard/app.py --server.address=0.0.0.0 --server.port=8501
    ```
 
-4. Check the API: `curl http://localhost:8000/health` reports `"model_loaded": true` once the ten models are loaded, which takes about a minute. Then open http://localhost:8501 for the dashboard and http://localhost:8000/docs for the Swagger UI.
-
-5. Try a prediction from the command line:
+5. Check the API. Once the ten models are loaded and the warm-up prediction has passed, `/health` reports:
 
    ```bash
-   curl -F "file=@samples/sample-xray.dcm" "http://localhost:8000/predict?include_heatmap=false"
+   curl -s http://localhost:8000/health
+   # {"status":"ok","model_loaded":true,"mode":"ensemble","model_version":"2026_11_23_ensemble"}
    ```
 
-6. Stop everything:
+   Then open http://localhost:8501 for the dashboard and http://localhost:8000/docs for the Swagger UI.
+
+6. Try a prediction from the command line. For the synthetic DICOM sample, the top finding is Effusion with a score of about 0.85, above its cutoff of 0.31:
+
+   ```bash
+   curl -s -F "file=@samples/sample-xray.dcm" "http://localhost:8000/predict?include_heatmap=false"
+   ```
+
+7. Stop everything:
 
    ```bash
    docker rm -f visionx-dashboard visionx-api && docker network rm visionx

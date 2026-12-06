@@ -4,6 +4,10 @@
 
 A self-contained Colab notebook (about 2.5 to 3.5 hours on an A100) that retrains DenseNet-121 on fold 0 three times: with the deployed settings (224 × 224, CLAHE), without CLAHE, and at 320 × 320. It downloads NIH ChestX-ray14 from Kaggle (token from the Colab secret `KAGGLE_API_TOKEN`), rebuilds the same split, and copies the training modules from `cxr_cad_colab.ipynb` unchanged, adding only `experiments.py` for the comparison, bootstrap and latency measurements. Results go to `cxr_cad_experiments/2026-12-05/` on Google Drive and are summarised in the [resolution and CLAHE experiment](../docs/model-evaluation-results.md#resolution-and-clahe-experiment). The outputs are kept in the notebook because they hold the results; they contain no X-ray images or patient information.
 
+## `2026-12-06_gradcam_rerun.ipynb`: Grad-CAM analyses with the deployed heatmap
+
+Re-runs the error-case and outside-the-lungs analyses with the heatmap the API shows (Grad-CAM averaged over the five DenseNet-121 folds at their last convolution), using `src/xai/gradcam.py` from this repository. It trains and predicts nothing: it reads the original run's metadata, image cache, checkpoints and saved test predictions from `WORK_DIR` on Google Drive and writes to a new `reports_gradcam_5fold` folder there. It needs a GPU runtime and about 15 to 30 minutes. If the repository is private, add a GitHub token as the Colab secret `GITHUB_TOKEN`.
+
 ## `cxr_cad_colab.ipynb`: training and evaluation pipeline
 
 This notebook trains and evaluates the VisionX models on Google Colab. It produces the figures and tables in the [README results](../README.md#results).
