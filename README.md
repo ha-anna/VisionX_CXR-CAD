@@ -12,7 +12,7 @@ Upload a PNG, JPEG or DICOM chest X-ray. VisionX scores 14 findings, flags the o
 
 Internal model performance was measured on the fixed NIH ChestX-ray14 test set of 16,724 images from 4,621 patients. Calibration temperatures and decision thresholds were fitted on out-of-fold predictions from the training set. AUROC and AUPRC are averaged over the 14 findings. The [model evaluation results](docs/model-evaluation-results.md) identify the checkpoints, test split and source exports for model bundle `2026_11_23_ensemble`.
 
-Items marked **Pending** are produced by the training and evaluation code in [`src/`](src/) and [the Colab notebook](notebooks/cxr_cad_colab.ipynb), and are filled in after the final evaluation run.
+The results come from the training and evaluation code in [`src/`](src/), run with [the Colab notebook](notebooks/cxr_cad_colab.ipynb); the source files are in [`docs/results/`](docs/results/).
 
 ### Targets
 
@@ -100,11 +100,11 @@ On 202 frontal images from the CheXpert validation set, the ensemble scored 0.85
 Sources of domain shift between the two datasets:
 
 1. **Hospital and equipment:** NIH images come from the NIH Clinical Center; CheXpert comes from Stanford Hospital, with different scanners and acquisition settings.
-2. **Labels:** NIH labels were extracted automatically from reports; CheXpert uses its own report labeller, which marks uncertain findings (ignored here), and <!-- TODO: confirm --> its validation set was labelled by radiologists.
+2. **Labels:** NIH labels were mined automatically from radiology reports, while each CheXpert validation label is the majority vote of three board-certified radiologists ([CheXpert paper](https://arxiv.org/abs/1901.07031)). The external test therefore has cleaner labels than the NIH test, so part of any difference can come from NIH label noise rather than from the model.
 3. **Patients and views:** the CheXpert validation images come from much sicker patients. Cardiomegaly is 13 times as common as in the NIH test set (32.7% vs 2.5%), Edema 10 times (20.8% vs 2.0%) and Atelectasis almost 4 times. AUROC is not affected by prevalence, but calibrated scores and PPV are, which is why the NIH calibration does not transfer.
 4. **Image processing:** the datasets differ in resolution, file format and contrast processing. After resizing to 224 × 224 the difference is small: mean intensity 132 vs 134, standard deviation 63 vs 68 ([domain shift statistics](docs/model-evaluation-results.md#external-validation)).
 
-By finding, Cardiomegaly (-0.067), Edema and Pneumothorax drop on CheXpert while Consolidation and Atelectasis rise, so the small mean drop hides shifts in both directions. Calibration does not transfer: applying the NIH temperatures raises CheXpert's mean ECE from 0.119 to 0.132. See the [external validation results](docs/model-evaluation-results.md#external-validation). **Pending:** a larger CheXpert run (the notebook can sample 5,000 images from `train.csv`).
+By finding, Cardiomegaly (-0.067), Edema and Pneumothorax drop on CheXpert while Consolidation and Atelectasis rise, so the small mean drop hides shifts in both directions. Calibration does not transfer: applying the NIH temperatures raises CheXpert's mean ECE from 0.119 to 0.132. See the [external validation results](docs/model-evaluation-results.md#external-validation). The CheXpert validation set is small (202 frontal images); the notebook can also sample 5,000 images from the CheXpert training set, whose labels come from a report labeller.
 
 ### Grad-CAM and error analysis
 

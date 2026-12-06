@@ -175,13 +175,13 @@ Audit items: D5, E1–E4
 | D6 | Needs verification | Met | Live dashboard and API linked in the README | - |
 | D7 | Needs verification | Met | The build checks the archive's SHA-256, and each deploy checks the model's scores (#119) | - |
 | E1 | Missing | Met | API, dashboard, model and label tests; pytest and mypy in CI (#88, #108) | - |
-| E2 | Missing | Partial | Results section in the README (#140) | Fill in the pending results |
+| E2 | Missing | Met | Results section in the README, with the full tables in the [model evaluation results](model-evaluation-results.md) (#138, #139, #140) | - |
 | E3 | Missing | Partial | Contribution table in the README (#140) | Each member confirms their line |
 | E4 | Partial | Partial | - | Update the report with the final numbers (#140) |
 | E5 | Needs verification | Open | - | Update the slides after the results are final |
 | E6 | Waiting | Met | Mentor feedback received on December 5; addressed in #117 and #119 | - |
 
-**December 6 totals:** Met 26, Partial 3, Open 1.
+**December 6 totals:** Met 27, Partial 2, Open 1.
 
 When an item is resolved, update both its row above and the matching requirement in this checklist.
 
