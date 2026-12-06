@@ -15,7 +15,8 @@
 | Dockerfile path | `./Dockerfile.streamlit` |
 | Docker build context | 저장소 루트(`.`) |
 | 환경 변수 `API_URL` | FastAPI 서비스의 공개 HTTPS 기본 URL |
-| 환경 변수 `DASHBOARD_API_KEY` | API의 `.env`에 있는 것과 같은 시크릿. 선택 사항이며, 세션별 요청 한도를 사용할 수 있게 합니다 |
+| 환경 변수 `DASHBOARD_API_KEY` | API의 `.env`에 있는 것과 같은 시크릿. 선택 사항이며, 사용자별 요청 한도를 사용할 수 있게 합니다 |
+| 환경 변수 `DASHBOARD_PROXY_HOPS` | 선택 사항. 기본값 `2`는 Render에 맞는 값입니다(Cloudflare, 그다음 Render의 프록시). 대시보드 앞에서 `X-Forwarded-For`에 값을 덧붙이는 프록시의 수입니다 |
 | Health check path | `/_stcore/health` |
 | Docker Command | 아래 명령 |
 
