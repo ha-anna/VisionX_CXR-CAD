@@ -180,7 +180,7 @@ def predict(path):
 print(predict("chest_xray.png"))  # {finding: (calibrated score, flagged)}
 ```
 
-This mirrors `src/models/inference.py` in the repository, which also serves the model as a FastAPI service with Grad-CAM heatmaps (last convolution of the five DenseNet-121 models, averaged).
+This mirrors `src/models/inference.py` in the repository, which also serves the model as a FastAPI service with Grad-CAM heatmaps (the last convolutional feature map of the five DenseNet-121 models, averaged).
 
 ## Team
 

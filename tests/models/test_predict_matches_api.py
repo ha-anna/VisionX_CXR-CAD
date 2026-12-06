@@ -13,6 +13,7 @@ No trained weights are needed: the models below have random weights.
 import io
 import json
 from pathlib import Path
+from threading import Lock
 
 import numpy as np
 import pytest
@@ -131,6 +132,25 @@ def test_same_raw_ensemble_scores(tmp_path, random_models):
     script_raw = predictor._ensemble_probs(predict_input(png, tmp_path))
 
     np.testing.assert_allclose(api_raw.numpy(), script_raw, rtol=0, atol=1e-6)
+
+
+# ---- Grad-CAM ----
+
+
+def test_same_gradcam(tmp_path, random_models):
+    """The script's Top-1 heatmap is the API's: same layer, same folds, same averaging."""
+    png = xray_png(224, 224, seed=5)
+    label = "Effusion"
+    api = inference.ensemble_grad_cam(png, BUNDLE, random_models, Lock(), label)["heatmap"]
+
+    predictor = predict.Predictor.__new__(predict.Predictor)  # skip loading checkpoints
+    predictor.models = random_models
+    script = predictor._top1_cam(predict_input(png, tmp_path), DISEASES.index(label))
+
+    assert api.shape == script.shape == (224, 224)
+    assert api.max() > 0 and script.max() > 0
+    # The API scales the map before resizing it and the script after, so compare shapes only.
+    np.testing.assert_allclose(api / api.max(), script / script.max(), rtol=0, atol=1e-4)
 
 
 # ---- calibration ----
