@@ -116,7 +116,7 @@ The performance report gives no confidence interval for these differences.
 
 ## Resolution and CLAHE experiment
 
-The mentor suggested finding the input resolution with the best trade-off between accuracy and cost, and the preprocessing documentation left open what CLAHE adds. [`2026-12-05_resolution_clahe_experiments.ipynb`](../notebooks/2026-12-05_resolution_clahe_experiments.ipynb) answers both with a controlled experiment on DenseNet-121, fold 0:
+At the October 30 meeting, the mentor suggested finding the input resolution with the best trade-off between accuracy and cost, and the preprocessing documentation left open what CLAHE adds. [`2026-12-05_resolution_clahe_experiments.ipynb`](../notebooks/2026-12-05_resolution_clahe_experiments.ipynb) answers both with a controlled experiment on DenseNet-121, fold 0:
 
 - **R:** the deployed settings (224 × 224, CLAHE), trained again as the reference.
 - **B:** R without CLAHE.
