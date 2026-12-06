@@ -206,7 +206,7 @@ function exportCurrentReport() {
     box.onchange = paintReport;
     title.dataset.finding = name;
     title.dataset.flag = chosen.has(name) ? " ⚑" : "";
-    value.textContent = score.toFixed(2);
+    value.textContent = formatScore(score);
     row.append(box, title, value);
     return row;
   }));
@@ -487,6 +487,17 @@ function t(key, params = {}) {
 
 setTheme(recall("theme") === "dark");
 const modes = [...document.querySelectorAll(".modes button")];
+// Operating points. The API sends every point's cutoffs with the scores; choosing one asks
+// Streamlit to recompute the flags, without a new request to the API.
+const DEFAULT_POINT = "youden_j";
+const pointButtons = [...document.querySelectorAll(".operating-points button")];
+pointButtons.forEach(button => {
+  button.onclick = () => {
+    const point = button.dataset.point;
+    if (!view.result || point === view.result.operating_point) return;
+    emit({ kind: "operating_point", image_id: view.image_id, point });
+  };
+});
 const tools = [...document.querySelectorAll(".tools button")];
 let imageId;
 let lastSelection;
@@ -800,6 +811,15 @@ function selectFinding(name, targetMode = "cam") {
 modes[0].onclick = () => { mode = "original"; paint(); };
 modes[1].onclick = () => selectFinding(view.selected, "cam");
 modes[2].onclick = () => selectFinding(view.selected, "split");
+// Scores and cutoffs. With two decimals the cutoffs of rare findings read as "0.00" (Hernia's
+// is 0.0013), so values below 0.1 keep two significant digits. Same rule as score_text in
+// services/report.py.
+function formatScore(value) {
+  if (value >= 0.1) return value.toFixed(2);
+  if (value >= 0.001) return value.toPrecision(2);
+  return "<0.001";
+}
+
 function findingRow(name, score, result) {
   const li = document.createElement("li");
   const button = document.createElement("button");
@@ -827,10 +847,10 @@ function findingRow(name, score, result) {
     bar.append(tick);
   }
   const value = document.createElement("span");
-  value.textContent = score.toFixed(2);
+  value.textContent = formatScore(score);
   value.title = String(score);
   const threshold = document.createElement("span");
-  threshold.textContent = hasCutoff ? cutoff.toFixed(2) : "—";
+  threshold.textContent = hasCutoff ? formatScore(cutoff) : "—";
   button.title = `${label(name)} · ${status}`;
   button.setAttribute("aria-label",
     `${label(name)}, ${score}, ${status}, ${copy[locale].cutoff} ${threshold.textContent}`);
@@ -873,7 +893,7 @@ function paintResults(result) {
       const btn = document.createElement("button");
       btn.className = "flag-card";
       btn.disabled = view.map_status === "loading";
-      btn.textContent = `⚑ ${label(name)} · ${result.scores[name].toFixed(2)}`;
+      btn.textContent = `⚑ ${label(name)} · ${formatScore(result.scores[name])}`;
       btn.onclick = () => selectFinding(name);
       flagged.append(btn);
     }
@@ -997,6 +1017,23 @@ function paintErrors() {
   byId("retry-analysis").hidden = ["too_large", "unsupported_format", "unreadable", "rejected"].includes(view.analysis_error);
   byId("retry-analysis").textContent = words.retry;
   byId("replace-failed").textContent = words.replace;
+}
+
+function paintOperatingPoints(done, locked) {
+  const points = (done && view.result.operating_points) || {};
+  // Results without operating points (no cutoffs, or an older API): the switch is hidden.
+  const offered = !done || Object.keys(points).length > 0;
+  const active = (done && view.result.operating_point) || view.preferred_point || DEFAULT_POINT;
+  one(".operating-points").hidden = !offered;
+  byId("point-note").hidden = !offered;
+  byId("point-badge").textContent = offered ? t(`point_${active}`) : t("readOnly");
+  byId("point-note").textContent = t(`pointNote_${active}`);
+  pointButtons.forEach(button => {
+    const point = button.dataset.point;
+    button.textContent = t(`point_${point}`);
+    button.disabled = locked || !Object.hasOwn(points, point);
+    button.setAttribute("aria-pressed", String(point === active));
+  });
 }
 
 function paintModelInfo() {
@@ -1165,6 +1202,7 @@ function paint() {
   });
 
   if (done && reportDialog.open) paintReport();
+  paintOperatingPoints(done, busy || fetching);
   paintModelInfo();
   paintPatientDetails();
   paintErrors();

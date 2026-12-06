@@ -6,7 +6,7 @@ A self-contained Colab notebook (about 2.5 to 3.5 hours on an A100) that retrain
 
 ## `2026-12-06_gradcam_rerun.ipynb`: Grad-CAM analyses with the deployed heatmap
 
-Re-runs the error-case and outside-the-lungs analyses with the heatmap the API shows (Grad-CAM averaged over the five DenseNet-121 folds at their last convolution), using `src/xai/gradcam.py` from this repository. It trains and predicts nothing: it reads the original run's metadata, image cache, checkpoints and saved test predictions from `WORK_DIR` on Google Drive and writes to a new `reports_gradcam_5fold` folder there. It needs a GPU runtime and about 15 to 30 minutes. If the repository is private, add a GitHub token as the Colab secret `GITHUB_TOKEN`.
+Re-runs the error-case and outside-the-lungs analyses with the heatmap the API shows (Grad-CAM on the last convolutional feature map of the five DenseNet-121 folds, averaged), using `src/xai/gradcam.py` from this repository. It trains and predicts nothing: it reads the original run's metadata, image cache, checkpoints and saved test predictions from `WORK_DIR` on Google Drive and writes to a new `reports_gradcam_5fold` folder there. It needs a GPU runtime and about 15 to 30 minutes. If the repository is private, add a GitHub token as the Colab secret `GITHUB_TOKEN`.
 
 ## `cxr_cad_colab.ipynb`: training and evaluation pipeline
 

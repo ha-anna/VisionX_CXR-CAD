@@ -134,6 +134,8 @@ Each finding has three cutoffs, chosen on out-of-fold predictions, never on the 
 
 For screening, an image below the cutoff is negative 98.9% of the time, at the cost of flagging about half of the negative images. For confirmation, PPV roughly doubles, but a negative result should not rule a finding out. PPV stays low for rare findings at every cutoff. See the [operating points for each finding](docs/model-evaluation-results.md#operating-points-for-screening-and-confirmation).
 
+The viewer's **Cutoffs** card switches between the three: **High sensitivity**, **Balanced** (the default) and **High specificity**, the names commercial CAD software and FDA submissions use for operating points. Flags are recomputed from the same scores, with no new request, and the PDF report names the operating point used. On the test set, the three flag on average 6.7, 3.5 and 1.7 of the 14 findings per image; only 9.8%, 14.7% and 22.1% of those flags match the NIH label, because 54% of images have no finding at all.
+
 ### Calibration
 
 Temperature scaling, fitted per finding on out-of-fold predictions, lowered the mean expected calibration error (ECE) from 0.0854 to 0.0428, and lowered it for all 14 findings. The maximum calibration error rose, because the few highest-score bins still overestimate. See the [reliability diagram](docs/results/reliability_diagram.png).
@@ -161,7 +163,7 @@ See the [external validation results](docs/model-evaluation-results.md#external-
 
 ### Grad-CAM and error analysis
 
-Heatmaps are Grad-CAM at the last convolution of DenseNet-121, averaged over the five folds, computed on the original image only, so flip TTA does not mix up left and right.
+Heatmaps are Grad-CAM on DenseNet-121's last convolutional feature map (all 1,024 channels its classifier pools), averaged over the five folds, computed on the original image only, so flip TTA does not mix up left and right. The error cases and outside-the-lungs results below were made with an earlier heatmap that used only the last convolution (32 of the 1,024 channels); they are being re-run with the current heatmap (#163).
 
 - **Error cases:** the six most confident false positives and false negatives, at the Youden's J cutoff:
 
@@ -233,7 +235,7 @@ For development, `make download-models` downloads the same bundle into `models/`
 | Method | Path | Returns |
 | --- | --- | --- |
 | GET | `/health` | Whether the model is loaded (a warm-up prediction runs at startup) |
-| POST | `/predict` | Scores for the 14 findings, flagged findings, Top-1 finding, cutoffs and, by default, the Top-1 heatmap as Base64 PNG |
+| POST | `/predict` | Scores for the 14 findings, flagged findings, Top-1 finding, the cutoffs of all three operating points (`operating_point` chooses the one that flags; default Youden's J) and, by default, the Top-1 heatmap as Base64 PNG |
 | POST | `/gradcam` | The heatmap for one finding, by upload or by the `image_id` from `/predict` |
 | GET | `/docs` | Swagger UI, generated from the Pydantic schemas |
 

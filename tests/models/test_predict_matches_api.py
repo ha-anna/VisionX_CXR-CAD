@@ -13,6 +13,7 @@ No trained weights are needed: the models below have random weights.
 import io
 import json
 from pathlib import Path
+from threading import Lock
 
 import numpy as np
 import pytest
@@ -133,6 +134,25 @@ def test_same_raw_ensemble_scores(tmp_path, random_models):
     np.testing.assert_allclose(api_raw.numpy(), script_raw, rtol=0, atol=1e-6)
 
 
+# ---- Grad-CAM ----
+
+
+def test_same_gradcam(tmp_path, random_models):
+    """The script's Top-1 heatmap is the API's: same layer, same folds, same averaging."""
+    png = xray_png(224, 224, seed=5)
+    label = "Effusion"
+    api = inference.ensemble_grad_cam(png, BUNDLE, random_models, Lock(), label)["heatmap"]
+
+    predictor = predict.Predictor.__new__(predict.Predictor)  # skip loading checkpoints
+    predictor.models = random_models
+    script = predictor._top1_cam(predict_input(png, tmp_path), DISEASES.index(label))
+
+    assert api.shape == script.shape == (224, 224)
+    assert api.max() > 0 and script.max() > 0
+    # The API scales the map before resizing it and the script after, so compare shapes only.
+    np.testing.assert_allclose(api / api.max(), script / script.max(), rtol=0, atol=1e-4)
+
+
 # ---- calibration ----
 
 
@@ -174,10 +194,10 @@ def api_with_raw_scores(api_bundle, monkeypatch):
     """A running API whose ensemble returns chosen raw scores; everything after is real."""
     raw = {"scores": np.full(len(DISEASES), 0.01)}
 
-    def fake_raw(image_bytes, config, models_by_arch):
-        return torch.tensor(raw["scores"], dtype=torch.float32)
+    def fake_scores(batch, config, models_by_arch, keep_feature_maps=False):
+        return torch.tensor(raw["scores"], dtype=torch.float32), []
 
-    monkeypatch.setattr(inference, "predict_ensemble_raw", fake_raw)
+    monkeypatch.setattr(inference, "score_batch", fake_scores)
     monkeypatch.setattr(rate_limit, "RATE_LIMITS", {"/predict": 10_000, "/gradcam": 10_000})
     monkeypatch.setenv("MODEL_BUNDLE_DIR", str(api_bundle))
     from src.api.main import app

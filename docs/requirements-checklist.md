@@ -20,7 +20,7 @@ Audit items: A1–A7
 | --- | --- | --- |
 | Load NIH ChestX-ray14 (112,120 images) | Met | [`src/data/dataset.py`](../src/data/dataset.py) `build_metadata` |
 | Parse DICOM metadata and pixels with pydicom; remove PHI, never store it | Met | [`src/api/dicom.py`](../src/api/dicom.py); [sample](../samples/README.md) with fake patient details |
-| Multi-hot encoding of 14 findings; "No Finding" handled separately | Met | [`src/data/labels.py`](../src/data/labels.py), [`tests/data/test_labels.py`](../tests/data/test_labels.py) |
+| Multi-hot encoding of 14 findings; "No Finding" handled separately | Met | [`src/data/labels.py`](../src/data/labels.py), used by `build_metadata` in [`src/data/dataset.py`](../src/data/dataset.py); [`tests/data/test_labels.py`](../tests/data/test_labels.py), [`tests/data/test_metadata.py`](../tests/data/test_metadata.py) |
 | Resize to 224 × 224 and ImageNet normalisation | Met | [`src/models/inference.py`](../src/models/inference.py), [`src/models/architectures.py`](../src/models/architectures.py), [golden test](../tests/models/test_preprocessing.py) |
 | CLAHE, with a before/after visibility analysis | Met | [CLAHE visibility](model-evaluation-results.md#clahe-visibility); code: `clahe_visibility_analysis` in [`src/data/dataset.py`](../src/data/dataset.py) |
 | Filter images that are too bright or too dark, and record the count | Met | `apply_quality_filter` in [`src/data/dataset.py`](../src/data/dataset.py); [`quality_filter_report.txt`](results/quality_filter_report.txt): 5 of 112,120 removed, all for low contrast |
@@ -67,7 +67,7 @@ Audit items: B5, B6, C1–C3
 | Mean AUROC ≥ 0.80 | Met | 0.8478 ([README](../README.md#targets)) |
 | Youden's J cutoff per finding | Met | In the model bundle; applied by the API and shown in the viewer |
 | Specificity at 90% sensitivity; sensitivity at 90% specificity | Met | [Operating points](model-evaluation-results.md#operating-points-for-screening-and-confirmation) |
-| Operating point for screening vs confirmation | Met | [Operating points](model-evaluation-results.md#operating-points-for-screening-and-confirmation), [README](../README.md#operating-points) |
+| Operating point for screening vs confirmation | Met | [Operating points](model-evaluation-results.md#operating-points-for-screening-and-confirmation), [README](../README.md#operating-points); selectable in the viewer and in `/predict` (`operating_point`) |
 | Reliability diagram | Met | [Calibration](model-evaluation-results.md#calibration) |
 | ECE ≤ 0.10, temperature scaling compared before and after | Met | 0.0854 → 0.0428 ([README](../README.md#calibration)) |
 | Mean AUROC by sex, age (0–40, 40–60, 60+) and view (PA/AP) | Met | [Subgroups](model-evaluation-results.md#subgroups), over all available and over the 13 shared findings |
@@ -82,7 +82,7 @@ Audit items: C4, D2
 
 | Requirement | Status | Where |
 | --- | --- | --- |
-| Grad-CAM on the last convolution layer | Met | [`src/models/inference.py`](../src/models/inference.py) |
+| Grad-CAM on the last convolution layer | Met | [`src/models/inference.py`](../src/models/inference.py): the last convolutional feature map, all 1,024 channels the classifier pools (#163) |
 | Heatmaps for positive findings | Met | Viewer: heatmap for any selected finding; the Top-1 heatmap loads first |
 | Overlay on the original image | Met | Viewer and PDF report |
 | At least 5 cases with activation outside the lungs | Met | 19 of 100 with the API heatmap, each categorised in [Activation outside the lungs](model-evaluation-results.md#activation-outside-the-lungs) |

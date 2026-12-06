@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | NIH ChestX-ray14(112,120장) 로드 | 충족 | [`src/data/dataset.py`](../src/data/dataset.py) `build_metadata` |
 | pydicom으로 DICOM 메타데이터와 픽셀 파싱, 개인식별정보(PHI) 제거 및 비저장 | 충족 | [`src/api/dicom.py`](../src/api/dicom.py), 가상의 환자 정보가 들어 있는 [샘플](../samples/README.md) |
-| 14개 소견의 Multi-hot Encoding, "No Finding" 별도 처리 | 충족 | [`src/data/labels.py`](../src/data/labels.py), [`tests/data/test_labels.py`](../tests/data/test_labels.py) |
+| 14개 소견의 Multi-hot Encoding, "No Finding" 별도 처리 | 충족 | [`src/data/labels.py`](../src/data/labels.py), [`src/data/dataset.py`](../src/data/dataset.py)의 `build_metadata`에서 사용; [`tests/data/test_labels.py`](../tests/data/test_labels.py), [`tests/data/test_metadata.py`](../tests/data/test_metadata.py) |
 | 224 × 224 리사이즈와 ImageNet 정규화 | 충족 | [`src/models/inference.py`](../src/models/inference.py), [`src/models/architectures.py`](../src/models/architectures.py), [골든 테스트](../tests/models/test_preprocessing.py) |
 | CLAHE 적용과 전후 시인성 분석 | 충족 | [CLAHE 시인성](model-evaluation-results.md#clahe-visibility), 코드: [`src/data/dataset.py`](../src/data/dataset.py)의 `clahe_visibility_analysis` |
 | 너무 밝거나 어두운 영상 필터링과 개수 기록 | 충족 | [`src/data/dataset.py`](../src/data/dataset.py)의 `apply_quality_filter`, [`quality_filter_report.txt`](results/quality_filter_report.txt): 112,120장 중 5장 제거, 모두 낮은 대비 |
@@ -67,7 +67,7 @@
 | Mean AUROC 0.80 이상 | 충족 | 0.8478([README](../README.ko.md#목표-달성)) |
 | 소견별 Youden's J 기준값 | 충족 | 모델 번들에 포함, API가 적용하고 뷰어에 표시 |
 | 민감도 90%에서의 특이도, 특이도 90%에서의 민감도 | 충족 | [운영점](model-evaluation-results.md#operating-points-for-screening-and-confirmation) |
-| 스크리닝 vs 확진 용도의 운영점 | 충족 | [운영점](model-evaluation-results.md#operating-points-for-screening-and-confirmation), [README](../README.ko.md#운영점) |
+| 스크리닝 vs 확진 용도의 운영점 | 충족 | [운영점](model-evaluation-results.md#operating-points-for-screening-and-confirmation), [README](../README.ko.md#운영점); 뷰어와 `/predict`(`operating_point`)에서 선택 가능 |
 | Reliability Diagram | 충족 | [확률 보정](model-evaluation-results.md#calibration) |
 | ECE 0.10 이하, Temperature Scaling 전후 비교 | 충족 | 0.0854 → 0.0428([README](../README.ko.md#확률-보정)) |
 | 성별, 연령대(0–40, 40–60, 60+), 촬영 방향(PA/AP)별 Mean AUROC | 충족 | [하위 집단](model-evaluation-results.md#subgroups), 사용 가능한 전체 소견과 공통 13개 소견 기준 |
@@ -82,7 +82,7 @@
 
 | 요구사항 | 상태 | 위치 |
 | --- | --- | --- |
-| 마지막 합성곱 레이어 대상 Grad-CAM | 충족 | [`src/models/inference.py`](../src/models/inference.py) |
+| 마지막 합성곱 레이어 대상 Grad-CAM | 충족 | [`src/models/inference.py`](../src/models/inference.py): 분류기가 사용하는 마지막 합성곱 특징 맵의 1,024개 채널 전체(#163) |
 | 양성 소견의 히트맵 | 충족 | 뷰어: 선택한 모든 소견의 히트맵, Top-1 히트맵을 먼저 불러옴 |
 | 원본 영상 위 오버레이 | 충족 | 뷰어와 PDF 보고서 |
 | 폐 영역을 벗어난 활성화 사례 5건 이상 | 충족 | API 히트맵으로 100건 중 19건, 각각 분류: [폐 밖 활성화](model-evaluation-results.md#activation-outside-the-lungs) |
