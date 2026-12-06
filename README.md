@@ -1,3 +1,5 @@
+[English](README.md) | [한국어](README.ko.md)
+
 # VisionX_CXR-CAD
 
 Multi-label chest X-ray disease detection using NIH ChestX-ray14, DenseNet-121, EfficientNet-B0, Grad-CAM, FastAPI, and Streamlit.
@@ -6,13 +8,47 @@ Multi-label chest X-ray disease detection using NIH ChestX-ray14, DenseNet-121, 
 
 **Try it:** [VisionX dashboard](https://visionx-viewer.onrender.com/) · [API status page](https://api.visionx.haanna.com/) · [API reference (Swagger UI)](https://api.visionx.haanna.com/docs)
 
-Upload a PNG, JPEG or DICOM chest X-ray. VisionX scores 14 findings, flags the ones above their cutoff, shows a Grad-CAM heatmap for any finding, and exports a Korean or English PDF report. Every requirement of the project brief is mapped to where it is met in the [requirements checklist](docs/requirements-checklist.md).
+![The VisionX viewer: an X-ray in split view with the Grad-CAM heatmap for Effusion, the 14 findings with scores and cutoffs, flagged findings and the PDF report button](docs/images/dashboard.png)
+
+Upload a PNG, JPEG or DICOM chest X-ray. VisionX scores 14 findings, flags the ones that reach their cutoff, shows a Grad-CAM heatmap for any finding, and exports a Korean or English PDF report. Every requirement of the project brief is mapped to where it is met in the [requirements checklist](docs/requirements-checklist.md).
+
+A Korean version of this README is available: [README.ko.md](README.ko.md).
+
+## Contents
+
+- [How it works](#how-it-works)
+- [Results](#results): [targets](#targets), [models](#model-comparison), [by finding](#performance-by-finding), [data](#data-preparation), [focal loss](#training-and-focal-loss), [operating points](#operating-points), [calibration](#calibration), [subgroups](#subgroups), [external validation](#external-validation-and-domain-shift), [Grad-CAM and errors](#grad-cam-and-error-analysis)
+- [Run with Docker](#run-with-docker)
+- [API](#api)
+- [Reproduce training and evaluation](#reproduce-training-and-evaluation)
+- [Limitations and future work](#limitations-and-future-work)
+- [Project structure](#project-structure)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Team](#team)
+- [Acknowledgements and license](#acknowledgements-and-license)
+
+## How it works
+
+```mermaid
+flowchart LR
+    U["Browser"] --> D["Streamlit dashboard<br/>(Render)"]
+    D -- "HTTPS: /predict, /gradcam" --> P["Caddy<br/>(HTTPS proxy)"]
+    P --> A["FastAPI service<br/>(Docker on a VPS)"]
+    A --> M["Ensemble<br/>5 DenseNet-121 + 5 EfficientNet-B0"]
+    H[("Hugging Face<br/>model bundle")] -. "downloaded and checksum-verified<br/>when the image is built" .-> A
+```
+
+1. **Upload:** the dashboard sends the X-ray to the API. It never loads the model itself: its image does not even contain PyTorch.
+2. **Prepare:** the API reads PNG, JPEG or DICOM. For DICOM it removes patient identifiers first. It then applies CLAHE, resizes to 224 × 224 and normalises the image.
+3. **Score:** ten models score the image and its horizontal flip, and their probabilities are averaged (soft voting). Each finding's score is then calibrated with its own temperature and compared with its own cutoff.
+4. **Explain:** for a selected finding, `/gradcam` averages Grad-CAM over the five DenseNet-121 models. The dashboard asks for scores first and heatmaps afterwards, so results appear quickly.
+
+Every merge to `main` deploys the API through GitHub Actions: tests and type checks, an image build, a check that the new image reproduces the recorded scores of a sample X-ray, a health check, and automatic rollback on failure. See the [API](docs/api/README.md) and [dashboard](docs/dashboard/README.md) documentation for details.
 
 ## Results
 
-Internal model performance was measured on the fixed NIH ChestX-ray14 test set of 16,724 images from 4,621 patients. Calibration temperatures and decision thresholds were fitted on out-of-fold predictions from the training set. AUROC and AUPRC are averaged over the 14 findings. The [model evaluation results](docs/model-evaluation-results.md) identify the checkpoints, test split and source exports for model bundle `2026_11_23_ensemble`.
-
-The results come from the training and evaluation code in [`src/`](src/), run with [the Colab notebook](notebooks/cxr_cad_colab.ipynb); the source files are in [`docs/results/`](docs/results/).
+All results are on the fixed NIH ChestX-ray14 test set: 16,724 images from 4,621 patients, never used for training, tuning or calibration. AUROC and AUPRC are averaged over the 14 findings. The full tables and figures are in the [model evaluation results](docs/model-evaluation-results.md), and the source files in [`docs/results/`](docs/results/).
 
 ### Targets
 
@@ -21,10 +57,10 @@ The results come from the training and evaluation code in [`src/`](src/), run wi
 | Mean AUROC | ≥ 0.80 | **0.8478** (ensemble) | [Model comparison](docs/model-evaluation-results.md#model-comparison) |
 | Calibration error (mean ECE) | ≤ 0.10 after temperature scaling | **0.0428** (0.0854 before scaling) | [Calibration](docs/model-evaluation-results.md#calibration) |
 | Inference time per image | ≤ 500 ms | **353 ms** server median for scores (p95 376 ms), 475 ms median end to end over HTTPS | [Benchmark](docs/performance/2026-12-05_03-03-33_43cb2c5.md) |
-| Subgroup gaps (sex, age, view) | Analyse causes of gaps ≥ 0.10 AUROC | Largest mean gap 0.025 (age 60+ vs 40–59, same 13 findings); 4 single-finding gaps reach 10% and are analysed | [Subgroups](docs/model-evaluation-results.md#subgroups) |
+| Subgroup gaps (sex, age, view) | Analyse causes of gaps ≥ 0.10 AUROC | Largest mean gap 0.025; 4 single-finding gaps reach 10% and are analysed | [Subgroups](docs/model-evaluation-results.md#subgroups) |
 | External validation | CheXpert or PadChest | CheXpert, 7 shared findings: 0.8536 vs 0.8589 on NIH | [External validation](docs/model-evaluation-results.md#external-validation) |
 
-The inference target is met by the scores. `/predict` also returns a Top-1 heatmap by default, which takes 658 ms on the server; the dashboard therefore asks for scores first (`include_heatmap=false`) and requests heatmaps separately. Timings come from 30 requests per mode against the production server; see the [benchmark report](docs/performance/2026-12-05_03-03-33_43cb2c5.md).
+The 500 ms target is met for scores. `/predict` also returns a Top-1 heatmap by default, which takes 658 ms on the server, so the dashboard asks for scores first (`include_heatmap=false`) and requests heatmaps separately. Timings come from 30 requests per mode against the production server.
 
 ### Model comparison
 
@@ -36,26 +72,47 @@ The inference target is met by the scores. `/predict` also returns a Top-1 heatm
 | EfficientNet-B0, 5 checkpoints averaged | 0.8411 | 0.8420 |
 | **VisionX ensemble: 5 DenseNet-121 + 5 EfficientNet-B0, soft voting** | 0.8475 | **0.8478** |
 
-Mean AUROC on the test set. Averaging five DenseNet-121 checkpoints adds 0.0125 AUROC over a single one, and adding EfficientNet-B0 adds a further 0.0023; the deployed ensemble is 0.0148 above a single DenseNet-121 checkpoint. Flip TTA adds about 0.003 to a single checkpoint but only 0.0003 to the full ensemble. AUPRC and standard deviations are in the [model comparison results](docs/model-evaluation-results.md#model-comparison).
+Mean test AUROC. The ensemble is 0.0148 above a single DenseNet-121 checkpoint; most of the gain comes from averaging the five folds. Flip TTA adds about 0.003 to a single checkpoint but only 0.0003 to the ensemble. Five-fold cross-validation gives a validation AUROC of 0.8322 ± 0.0031 for DenseNet-121 and 0.8274 ± 0.0027 for EfficientNet-B0. By finding, test AUROC ranges from 0.703 (Infiltration) to 0.939 (Hernia).
 
-Five-fold cross-validation, validation AUROC (mean ± std): DenseNet-121 **0.8322 ± 0.0031**, EfficientNet-B0 **0.8274 ± 0.0027**. The folds agree closely; see the [table for each fold](docs/model-evaluation-results.md#cross-validation).
+A controlled experiment on one fold ([notebook](notebooks/2026-12-05_resolution_clahe_experiments.ipynb)) found that removing CLAHE makes no measurable difference, and that training at 320 × 320 raises validation AUROC by 0.0052 (95% CI +0.0007 to +0.0103), mostly for small findings such as nodules, at 39% more CPU time per model. See [the experiment](docs/model-evaluation-results.md#resolution-and-clahe-experiment).
 
-**Resolution and CLAHE:** a controlled DenseNet-121 experiment on fold 0 ([notebook](notebooks/2026-12-05_resolution_clahe_experiments.ipynb)) retrained the deployed settings, the same without CLAHE, and the same at 320 × 320. Removing CLAHE made no measurable difference. Training at 320 px raised validation AUROC by 0.0052 (95% CI +0.0007 to +0.0103) and test AUROC by 0.0046, with the largest gains for small findings (Nodule +0.030, Pneumonia +0.019), at 39% more CPU time per model. The deployed model keeps 224 px with CLAHE; 320 px is the most promising next step. See the [resolution and CLAHE experiment](docs/model-evaluation-results.md#resolution-and-clahe-experiment).
+### Performance by finding
 
-The [ensemble results per finding](docs/model-evaluation-results.md#ensemble-results-per-finding) show test counts, AUROC and AUPRC for all 14 findings. AUROC ranges from 0.7031 for Infiltration to 0.9386 for Hernia, which had 43 positive test images. For a single DenseNet-121 checkpoint by finding, see variant R of the [resolution and CLAHE experiment](docs/model-evaluation-results.md#resolution-and-clahe-experiment).
+Ensemble on the test set. ECE is after temperature scaling; sources: [`per_class_metrics.csv`](docs/results/per_class_metrics.csv), [`calibration_per_class.csv`](docs/results/calibration_per_class.csv).
+
+| Finding | Test positives | AUROC | AUPRC | ECE after scaling |
+| --- | --- | --- | --- | --- |
+| Hernia | 43 | 0.939 | 0.365 | 0.002 |
+| Emphysema | 417 | 0.935 | 0.398 | 0.017 |
+| Cardiomegaly | 426 | 0.921 | 0.292 | 0.039 |
+| Edema | 333 | 0.902 | 0.181 | 0.053 |
+| Effusion | 1,935 | 0.890 | 0.536 | 0.107 |
+| Pneumothorax | 810 | 0.886 | 0.347 | 0.047 |
+| Mass | 835 | 0.857 | 0.339 | 0.037 |
+| Fibrosis | 281 | 0.833 | 0.123 | 0.011 |
+| Consolidation | 692 | 0.829 | 0.174 | 0.036 |
+| Pleural_Thickening | 497 | 0.823 | 0.151 | 0.040 |
+| Atelectasis | 1,691 | 0.814 | 0.350 | 0.063 |
+| Pneumonia | 220 | 0.771 | 0.047 | 0.017 |
+| Nodule | 930 | 0.767 | 0.233 | 0.016 |
+| Infiltration | 2,941 | 0.703 | 0.337 | 0.112 |
+| **Mean** | | **0.848** | **0.277** | **0.043** |
+
+AUPRC depends on how common a finding is, so it is low for rare findings such as Pneumonia (1.3% of test images) even when AUROC is reasonable. Infiltration, the most common and the noisiest NIH label, has the lowest AUROC.
 
 ### Data preparation
 
-- **Dataset:** NIH ChestX-ray14, 112,120 images from 30,805 patients. 14 findings are multi-hot encoded; "No Finding" is a row with all 14 labels at 0.
-- **Quality filter:** images that are too dark, too bright or too flat (mean brightness outside 20–235, or standard deviation below 10) are removed. 5 images were removed, all for low contrast, leaving 112,115 ([report and histogram](docs/model-evaluation-results.md#model-and-split)).
-- **Split:** by patient, 85% train (95,391 images, 26,184 patients) and 15% fixed test (16,724 images, 4,621 patients), then 5-fold GroupKFold inside train. The [leakage check](docs/results/leakage_check.txt) confirms that no patient is in two sets, for the test split and for every fold.
-- **Preprocessing:** CLAHE (clip limit 2.0, 8 × 8 tiles), resize to 224 × 224, ImageNet normalisation. DICOM files are read with pydicom, and patient identifiers are removed before anything else happens.
-- **Prevalence:** from 17.7% (Infiltration) down to 0.2% (Hernia); 53.8% of images have no finding. The loss weights each finding by the square root of its negative-to-positive ratio, so rare findings count more without Hernia (ratio 517) dominating. Findings often co-occur, most often Effusion with Infiltration (4,000 images). See the [prevalence table and co-occurrence heatmap](docs/model-evaluation-results.md#data-preparation).
-- **CLAHE:** measured on NIH lesion boxes, CLAHE improved lesion contrast in about half of Effusion and Nodule cases and worsened it in the rest, and lowered it in 88% of Cardiomegaly cases, where the box covers a large structure. See the [CLAHE visibility comparison](docs/model-evaluation-results.md#clahe-visibility).
+- **Dataset:** NIH ChestX-ray14, 112,120 images from 30,805 patients. The 14 findings are multi-hot encoded; "No Finding" is a row with all 14 labels at 0.
+- **Quality filter:** removes images that are too dark, too bright or too flat. It removed 5 images, all for low contrast, leaving 112,115.
+- **Split:** by patient, 85% train and 15% fixed test, then 5-fold GroupKFold inside train. A [leakage check](docs/results/leakage_check.txt) confirms that no patient is in two sets.
+- **Preprocessing:** CLAHE (clip limit 2.0, 8 × 8 tiles), resize to 224 × 224, ImageNet normalisation.
+- **Prevalence:** from 17.7% (Infiltration) to 0.2% (Hernia); 53.8% of images have no finding. The loss weights each finding by the square root of its negative-to-positive ratio, so rare findings count more without Hernia (ratio 517) dominating.
+
+The [prevalence table, co-occurrence heatmap and CLAHE visibility comparison](docs/model-evaluation-results.md#data-preparation) are in the evaluation results.
 
 ### Training and focal loss
 
-DenseNet-121 (ImageNet weights) with a 14-output sigmoid head, a hand-written focal loss with class weights from prevalence, AdamW with cosine annealing, and early stopping on validation AUROC (patience 5). EfficientNet-B0 is trained the same way.
+DenseNet-121 (ImageNet weights) with a 14-output sigmoid head, a hand-written focal loss with class weights, AdamW with cosine annealing, and early stopping on validation AUROC (patience 5). EfficientNet-B0 is trained the same way.
 
 | Focal loss γ | Mean AUROC | Mean AUPRC | ECE | Reading |
 | --- | --- | --- | --- | --- |
@@ -63,71 +120,65 @@ DenseNet-121 (ImageNet weights) with a 14-output sigmoid head, a hand-written fo
 | 1 | 0.8307 | 0.2666 | 0.152 | Same ranking, calibration much worse |
 | 2 | 0.8249 | 0.2511 | 0.215 | Ranking and calibration both worse |
 
-Validation results of DenseNet-121 on fold 0. Focal loss did not help here: the class weights already handle the imbalance, many of the "hard" examples it emphasises are NIH label errors, and pushing confident scores toward the middle nearly triples the calibration error at γ = 2. See the [γ experiment](docs/model-evaluation-results.md#focal-loss-γ-experiment).
+Validation results of DenseNet-121 on fold 0. Focal loss did not help: the class weights already handle the imbalance, and many of the "hard" examples it emphasises are NIH label errors. See the [γ experiment](docs/model-evaluation-results.md#focal-loss-γ-experiment).
 
 ### Operating points
 
-Each finding has three cutoffs, chosen on out-of-fold validation predictions, never on the test set:
+Each finding has three cutoffs, chosen on out-of-fold predictions, never on the test set:
 
-| Criterion | Use | Why |
-| --- | --- | --- |
-| Youden's J (maximum sensitivity + specificity − 1) | Default in the viewer | Balanced trade-off for a reading aid |
-| Sensitivity 90% | Screening, such as routine check-ups | Missing a disease costs more than a follow-up test; more false positives are accepted |
-| Specificity 90% | Confirming a suspected finding | Avoids unnecessary tests and patient anxiety; some positives may be missed |
+| Criterion | Use | Mean sensitivity | Mean specificity | Mean PPV | Mean NPV |
+| --- | --- | --- | --- | --- | --- |
+| Youden's J | Default in the viewer: a balanced reading aid | 0.771 | 0.777 | 0.142 | 0.979 |
+| Sensitivity 90% | Screening: missing a disease costs more than a follow-up test | 0.917 | 0.543 | 0.098 | 0.989 |
+| Specificity 90% | Confirming a suspected finding: fewer unnecessary tests | 0.584 | 0.903 | 0.208 | 0.971 |
 
-The [dashboard cutoff table](docs/model-evaluation-results.md#dashboard-cutoffs) gives the Youden's J cutoff, sensitivity, specificity and PPV for all 14 findings. In [one Effusion example](docs/model-evaluation-results.md#worked-example), the viewer flagged a score of 0.7543 against a cutoff of 0.3147. The NIH reference label was positive. At the 90% sensitivity cutoff, mean specificity falls to 0.543 but an image below the cutoff is negative 98.9% of the time, which suits screening. At the 90% specificity cutoff, mean PPV rises from 0.098 to 0.208 but sensitivity falls to 0.584, so a negative result should not rule a finding out. All three operating points, with NPV, are in the [operating point table](docs/model-evaluation-results.md#operating-points-for-screening-and-confirmation).
+For screening, an image below the cutoff is negative 98.9% of the time, at the cost of flagging about half of the negative images. For confirmation, PPV roughly doubles, but a negative result should not rule a finding out. PPV stays low for rare findings at every cutoff. See the [operating points for each finding](docs/model-evaluation-results.md#operating-points-for-screening-and-confirmation).
 
 ### Calibration
 
-Temperature scaling, fitted separately for each finding on out-of-fold predictions, lowered the mean expected calibration error (ECE) from 0.0854 to 0.0428, and lowered it for every one of the 14 findings. The maximum calibration error (MCE) increased, so the improvement is on average rather than in every score range: the [reliability diagram](docs/results/reliability_diagram.png) shows most curves moving toward the diagonal at low scores, while the few highest-score bins still overestimate.
+Temperature scaling, fitted per finding on out-of-fold predictions, lowered the mean expected calibration error (ECE) from 0.0854 to 0.0428, and lowered it for all 14 findings. The maximum calibration error rose, because the few highest-score bins still overestimate. See the [reliability diagram](docs/results/reliability_diagram.png).
 
 ### Subgroups
-
-The evaluation compares held-out test images by sex (male, female), age (0–39, 40–59, 60+) and view (PA, AP). Mean AUROC against the largest group of each factor:
 
 | Factor | Groups (mean AUROC) | Largest gap |
 | --- | --- | --- |
 | Sex | Male 0.8552 · Female 0.8392 | 0.016 |
-| Age | 0–39 0.8529 · 40–59 0.8405 · 60+ 0.8160 | 0.025 (0.037 between 0–39 and 60+) |
+| Age | 0–39 0.8529 · 40–59 0.8405 · 60+ 0.8160 | 0.025 |
 | View | PA 0.8292 · AP 0.8271 | 0.002 |
 
-Means are over the 13 findings every group shares (Hernia has no positive image in some groups); over all available findings the PA/AP gap looked larger (0.012) only because of Hernia. No mean gap comes close to 0.10 AUROC. By finding, four gaps reach 10%: Infiltration is harder on PA than AP images (0.639 vs 0.734), Fibrosis is harder in women and in patients over 60, and Pneumonia is harder at ages 40–59 than over 60. Few positive images per group (Fibrosis and Pneumonia have under 300 in total) are the most likely cause; the [subgroup analysis](docs/model-evaluation-results.md#findings-with-a-gap-of-10-or-more) gives the other likely causes.
+Age and view means use the 13 findings every group shares; sex means use all 14. No mean gap comes close to 0.10 AUROC. By finding, four gaps reach 10% (Infiltration by view, Fibrosis by sex and age, Pneumonia by age); few positive images per group is the most likely cause. See the [subgroup analysis](docs/model-evaluation-results.md#subgroups).
 
 ### External validation and domain shift
 
-On 202 frontal images from the CheXpert validation set, the ensemble scored 0.8536 mean AUROC on the 7 findings both datasets share, against 0.8589 on NIH for the same findings: a drop of 0.0053. The sample is small, so results for individual findings are not reliable.
+On 202 frontal images of the CheXpert validation set, the ensemble scored 0.8536 mean AUROC on the 7 shared findings, against 0.8589 on NIH. The mean barely drops, but individual findings move in both directions (Cardiomegaly −0.067, Consolidation +0.089), and the NIH calibration does not transfer (ECE 0.119 → 0.132 with the NIH temperatures). Causes of the shift:
 
-Sources of domain shift between the two datasets:
+1. **Hospital and equipment:** NIH Clinical Center vs Stanford Hospital, with different scanners and acquisition settings.
+2. **Labels:** NIH labels were mined from reports; each CheXpert validation label is the majority vote of three board-certified radiologists ([CheXpert paper](https://arxiv.org/abs/1901.07031)).
+3. **Patients:** the CheXpert images come from much sicker patients: Cardiomegaly is 13 times and Edema 10 times as common. AUROC does not depend on prevalence, but calibrated scores and PPV do.
+4. **Image processing:** resolution, format and contrast differ, though after resizing to 224 × 224 brightness and contrast are almost the same.
 
-1. **Hospital and equipment:** NIH images come from the NIH Clinical Center; CheXpert comes from Stanford Hospital, with different scanners and acquisition settings.
-2. **Labels:** NIH labels were mined automatically from radiology reports, while each CheXpert validation label is the majority vote of three board-certified radiologists ([CheXpert paper](https://arxiv.org/abs/1901.07031)). The external test therefore has cleaner labels than the NIH test, so part of any difference can come from NIH label noise rather than from the model.
-3. **Patients and views:** the CheXpert validation images come from much sicker patients. Cardiomegaly is 13 times as common as in the NIH test set (32.7% vs 2.5%), Edema 10 times (20.8% vs 2.0%) and Atelectasis almost 4 times. AUROC is not affected by prevalence, but calibrated scores and PPV are, which is why the NIH calibration does not transfer.
-4. **Image processing:** the datasets differ in resolution, file format and contrast processing. After resizing to 224 × 224 the difference is small: mean intensity 132 vs 134, standard deviation 63 vs 68 ([domain shift statistics](docs/model-evaluation-results.md#external-validation)).
-
-By finding, Cardiomegaly (-0.067), Edema and Pneumothorax drop on CheXpert while Consolidation and Atelectasis rise, so the small mean drop hides shifts in both directions. Calibration does not transfer: applying the NIH temperatures raises CheXpert's mean ECE from 0.119 to 0.132. See the [external validation results](docs/model-evaluation-results.md#external-validation). The CheXpert validation set is small (202 frontal images); the notebook can also sample 5,000 images from the CheXpert training set, whose labels come from a report labeller.
+See the [external validation results](docs/model-evaluation-results.md#external-validation).
 
 ### Grad-CAM and error analysis
 
-Heatmaps use Grad-CAM on the last convolution layer of DenseNet-121, averaged over the five folds. EfficientNet-B0 is not included in the heatmap. The scores use flip TTA, but the heatmaps are computed on the original image only, so the left/right position of findings such as Cardiomegaly is not mixed with the flipped view.
+Heatmaps are Grad-CAM at the last convolution of DenseNet-121, averaged over the five folds, computed on the original image only, so flip TTA does not mix up left and right.
 
-On 100 flagged test images, **19 heatmaps** had more than half of their strong activation outside the lungs, estimated with an automatic lung segmentation. Reviewing each one:
+- **Error cases:** the six most confident false positives and false negatives, at the Youden's J cutoff:
 
-- **12 point at something unrelated to the finding** (12% of the flagged images): the upper abdomen below the diaphragm (6, mostly Fibrosis), the image border (4), a bone or a device (1 each). These are possible shortcuts.
-- **They mostly come with weak flags.** Half of them score 0.05 or less, just above the very low Fibrosis and Hernia cutoffs. Of the 7 outside cases scored above 0.5, five point at plausible places: the pleura, the lung base, the chest wall or the lung itself.
-- **The rest are plausible** (7): the pleura for Pleural_Thickening and Effusion, the area of a hiatal hernia, the chest wall, or lung that the mask missed.
+  | Case | Finding | Score | NIH label | Heatmap | Reading |
+  | --- | --- | --- | --- | --- | --- |
+  | FP-1, FP-2 | Hernia | 0.99 | Nodule; No Finding | Behind the heart, on two images of one patient | Likely label error: a hiatal hernia appears to be there |
+  | FP-3 | Emphysema | 0.99 | No Finding | Right lung and chest wall | Report wording: air in the chest wall (subcutaneous emphysema) |
+  | FP-4 | Emphysema | 0.99 | No Finding | Upper lungs, over lines and wires | Possible shortcut on an intensive-care image |
+  | FP-5, FP-6 | Cardiomegaly | 1.00 | No Finding | Heart | Likely label error: the heart appears enlarged |
+  | FN-1 to FN-6 | Infiltration, Effusion, Atelectasis (2 each) | 0.0002–0.016 | Positive | Image border and shoulders: noise, as at any near-zero score | Lungs appear clear: likely label errors, or too subtle at 224 px |
 
-See [activation outside the lungs](docs/model-evaluation-results.md#activation-outside-the-lungs), which also compares the first, single-fold run.
+  ![Grad-CAM of the six most confident false positives](docs/results/error_cases_fp.png)
 
-The six most confident false positives and six most confident false negatives were reviewed on their Grad-CAM heatmaps (see [error cases](docs/model-evaluation-results.md#error-cases)):
+- **Activation outside the lungs:** on 100 flagged test images, 19 heatmaps are mostly outside an automatic lung mask. 12 of them point at the upper abdomen, the image border, a bone or a device, which suggests shortcuts, but they come mostly with weak flags (half score 0.05 or less). The other 7 point at plausible places such as the pleura.
+- **Emphysema** seems to react to air in the chest wall as well as in the lung.
 
-- **Most look like label errors.** For four of the false positives, the heatmap sits on the right anatomy and the image appears to show the finding: an enlarged heart for Cardiomegaly, and the area behind the heart for Hernia, flagged on two images of the same patient. For the false negatives, the lungs appear clear.
-- **One possible shortcut:** an Emphysema false positive on an intensive-care image, with activation over tubes and wires.
-- **Report wording:** an Emphysema false positive appears to show air in the chest-wall soft tissue (subcutaneous emphysema), which the report-mined label can also match.
-- **Heatmaps of near-zero scores are noise.** For missed findings they light up image corners and borders, so they say nothing about where the model looked.
-
-These readings are not a radiologist's. The suggested improvements are to review errors close to the cutoff, have test labels checked by a radiologist, train at a higher resolution, and mask the area outside the lungs.
-
-Both analyses use the API's heatmap and can be repeated with the [re-run notebook](notebooks/2026-12-06_gradcam_rerun.ipynb). The suggested next steps are to mask or crop the area outside the lungs during training and to review the very low cutoffs of Hernia and Fibrosis.
+These readings are not a radiologist's. See the [error cases](docs/model-evaluation-results.md#error-cases) and [activation outside the lungs](docs/model-evaluation-results.md#activation-outside-the-lungs); both can be repeated with the [re-run notebook](notebooks/2026-12-06_gradcam_rerun.ipynb).
 
 ## Run with Docker
 
@@ -187,6 +238,55 @@ These steps were last checked on December 6, 2026, on a Mac with Docker Desktop.
 
 For development, `make download-models` downloads the same bundle into `models/` using the values in `.env`, and `make docker-up` starts the API and dashboard with the repository mounted (see [`compose.yaml`](compose.yaml)).
 
+## API
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/health` | Whether the model is loaded (a warm-up prediction runs at startup) |
+| POST | `/predict` | Scores for the 14 findings, flagged findings, Top-1 finding, cutoffs and, by default, the Top-1 heatmap as Base64 PNG |
+| POST | `/gradcam` | The heatmap for one finding, by upload or by the `image_id` from `/predict` |
+| GET | `/docs` | Swagger UI, generated from the Pydantic schemas |
+
+How the dashboard uses the API: scores first, then a heatmap for each finding the user selects, without uploading the X-ray again.
+
+```mermaid
+sequenceDiagram
+    participant D as Dashboard
+    participant A as FastAPI
+    participant M as Ensemble
+    D->>A: POST /predict?include_heatmap=false (X-ray file)
+    A->>A: Check the file, read PNG/JPEG/DICOM, remove DICOM patient identifiers
+    A->>M: Preprocess (CLAHE, 224 × 224), 10 models × 2 views (flip TTA)
+    M-->>A: Average probabilities
+    A->>A: Per-finding temperature scaling and cutoffs
+    A-->>D: Scores, flagged findings, Top-1, cutoffs, image_id
+    D->>A: POST /gradcam?disease=Effusion&image_id=…
+    A->>M: Grad-CAM of the 5 DenseNet-121 models, averaged
+    A-->>D: Heatmap layer (PNG, Base64)
+```
+
+`/predict` and `/gradcam` accept PNG, JPEG and uncompressed DICOM up to 10 MB. Invalid files get a 400, 413 or 415 with a reason. The response of `/predict?include_heatmap=false` for the [sample DICOM](samples/README.md), shortened:
+
+```json
+{
+  "schema_version": "1.0",
+  "model_version": "2026_11_23_ensemble",
+  "scores": { "Atelectasis": 0.396, "Effusion": 0.853, "Mass": 0.190, "Consolidation": 0.132, "Cardiomegaly": 0.002 },
+  "detected_diseases": [
+    { "name": "Atelectasis", "score": 0.396 },
+    { "name": "Effusion", "score": 0.853 },
+    { "name": "Mass", "score": 0.190 },
+    { "name": "Consolidation", "score": 0.132 }
+  ],
+  "top1": { "name": "Effusion", "score": 0.853, "detected": true },
+  "heatmap_base64": null,
+  "thresholds_applied": true,
+  "cutoffs": { "Atelectasis": 0.166, "Effusion": 0.315, "Mass": 0.090, "Consolidation": 0.063, "Cardiomegaly": 0.047 }
+}
+```
+
+The full response also has all 14 scores and cutoffs, `inference_time_ms` and an `image_id`. A finding is flagged when its score reaches its cutoff, so a low score can be flagged (Consolidation, 0.13) while a higher one is not. Requests are rate-limited per visitor. See the [API reference](docs/api/endpoints.md).
+
 ## Reproduce training and evaluation
 
 The training and evaluation code is in [`src/`](src/), and [`notebooks/cxr_cad_colab.ipynb`](notebooks/cxr_cad_colab.ipynb) runs it end to end on a Google Colab GPU: data preparation, the focal-loss γ experiment, 5-fold cross-validation of both architectures, evaluation on the fixed test set, Grad-CAM analysis and external validation. The [notebook guide](notebooks/README.md) lists what to download, the two paths to set, and which output file feeds each part of the results above.
@@ -197,7 +297,26 @@ To score a single image outside the API with the checkpoints of a training run (
 python -m src.models.predict --image samples/sample-xray.dcm --work-dir <WORK_DIR> --model-version 2026_11_23_ensemble
 ```
 
-## Project Structure
+## Limitations and future work
+
+**Limitations**
+
+- **Labels:** every metric is measured against NIH labels mined from radiology reports. Many of the most confident errors look like label errors, so the numbers are not clinical performance.
+- **Possible shortcuts:** 12 of 100 flagged images have heatmaps that point at the abdomen, the image border, a bone or a device, mostly for weak Fibrosis and Hernia flags.
+- **Very low cutoffs:** Hernia's cutoff is 0.0013 and Fibrosis's 0.014, so near-zero scores can be flagged.
+- **External validation** used 202 CheXpert images; results for individual findings are not reliable, and the NIH calibration does not transfer to another hospital.
+- **Experiments** (γ, resolution, CLAHE) used one fold and one training run each.
+- **Heatmaps** explain the five DenseNet-121 models only, not EfficientNet-B0, and were reviewed by students, not radiologists.
+
+**Future work**
+
+- Train at 320 × 320 for all folds, which helped small findings, then refit the temperatures and cutoffs and recheck the 500 ms target.
+- Mask or crop the area outside the lungs during training to reduce shortcuts.
+- Review the Hernia and Fibrosis cutoffs, and recalibrate before using the model on another hospital's images.
+- Have a radiologist check a sample of labels and heatmaps.
+- Bonus tasks not attempted: uncertainty estimation (Monte Carlo dropout), a Vision Transformer, and rejecting images that are not chest X-rays.
+
+## Project structure
 
 ```text
 src/
@@ -210,31 +329,28 @@ src/
   dashboard/    Streamlit dashboard
 tests/          automated tests (mirror the src/ layout)
 configs/        label order, preprocessing baseline, split settings, recorded model scores
-notebooks/      Colab notebook that runs the training and evaluation pipeline
+notebooks/      Colab notebooks: training and evaluation pipeline, resolution and CLAHE experiment, Grad-CAM re-run
 scripts/        model download, benchmark, sample DICOM and smoke-check scripts
 samples/        synthetic DICOM sample with fake patient details
 deploy/         production Compose file for the VPS
-docs/           project, API, dashboard and workflow documentation
+docs/           project, API, dashboard and workflow documentation; evaluation results in docs/results/
 data/           local datasets — ignored by Git
 models/         local weights and checkpoints — ignored by Git
 ```
 
 Datasets, model weights (`*.pt`, `*.pth`, `*.ckpt`, `*.onnx`), and generated outputs (`outputs/`, `predictions/`, `gradcam_outputs/`, `runs/`, `wandb/`) are excluded by `.gitignore`. Never commit patient data.
 
-## Documentation
+## Development
 
-| Guide | Contents |
-| --- | --- |
-| [Documentation index](docs/README.md) | Overview of the project guides |
-| [Requirements checklist](docs/requirements-checklist.md) | Each project requirement and where it is met |
-| [API](docs/api/README.md) | Architecture, endpoints, model management, configuration, security, and operations |
-| [Streamlit dashboard](docs/dashboard/README.md) | Architecture, user workflow, local development, configuration, and troubleshooting |
-| [Deployment overview](docs/deployment.md) | API and dashboard hosting and deployment |
-| [Dataset](docs/dataset/nih-chestxray14.md) | NIH ChestX-ray14 dataset documentation |
-| [GitHub workflow](docs/github-workflow/README.md) | Contribution and collaboration conventions |
-| [Performance benchmarks](docs/performance/README.md) | Running benchmarks, interpreting timings, and comparing deployments |
+### Dev Container
 
-## Development commands
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and make sure it is running.
+2. Install [VS Code](https://code.visualstudio.com/) and the **Dev Containers** extension.
+3. Clone the repository and open the folder in VS Code.
+4. Press `F1` and select **Dev Containers: Reopen in Container**.
+5. Wait for the first build to finish. Python and all dependencies are then available in the container.
+
+### Commands
 
 Run these from the repository root inside the Dev Container:
 
@@ -267,11 +383,45 @@ Ruff and mypy use the settings in `pyproject.toml`.
 Dependencies are installed during the container build, so `make install`
 is usually only needed after changing `requirements.txt`.
 
-## API performance benchmark
+### Configuration
+
+Settings are kept out of the code: deployment values and secrets in `.env` (template: [`.env.example`](.env.example)), API limits in [`src/api/config.py`](src/api/config.py), dashboard settings in [`src/dashboard/settings.py`](src/dashboard/settings.py), and training and evaluation settings in [`src/config.py`](src/config.py), whose paths can be set with environment variables. The model bundle carries its own preprocessing, temperatures and cutoffs in `inference_config.json`. See [API configuration](docs/api/configuration.md) and [dashboard configuration](docs/dashboard/configuration.md).
+
+### Tests
+
+More than 200 pytest tests cover preprocessing, multi-hot label encoding, the API response schemas and errors, DICOM handling, ensemble calibration and cutoffs, rate limits and the dashboard's API client. Every pull request runs them with Ruff and mypy in CI, and every deploy additionally checks that the real model reproduces the recorded scores of a sample X-ray.
+
+### API performance benchmark
 
 `make benchmark-api` measures the deployed API in two modes, with and without the Top-1 heatmap, and writes a dated report to [`docs/performance/`](docs/performance/). It needs `API_URL` and `BENCHMARK_COMMIT`; see the [benchmark guide](docs/performance/README.md) for options and how to read the timings.
 
-## Contributing
+## Documentation
+
+| Guide | Contents |
+| --- | --- |
+| [Documentation index](docs/README.md) | Overview of the project guides |
+| [Requirements checklist](docs/requirements-checklist.md) | Each project requirement and where it is met |
+| [Model evaluation results](docs/model-evaluation-results.md) | Full evaluation tables and figures for the deployed model |
+| [API](docs/api/README.md) | Architecture, endpoints, model management, configuration, security, and operations |
+| [Streamlit dashboard](docs/dashboard/README.md) | Architecture, user workflow, local development, configuration, and troubleshooting |
+| [Deployment overview](docs/deployment.md) | API and dashboard hosting and deployment |
+| [Dataset](docs/dataset/nih-chestxray14.md) | NIH ChestX-ray14 dataset documentation |
+| [GitHub workflow](docs/github-workflow/README.md) | Contribution and collaboration conventions |
+| [Performance benchmarks](docs/performance/README.md) | Running benchmarks, interpreting timings, and comparing deployments |
+
+### Deployment
+
+VisionX deploys the dashboard and inference API separately:
+
+- **Streamlit dashboard on Render:** [Dashboard deployment guide](docs/dashboard/deployment.md).
+- **FastAPI inference service on a VPS:** [API deployment guide](docs/api/deployment.md).
+- **Model bundles hosted on Hugging Face:** [Model management guide](docs/api/model-management.md).
+
+The dashboard connects to the API through its `API_URL` environment variable. See the [deployment overview](docs/deployment.md) for deployment order and verification.
+
+Running the API locally requires a compatible model bundle. To develop the dashboard against an existing API, set `API_URL` before running `make dashboard`. To run both locally, see [Run with Docker](#run-with-docker).
+
+### Contributing
 
 Before starting a task, read the [GitHub Workflow Guides](docs/github-workflow/README.md) for commit style, task creation, branch naming, pull requests, reviews, and conflict resolution.
 
@@ -295,22 +445,12 @@ We are a team of Computer Science and Engineering students at Sogang University 
 | Mukhiddinova Malika | [likamuradovna](https://github.com/likamuradovna) | First `/health` and `/predict` endpoints with upload checks; audit of the capstone requirements; Korean translation of the dashboard documentation; presentation preparation and presenting |
 | Sadullaeva Madina | [madina1727](https://github.com/madina1727) | Repository structure; pytest tests for preprocessing, label encoding and API schemas; API error tests and real-model check; PDF report, DICOM upload and viewer zoom controls; Docker guide in the README; presentation preparation; meeting notes |
 
-## Dev Container setup
+## Acknowledgements and license
 
-1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and make sure it is running.
-2. Install [VS Code](https://code.visualstudio.com/) and the **Dev Containers** extension.
-3. Clone the repository and open the folder in VS Code.
-4. Press `F1` and select **Dev Containers: Reopen in Container**.
-5. Wait for the first build to finish. Python and all dependencies are then available in the container.
+- **NIH ChestX-ray14:** X. Wang, Y. Peng, L. Lu, Z. Lu, M. Bagheri and R. M. Summers, "ChestX-ray8: Hospital-scale Chest X-ray Database and Benchmarks on Weakly-Supervised Classification and Localization of Common Thorax Diseases", CVPR 2017. Images and labels from the NIH Clinical Center.
+- **CheXpert:** J. Irvin et al., "CheXpert: A Large Chest Radiograph Dataset with Uncertainty Labels and Expert Comparison", AAAI 2019. Used for external validation only.
+- **Lung segmentation** for the Grad-CAM analysis: [TorchXRayVision](https://github.com/mlmed/torchxrayvision).
+- **Pretrained weights:** DenseNet-121 and EfficientNet-B0 ImageNet weights from torchvision.
 
-## Deployment
+The code is released under the [MIT License](LICENSE). The datasets keep their own terms of use and are not stored in this repository. The only X-ray images here are the dashboard's sample image (with a DICOM copy that carries fake patient details) and the figures in `docs/results/` and `docs/images/`.
 
-VisionX deploys the dashboard and inference API separately:
-
-- **Streamlit dashboard on Render:** [Dashboard deployment guide](docs/dashboard/deployment.md).
-- **FastAPI inference service on a VPS:** [API deployment guide](docs/api/deployment.md).
-- **Model bundles hosted on Hugging Face:** [Model management guide](docs/api/model-management.md).
-
-The dashboard connects to the API through its `API_URL` environment variable. See the [deployment overview](docs/deployment.md) for deployment order and verification.
-
-Running the API locally requires a compatible model bundle. To develop the dashboard against an existing API, set `API_URL` before running `make dashboard`. To run both locally, see [Run with Docker](#run-with-docker).
