@@ -427,10 +427,10 @@ API를 로컬에서 실행하려면 호환되는 모델 번들이 필요합니�
 
 | 팀원 | GitHub | 기여 |
 | --- | --- | --- |
-| Ha Anna Maria (팀 리더) | [ha-anna](https://github.com/ha-anna) | 프로덕트 오너 및 프로젝트 관리: 작업 계획과 정리, 풀 리퀘스트 리뷰; 프로젝트 구성과 GitHub 워크플로; Dev Container와 Docker; FastAPI 서비스와 앙상블 추론; Streamlit 대시보드와 뷰어 재설계; 소견별 Grad-CAM; Render와 Hostinger VPS 배포(HTTPS, CI/CD); 보안 강화, 성능 개선과 벤치마크; API와 대시보드 문서 |
-| Maksutova Aibike | [bimoonity](https://github.com/bimoonity) | NIH ChestX-ray14 데이터셋 조사와 문서화; 영상 전처리 안내서와 그림; 대시보드 재설계와 문서화; 발표 준비 |
-| Zaripov Damir | [dkapro](https://github.com/dkapro) | 프로젝트 의존성과 첫 Dockerfile; 데이터 전처리; Colab에서의 모델 학습; 모델 테스트와 평가; 저장소의 데이터 준비, 학습, 평가, Grad-CAM 분석, 예측 파이프라인; 재현 가능한 평가 파이프라인 조사 |
-| Mukhiddinova Malika | [likamuradovna](https://github.com/likamuradovna) | 업로드 검사를 포함한 첫 `/health`, `/predict` 엔드포인트; 캡스톤 요구사항 점검; 대시보드 문서의 한국어 번역; 발표 준비와 발표 |
+| Ha Anna Maria (팀 리더) | [ha-anna](https://github.com/ha-anna) | 프로덕트 오너 및 프로젝트 관리: 작업 계획과 정리, 풀 리퀘스트 리뷰; 프로젝트 구성, GitHub 워크플로, Dev Container와 Docker; FastAPI 서비스와 앙상블 추론; Streamlit 대시보드와 뷰어 재설계 구현; 소견별 Grad-CAM; PDF 보고서와 DICOM 업로드(Madina와 공동); Render와 Hostinger VPS 배포(HTTPS, CI/CD); 테스트와 CI, 보안 강화, 성능 개선과 벤치마크; 최종 평가 결과와 Grad-CAM 오류 및 지름길 학습 분석; README, 요구사항 체크리스트, API와 대시보드 문서; 한국어 번역 스타일 가이드 |
+| Maksutova Aibike | [bimoonity](https://github.com/bimoonity) | NIH ChestX-ray14 데이터셋 조사와 문서화; 영상 전처리 안내서와 그림; 대시보드 재설계 디자인과 문서화; 발표 준비 |
+| Zaripov Damir | [dkapro](https://github.com/dkapro) | 프로젝트 의존성과 도구 설정; Dev Container 구성과 설정 안내(Anna와 공동); 데이터 전처리; Colab에서의 모델 학습과 학습 노트북; 중간 데모 스크립트; 모델 테스트와 평가; 저장소의 데이터 준비, 학습, 평가, Grad-CAM 분석, 예측 파이프라인; 재현 가능한 평가 파이프라인 조사 |
+| Mukhiddinova Malika | [likamuradovna](https://github.com/likamuradovna) | 업로드 검사를 포함한 첫 `/health`, `/predict` 엔드포인트; 캡스톤 요구사항 점검과 요구사항 체크리스트 검토; 대시보드 문서의 한국어 번역; 발표 준비와 발표 |
 | Sadullaeva Madina | [madina1727](https://github.com/madina1727) | 저장소 구조; 전처리, 레이블 인코딩, API 스키마에 대한 pytest 테스트; API 오류 테스트와 실제 모델 검사; PDF 보고서, DICOM 업로드, 뷰어 확대·축소 기능; README의 Docker 안내; 발표 준비; 회의록 작성 |
 
 ## 감사의 말과 라이선스
