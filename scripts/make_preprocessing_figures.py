@@ -1,13 +1,16 @@
 """Generate the figures and numbers that document the image preprocessing pipeline.
 
-The steps and values mirror the training code (prep_data.py -> images_224.npy,
-dataset.py -> CXRDataset, config.py):
+The steps follow the code that trained and serves the deployed model:
 
-    decode PNG as grayscale -> brightness check on the raw image -> resize to 224x224
-    (INTER_AREA) -> [training only: random affine + horizontal flip] -> CLAHE
-    (clip 2.0, 8x8 tiles) -> divide by 255 -> repeat to 3 channels -> ImageNet mean/std
+    decode PNG as grayscale -> CLAHE on the full-resolution image (clip 2.0, 8x8 tiles)
+    -> resize to 224x224 (INTER_AREA) -> cache as uint8           [src/data/dataset.py]
+    quality check: mean and std of the raw image resized to 224    [apply_quality_filter]
+    -> divide by 255 -> [training only: random rotation, scale, shift, horizontal flip,
+    contrast and brightness]                                       [src/models/train.py]
+    -> repeat to 3 channels -> ImageNet mean/std
 
-If a value changes in config.py, change it here too, then re-run this script.
+The API applies the same steps to each upload (src/models/inference.py, with the model
+bundle's preprocessing). Settings are read from src/config.py, so this script follows them.
 Figures show NIH images, so they go to outputs/ (ignored by Git). Do not commit them.
 
 Example:
@@ -19,8 +22,10 @@ import argparse
 import io
 import json
 import os
+import sys
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import fields
 from pathlib import Path
 
 import cv2
@@ -33,24 +38,33 @@ import pandas as pd  # noqa: E402
 from matplotlib.patches import FancyBboxPatch, Rectangle  # noqa: E402
 from PIL import Image  # noqa: E402
 
-# ---------- pipeline settings (keep in sync with config.py / prep_data.py / dataset.py) ----------
-IMG_SIZE = 224
-INTERPOLATION = cv2.INTER_AREA
-CLAHE_CLIP = 2.0
-CLAHE_TILE = (8, 8)
-IMAGENET_MEAN = np.array((0.485, 0.456, 0.406), np.float32)[:, None, None]
-IMAGENET_STD = np.array((0.229, 0.224, 0.225), np.float32)[:, None, None]
-MIN_MEAN, MAX_MEAN = 20.0, 235.0  # prep_data.py --min-mean / --max-mean
-AUG_ROTATION = 10.0  # degrees, uniform in [-10, 10]
-AUG_SCALE = (0.9, 1.1)
-AUG_SHIFT = 0.05  # fraction of the image width
-AUG_FLIP_P = 0.5
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT))
+from src.config import IMAGENET_MEAN as MEAN  # noqa: E402
+from src.config import IMAGENET_STD as STD  # noqa: E402
+from src.config import Config  # noqa: E402
+
+# ---------- pipeline settings: the defaults in src/config.py, which training used ----------
+SETTINGS = {f.name: f.default for f in fields(Config)}  # Config() would make Colab folders
+IMG_SIZE = SETTINGS["img_size"]
+INTERPOLATION = cv2.INTER_AREA  # src/data/dataset.py and the model bundle
+CLAHE_CLIP = SETTINGS["clahe_clip"]
+CLAHE_TILE = (SETTINGS["clahe_tile"], SETTINGS["clahe_tile"])
+IMAGENET_MEAN = np.array(MEAN, np.float32)[:, None, None]
+IMAGENET_STD = np.array(STD, np.float32)[:, None, None]
+MIN_MEAN, MAX_MEAN = SETTINGS["bright_min"], SETTINGS["bright_max"]
+MIN_STD = SETTINGS["std_min"]
+AUG_ROTATION = SETTINGS["aug_rotate"]  # degrees, uniform in [-10, 10]
+AUG_SCALE = (1 - SETTINGS["aug_scale"], 1 + SETTINGS["aug_scale"])
+AUG_SHIFT = SETTINGS["aug_translate"]  # fraction of the image width
+AUG_FLIP_P = 0.5 if SETTINGS["aug_hflip"] else 0.0
+AUG_CONTRAST = SETTINGS["aug_contrast"]
+AUG_BRIGHTNESS = 0.1  # fixed in gpu_augment, src/models/train.py
 
 # Labelled "PA" in the NIH metadata but actually a lateral view; kept out of the example figures.
-# The brightness check does not catch it (see docs/dataset/preprocessing.md).
+# The quality check does not catch it (see docs/dataset/preprocessing.md).
 NOT_FRONTAL = {"00001085_000.png"}
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
 USED_COLOR = "#d62728"
 
 
@@ -103,6 +117,11 @@ def apply_clahe(img, clip=CLAHE_CLIP, tile=CLAHE_TILE):
     return cv2.createCLAHE(clipLimit=clip, tileGridSize=tile).apply(img)
 
 
+def preprocess(raw):
+    """The deployed order: CLAHE on the full-resolution image, then resize."""
+    return resize(apply_clahe(raw))
+
+
 def to_model_input(img_u8):
     x = img_u8.astype(np.float32) / 255.0
     x = np.repeat(x[None], 3, axis=0)
@@ -110,18 +129,25 @@ def to_model_input(img_u8):
 
 
 def augment(img, rng):
-    """Same random affine + flip as CXRDataset._augment (training only)."""
+    """Training-only augmentation of the cached CLAHE image, as gpu_augment in
+    src/models/train.py does it: rotation, scale and shift with the edge pixels repeated at the
+    border, a horizontal flip, then random contrast and brightness."""
     h, w = img.shape
     angle = rng.uniform(-AUG_ROTATION, AUG_ROTATION)
     scale = rng.uniform(*AUG_SCALE)
     tx, ty = rng.uniform(-AUG_SHIFT, AUG_SHIFT, 2) * w
     m = cv2.getRotationMatrix2D((w / 2, h / 2), angle, scale)
     m[:, 2] += (tx, ty)
-    img = cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+    img = cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     flip = rng.random() < AUG_FLIP_P
     if flip:
         img = img[:, ::-1]
-    return np.ascontiguousarray(img), dict(angle=angle, scale=scale, tx=tx, ty=ty, flip=flip)
+    contrast = 1 + rng.uniform(-AUG_CONTRAST, AUG_CONTRAST)
+    brightness = rng.uniform(-AUG_BRIGHTNESS, AUG_BRIGHTNESS)
+    x = (img.astype(np.float32) / 255 - 0.5) * contrast + 0.5 + brightness
+    img = np.uint8(np.clip(x, 0, 1) * 255 + 0.5)
+    params = dict(angle=angle, scale=scale, tx=tx, ty=ty, flip=flip)
+    return np.ascontiguousarray(img), dict(params, contrast=contrast, brightness=brightness)
 
 
 def analyse(source, name):
@@ -129,27 +155,27 @@ def analyse(source, name):
     try:
         data = source.read(name)
         raw = decode_gray(data)
-        small = resize(raw)
-        after = apply_clahe(small)
-        clahe_first = resize(apply_clahe(raw))  # the other possible order, for comparison
-        pil = Image.open(io.BytesIO(data))
-        pil_gray = np.asarray(pil.convert("L"))  # how the API decodes uploads
+        small = resize(raw)  # no CLAHE: the "before" image and the quality check's input
+        after = preprocess(raw)
+        resize_first = apply_clahe(small)  # the other possible order, for comparison
+        png_mode = Image.open(io.BytesIO(data)).mode  # e.g. "L", or "RGBA" for a few NIH files
         return dict(
             image=name,
             ok=True,
             height=raw.shape[0],
             width=raw.shape[1],
-            mean_raw=float(raw.mean()),
-            png_mode=pil.mode,
-            pil_equals_cv2=bool(np.array_equal(pil_gray, raw)),
+            qc_mean=float(small.mean()),
+            qc_std=float(small.std()),
+            png_mode=png_mode,
             mean_before=float(small.mean()),
             mean_after=float(after.mean()),
             std_before=float(small.std()),
             std_after=float(after.std()),
-            order_mad=float(np.abs(after.astype(np.int16) - clahe_first).mean()),
+            order_mad=float(np.abs(after.astype(np.int16) - resize_first).mean()),
             hist_before=np.bincount(small.ravel(), minlength=256) / small.size,
             hist_after=np.bincount(after.ravel(), minlength=256) / after.size,
             small=small,
+            after=after,
         )
     except Exception as e:  # a broken file must not stop the whole run
         return dict(image=name, ok=False, error=str(e))
@@ -239,64 +265,63 @@ def fig_overview(out):
     ax.text(
         0.4,
         6.35,
-        "OFFLINE  ·  prep_data.py  ·  run once for the whole dataset",
+        "OFFLINE  ·  src/data/dataset.py  ·  run once for the whole dataset",
         fontsize=11,
         fontweight="bold",
         color="#1f4e79",
         va="center",
     )
     offline = [
-        ("1. Read PNG", "1024×1024, 8-bit\ndecoded as grayscale\n(straight from the zip)"),
+        ("1. Read PNG", "1024×1024, 8-bit\ndecoded as grayscale"),
         (
             "2. Quality check",
-            f"mean brightness μ of\nthe raw image\nkeep {MIN_MEAN:.0f} ≤ μ ≤ "
-            f"{MAX_MEAN:.0f}\nbroken files flagged",
+            f"mean and std of the\nimage at {IMG_SIZE}×{IMG_SIZE}\n"
+            f"keep {MIN_MEAN:.0f} ≤ mean ≤ {MAX_MEAN:.0f},\nstd ≥ {MIN_STD:.0f}",
         ),
-        ("3. Resize", f"{IMG_SIZE}×{IMG_SIZE}\nINTER_AREA\n(area averaging)"),
-        ("4. Save", "uint8 array\nimages_224.npy\n+ metadata.csv"),
+        (
+            "3. CLAHE",
+            f"clipLimit {CLAHE_CLIP}\n{CLAHE_TILE[0]}×{CLAHE_TILE[1]} tiles\non the full image",
+        ),
+        ("4. Resize", f"{IMG_SIZE}×{IMG_SIZE}\nINTER_AREA\n(area averaging)"),
+        ("5. Save", f"uint8 array\nimages_{IMG_SIZE}_clahe.npy\n+ meta.csv"),
     ]
-    w, gap, y = 2.85, 0.65, 3.55
+    w_off, gap_off, y = 2.35, 0.55, 3.55
     for i, (t, b) in enumerate(offline):
-        x = 0.4 + i * (w + gap)
-        box(x, y, w, 2.45, t, b, "#dbe9f6")
+        x = 0.4 + i * (w_off + gap_off)
+        box(x, y, w_off, 2.45, t, b, "#dbe9f6")
         if i:
-            arrow(x - gap, y + 1.22, x, y + 1.22)
+            arrow(x - gap_off, y + 1.22, x, y + 1.22)
 
     ax.text(
         2.05,
         3.05,
-        "ONLINE  ·  dataset.py  ·  every time a sample is loaded",
+        "ONLINE  ·  src/models/train.py  ·  every training batch, on the GPU",
         fontsize=11,
         fontweight="bold",
         color="#2d6a2d",
         va="center",
     )
     online = [
+        ("6. Scale", "÷ 255 → [0, 1]", "#dff0d8", False),
         (
-            "5. Augmentation",
+            "7. Augmentation",
             f"rotation ±{AUG_ROTATION:.0f}°, scale "
-            f"{AUG_SCALE[0]}–{AUG_SCALE[1]}\nshift ±{AUG_SHIFT:.0%}, "
-            f"h-flip p={AUG_FLIP_P}\nTRAINING ONLY",
+            f"{AUG_SCALE[0]:.1f}–{AUG_SCALE[1]:.1f}\nshift ±{AUG_SHIFT:.0%}, "
+            f"h-flip p={AUG_FLIP_P}\ncontrast ±{AUG_CONTRAST:.0%}\n"
+            f"brightness ±{AUG_BRIGHTNESS:.0%}\nTRAINING ONLY",
             "#fde9d2",
             True,
         ),
+        ("8. 3 channels", "gray copied into\nR, G, B channels", "#dff0d8", False),
         (
-            "6. CLAHE",
-            f"clipLimit {CLAHE_CLIP}\ntiles {CLAHE_TILE[0]}×{CLAHE_TILE[1]}\n"
-            f"(on the {IMG_SIZE}×{IMG_SIZE} image)",
-            "#dff0d8",
-            False,
-        ),
-        ("7. Scale + 3 ch", "÷ 255 → [0, 1]\ngray copied into\nR, G, B channels", "#dff0d8", False),
-        (
-            "8. Normalize",
+            "9. Normalize",
             "ImageNet mean/std\nmean (0.485, 0.456, 0.406)\nstd (0.229, 0.224, 0.225)",
             "#dff0d8",
             False,
         ),
         (
-            "9. Model input",
-            f"float32 tensor\n3×{IMG_SIZE}×{IMG_SIZE}\n→ DenseNet-121",
+            "10. Model input",
+            f"float32 tensor\n3×{IMG_SIZE}×{IMG_SIZE}\n→ DenseNet-121,\nEfficientNet-B0",
             "#e7e7e7",
             False,
         ),
@@ -308,15 +333,15 @@ def fig_overview(out):
         if i:
             arrow(x - gap, y + 1.22, x, y + 1.22)
 
-    # images_224.npy feeds the dataset
-    x_npy = 0.4 + 3 * (2.85 + 0.65) + 2.85 / 2
+    # the cached array feeds training
+    x_npy = 0.4 + 4 * (w_off + gap_off) + w_off / 2
     ax.plot([x_npy, x_npy, 1.65], [3.55, 3.3, 3.3], color="#333333", lw=1.4)
     arrow(1.65, 3.3, 1.65, 2.72)
     ax.text(
         14.6,
         2.95,
-        "validation, test and API inference skip step 5;\n"
-        "everything else is identical and deterministic",
+        "validation and test skip step 7; the API runs steps 1, 3, 4, 6, 8 and 9\n"
+        "on each upload, with the model bundle's settings",
         ha="right",
         va="center",
         fontsize=9.5,
@@ -329,17 +354,24 @@ def fig_overview(out):
 def fig_steps(out, source, row):
     raw = decode_gray(source.read(row.image))
     small = resize(raw)
-    after = apply_clahe(small)
+    clahe_full = apply_clahe(raw)
+    after = resize(clahe_full)
     x = to_model_input(after)
+    tile = raw.shape[1] // CLAHE_TILE[0]
     fig, axes = plt.subplots(2, 4, figsize=(16, 8.2), gridspec_kw={"height_ratios": [3, 1.2]})
     show(
         axes[0, 0],
         raw,
         f"1. Original PNG  {raw.shape[1]}×{raw.shape[0]}\n"
-        f"mean brightness μ = {raw.mean():.0f}  →  QC pass",
+        f"quality check: mean {small.mean():.0f}, std {small.std():.0f}  →  pass",
     )
-    show(axes[0, 1], small, f"2. Resize → {IMG_SIZE}×{IMG_SIZE}\nINTER_AREA")
-    show(axes[0, 2], after, f"3. CLAHE\nclip {CLAHE_CLIP}, {CLAHE_TILE[0]}×{CLAHE_TILE[1]} tiles")
+    show(
+        axes[0, 1],
+        clahe_full,
+        f"2. CLAHE on the full image\nclip {CLAHE_CLIP}, {CLAHE_TILE[0]}×{CLAHE_TILE[1]} tiles "
+        f"of about {tile} px",
+    )
+    show(axes[0, 2], after, f"3. Resize → {IMG_SIZE}×{IMG_SIZE}\nINTER_AREA (cached)")
     im = show(
         axes[0, 3],
         x[0],
@@ -349,7 +381,7 @@ def fig_steps(out, source, row):
     )
     fig.colorbar(im, ax=axes[0, 3], fraction=0.046, pad=0.03)
     # the black border makes a tall spike at the darkest values; cut it so the rest is visible
-    for ax, img in zip(axes[1, :3], (raw, small, after)):
+    for ax, img in zip(axes[1, :3], (raw, clahe_full, after)):
         h = np.bincount(img.ravel(), minlength=256) / img.size
         ax.bar(np.arange(256), h, width=1, color="#4a4a4a")
         ax.set_ylim(0, h[8:].max() * 1.15)
@@ -367,7 +399,7 @@ def fig_steps(out, source, row):
     save(fig, out, "02_pipeline_steps.png")
 
 
-def fig_before_after(out, rows, small, name, title):
+def fig_before_after(out, rows, small, processed, name, title):
     n = len(rows)
     fig, axes = plt.subplots(2, n, figsize=(2.9 * n, 6.6))
     axes = np.asarray(axes).reshape(2, n)
@@ -379,19 +411,20 @@ def fig_before_after(out, rows, small, name, title):
             f"{short_labels(r.labels)}\n{r.view} · {r.image}",
             ylabel="Before CLAHE" if j == 0 else None,
         )
-        show(axes[1, j], apply_clahe(img), ylabel="After CLAHE" if j == 0 else None)
+        after = processed[r.image]
+        show(axes[1, j], after, ylabel="After CLAHE" if j == 0 else None)
     fig.suptitle(title, fontsize=13)
     fig.tight_layout()
     save(fig, out, name)
 
 
-def fig_lesion_zoom(out, boxes, small):
+def fig_lesion_zoom(out, boxes, small, processed):
     k = IMG_SIZE / 1024.0
     fig, axes = plt.subplots(len(boxes), 4, figsize=(13, 3.5 * len(boxes)))
     axes = np.asarray(axes).reshape(len(boxes), 4)
     for i, b in enumerate(boxes.itertuples()):
         before = small[b.image]
-        after = apply_clahe(before)
+        after = processed[b.image]
         x, y, w, h = b.x * k, b.y * k, b.w * k, b.h * k
         side = max(w, h) * 2.2
         cx, cy = x + w / 2, y + h / 2
@@ -423,31 +456,32 @@ def fig_lesion_zoom(out, boxes, small):
     save(fig, out, "05_clahe_lesion_zoom.png")
 
 
-def fig_parameters(out, img):
+def fig_parameters(out, raw):
+    """Settings applied to the full-resolution image, then resized, as in the pipeline."""
     fig, axes = plt.subplots(2, 5, figsize=(16, 7.4))
-    show(axes[0, 0], img, "No CLAHE")
+    show(axes[0, 0], resize(raw), "No CLAHE")
     for ax, clip in zip(axes[0, 1:], (1.0, 2.0, 4.0, 8.0)):
         used = clip == CLAHE_CLIP
         show(
             ax,
-            apply_clahe(img, clip=clip),
+            resize(apply_clahe(raw, clip=clip)),
             f"clip {clip}, tiles 8×8" + ("  (used)" * used),
             highlight=used,
         )
-    show(axes[1, 0], cv2.equalizeHist(img), "Global histogram\nequalization (not used)")
+    show(axes[1, 0], resize(cv2.equalizeHist(raw)), "Global histogram\nequalization (not used)")
     for ax, t in zip(axes[1, 1:], (2, 4, 8, 16)):
         used = (t, t) == CLAHE_TILE
         show(
             ax,
-            apply_clahe(img, tile=(t, t)),
+            resize(apply_clahe(raw, tile=(t, t))),
             f"clip 2.0, tiles {t}×{t}" + ("  (used)" * used),
             highlight=used,
         )
     axes[0, 0].set_ylabel("changing clipLimit", fontsize=11)
     axes[1, 0].set_ylabel("changing tile grid", fontsize=11)
     fig.suptitle(
-        "CLAHE settings: stronger clip / smaller tiles = more local contrast, "
-        "but also more amplified noise",
+        "CLAHE settings on the full image, shown at the model's size: stronger clip / smaller "
+        "tiles = more local contrast, but also more amplified noise",
         fontsize=12,
     )
     fig.tight_layout()
@@ -481,12 +515,13 @@ def fig_histograms(out, stats):
 
 def fig_order(out, source, row, stats):
     raw = decode_gray(source.read(row.image))
-    used = apply_clahe(resize(raw))
-    other = resize(apply_clahe(raw))
+    used = preprocess(raw)
+    other = apply_clahe(resize(raw))
     diff = np.abs(used.astype(np.int16) - other)
     fig, axes = plt.subplots(1, 4, figsize=(17, 4.6), gridspec_kw={"width_ratios": [1, 1, 1, 1.3]})
-    show(axes[0], used, "Resize → CLAHE  (used in training)", highlight=True)
-    show(axes[1], other, "CLAHE on 1024×1024 → resize")
+    size = f"{raw.shape[1]}×{raw.shape[0]}"
+    show(axes[0], used, f"CLAHE on {size} → resize  (used)", highlight=True)
+    show(axes[1], other, "Resize → CLAHE  (not used)")
     im = axes[2].imshow(diff, cmap="magma", vmin=0, vmax=max(1, int(np.percentile(diff, 99))))
     axes[2].set_xticks([])
     axes[2].set_yticks([])
@@ -499,7 +534,8 @@ def fig_order(out, source, row, stats):
         f"All {len(stats)} images: median {stats.order_mad.median():.1f}", fontsize=10
     )
     fig.suptitle(
-        "The order of resize and CLAHE matters: inference must use the training order", fontsize=12
+        "The order matters: training, evaluation and the API all apply CLAHE before resizing",
+        fontsize=12,
     )
     fig.tight_layout()
     save(fig, out, "08_resize_clahe_order.png")
@@ -507,19 +543,22 @@ def fig_order(out, source, row, stats):
 
 def fig_augmentation(out, img, seed):
     rng = np.random.default_rng(seed)
-    fig, axes = plt.subplots(2, 4, figsize=(13, 7.6))
+    fig, axes = plt.subplots(2, 4, figsize=(13, 8.2))
     axes = axes.ravel()
-    show(axes[0], apply_clahe(img), "Validation / test / API\n(no augmentation)", highlight=True)
+    show(axes[0], img, "Validation / test / API\n(no augmentation)", highlight=True)
     for ax in axes[1:]:
         aug, p = augment(img, rng)
         show(
             ax,
-            apply_clahe(aug),
-            f"rot {p['angle']:+.1f}°, scale {p['scale']:.2f}\n"
-            f"shift ({p['tx']:+.0f}, {p['ty']:+.0f}) px" + (", flipped" if p["flip"] else ""),
+            aug,
+            f"rot {p['angle']:+.1f}°, scale {p['scale']:.2f}, "
+            f"shift ({p['tx']:+.0f}, {p['ty']:+.0f}) px\n"
+            f"contrast {p['contrast']:.2f}, brightness {p['brightness']:+.2f}"
+            + (", flipped" if p["flip"] else ""),
         )
     fig.suptitle(
-        "Training-only augmentation (a new random version every epoch), then CLAHE", fontsize=12
+        "Training-only augmentation of the cached CLAHE image (a new random version every batch)",
+        fontsize=12,
     )
     fig.tight_layout()
     save(fig, out, "09_training_augmentation.png")
@@ -532,7 +571,7 @@ def fig_quality(out, stats, small):
     bins = np.arange(0, 256, 2)
     views = ["PA", "AP"]
     ax.hist(
-        [stats.loc[stats.view == v, "mean_raw"] for v in views],
+        [stats.loc[stats.view == v, "qc_mean"] for v in views],
         bins=bins,
         stacked=True,
         color=["#4a4a4a", "#9e9e9e"],
@@ -543,8 +582,9 @@ def fig_quality(out, stats, small):
     ax.axvspan(MAX_MEAN, 255, color=USED_COLOR, alpha=0.18)
     for t in (MIN_MEAN, MAX_MEAN):
         ax.axvline(t, color=USED_COLOR, ls="--")
-    dark = int((stats.mean_raw < MIN_MEAN).sum())
-    bright = int((stats.mean_raw > MAX_MEAN).sum())
+    dark = int((stats.qc_mean < MIN_MEAN).sum())
+    bright = int((stats.qc_mean > MAX_MEAN).sum())
+    flat = int((stats.qc_std < MIN_STD).sum())
     ax.text(
         MIN_MEAN + 3,
         ax.get_ylim()[1] * 0.92,
@@ -561,16 +601,18 @@ def fig_quality(out, stats, small):
         ha="right",
     )
     ax.set_xlim(0, 255)
-    ax.set_xlabel("mean brightness of the raw 1024×1024 image")
+    ax.set_xlabel(f"mean brightness of the image resized to {IMG_SIZE}×{IMG_SIZE}")
     ax.set_ylabel("images")
-    ax.set_title(f"Brightness quality check on {len(stats)} images")
-    order = stats.sort_values("mean_raw")
+    ax.set_title(
+        f"Quality check on {len(stats)} images; low contrast (std < {MIN_STD:.0f}): {flat}"
+    )
+    order = stats.sort_values("qc_mean")
     for k, (r, tag) in enumerate(
         [(r, "darkest") for r in order.head(3).itertuples()]
         + [(r, "brightest") for r in order.tail(3).itertuples()]
     ):
         a = fig.add_subplot(gs[k // 3, 2 + k % 3])
-        show(a, small[r.image], f"{tag}: μ = {r.mean_raw:.0f}")
+        show(a, small[r.image], f"{tag}: mean {r.qc_mean:.0f}")
     fig.tight_layout()
     save(fig, out, "10_brightness_quality_check.png")
 
@@ -601,12 +643,14 @@ def main():
     failed = [r for r in results if not r["ok"]]
     stats = pd.DataFrame([r for r in results if r["ok"]])
     small = dict(zip(stats["image"], stats.pop("small")))
+    processed = dict(zip(stats["image"], stats.pop("after")))
     stats["view"] = stats["image"].map(df.set_index("image")["view"])
-    ok_ids = set(stats.loc[(stats.mean_raw >= MIN_MEAN) & (stats.mean_raw <= MAX_MEAN), "image"])
+    passed = stats.qc_mean.between(MIN_MEAN, MAX_MEAN) & (stats.qc_std >= MIN_STD)
+    ok_ids = set(stats.loc[passed, "image"])
     good = df[df["image"].isin(ok_ids) & ~df["image"].isin(NOT_FRONTAL)]
     print(
         f"[2/3] analysed; {len(failed)} broken, {len(df) - len(failed) - len(ok_ids)} rejected "
-        "by the brightness check"
+        "by the quality check"
     )
 
     print("[3/3] figures ->", out)
@@ -629,8 +673,9 @@ def main():
         out,
         grid,
         small,
+        processed,
         "03_clahe_before_after.png",
-        f"CLAHE before / after on {IMG_SIZE}×{IMG_SIZE} inputs (what the model sees)",
+        f"CLAHE before / after, at {IMG_SIZE}×{IMG_SIZE} (what the model sees)",
     )
     record("03_clahe_before_after", grid)
 
@@ -639,6 +684,7 @@ def main():
         out,
         nodules,
         small,
+        processed,
         "04_clahe_nodule_examples.png",
         "Nodule examples, before / after CLAHE (NIH labels, no location given)",
     )
@@ -651,26 +697,27 @@ def main():
         focal = bb[bb["label"].isin(["Nodule", "Mass"])]
         boxes = (focal if len(focal) else bb).head(4)
         if len(boxes):
-            fig_lesion_zoom(out, boxes, small)
+            fig_lesion_zoom(out, boxes, small, processed)
             record("05_clahe_lesion_zoom", df.set_index("image").loc[boxes["image"]].reset_index())
         else:
             print("  no bounding boxes for these images, skipped 05_clahe_lesion_zoom.png")
 
-    example = small[step_row.image.iloc[0]]
-    fig_parameters(out, example)
+    example = step_row.image.iloc[0]
+    fig_parameters(out, decode_gray(source.read(example)))
     fig_histograms(out, stats)
     fig_order(out, source, next(step_row.itertuples()), stats)
     aug_row = pick(good, "No Finding", 1, rng)
-    fig_augmentation(out, small[aug_row.image.iloc[0]], a.seed)
+    fig_augmentation(out, processed[aug_row.image.iloc[0]], a.seed)
     record("09_training_augmentation", aug_row)
     fig_quality(out, stats, small)
 
     # numbers for the documentation
-    x = to_model_input(apply_clahe(example))
-    x_again = to_model_input(apply_clahe(resize(decode_gray(source.read(step_row.image.iloc[0])))))
-    dark = stats.loc[stats.mean_raw < MIN_MEAN, "image"].tolist()
-    bright = stats.loc[stats.mean_raw > MAX_MEAN, "image"].tolist()
-    q = stats.mean_raw.quantile([0, 0.01, 0.5, 0.99, 1]).round(1)
+    x = to_model_input(processed[example])
+    x_again = to_model_input(preprocess(decode_gray(source.read(example))))
+    dark = stats.loc[stats.qc_mean < MIN_MEAN, "image"].tolist()
+    bright = stats.loc[stats.qc_mean > MAX_MEAN, "image"].tolist()
+    flat = stats.loc[stats.qc_std < MIN_STD, "image"].tolist()
+    q = stats.qc_mean.quantile([0, 0.01, 0.5, 0.99, 1]).round(1)
     summary = {
         "pipeline": {
             "decode": "cv2.IMREAD_GRAYSCALE",
@@ -678,10 +725,10 @@ def main():
             "interpolation": "INTER_AREA",
             "clahe_clip_limit": CLAHE_CLIP,
             "clahe_tile_grid": list(CLAHE_TILE),
-            "clahe_after_resize": True,
+            "clahe_before_resize": True,
             "mean": [round(v, 3) for v in IMAGENET_MEAN.ravel().tolist()],
             "std": [round(v, 3) for v in IMAGENET_STD.ravel().tolist()],
-            "brightness_thresholds": [MIN_MEAN, MAX_MEAN],
+            "quality_thresholds": {"mean": [MIN_MEAN, MAX_MEAN], "std_min": MIN_STD},
         },
         "sample": {
             "images": len(df),
@@ -696,7 +743,8 @@ def main():
         "quality_check": {
             "too_dark": len(dark),
             "too_bright": len(bright),
-            "rejected_ids": dark + bright,
+            "low_contrast": len(flat),
+            "rejected_ids": sorted(set(dark + bright + flat)),
             "mean_brightness_quantiles": {f"q{int(k * 100)}": v for k, v in q.items()},
         },
         "clahe_effect_224": {
@@ -711,10 +759,6 @@ def main():
         "resize_clahe_order_mean_abs_diff": {
             "median": round(stats.order_mad.median(), 2),
             "p95": round(stats.order_mad.quantile(0.95), 2),
-        },
-        "api_decoder_parity": {
-            "pil_convert_L_equals_cv2_grayscale": int(stats.pil_equals_cv2.sum()),
-            "checked": len(stats),
         },
         "model_input_check": {
             "shape": list(x.shape),
@@ -738,7 +782,6 @@ def main():
                     "quality_check",
                     "clahe_effect_224",
                     "resize_clahe_order_mean_abs_diff",
-                    "api_decoder_parity",
                     "model_input_check",
                 )
             },
