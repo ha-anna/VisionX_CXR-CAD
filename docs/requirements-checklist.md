@@ -20,7 +20,7 @@ Audit items: A1–A7
 | --- | --- | --- |
 | Load NIH ChestX-ray14 (112,120 images) | Met | [`src/data/dataset.py`](../src/data/dataset.py) `build_metadata` |
 | Parse DICOM metadata and pixels with pydicom; remove PHI, never store it | Met | [`src/api/dicom.py`](../src/api/dicom.py); [sample](../samples/README.md) with fake patient details |
-| Multi-hot encoding of 14 findings; "No Finding" handled separately | Met | [`src/data/labels.py`](../src/data/labels.py), [`tests/data/test_labels.py`](../tests/data/test_labels.py) |
+| Multi-hot encoding of 14 findings; "No Finding" handled separately | Met | [`src/data/labels.py`](../src/data/labels.py), used by `build_metadata` in [`src/data/dataset.py`](../src/data/dataset.py); [`tests/data/test_labels.py`](../tests/data/test_labels.py), [`tests/data/test_metadata.py`](../tests/data/test_metadata.py) |
 | Resize to 224 × 224 and ImageNet normalisation | Met | [`src/models/inference.py`](../src/models/inference.py), [`src/models/architectures.py`](../src/models/architectures.py), [golden test](../tests/models/test_preprocessing.py) |
 | CLAHE, with a before/after visibility analysis | Met | [CLAHE visibility](model-evaluation-results.md#clahe-visibility); code: `clahe_visibility_analysis` in [`src/data/dataset.py`](../src/data/dataset.py) |
 | Filter images that are too bright or too dark, and record the count | Met | `apply_quality_filter` in [`src/data/dataset.py`](../src/data/dataset.py); [`quality_filter_report.txt`](results/quality_filter_report.txt): 5 of 112,120 removed, all for low contrast |

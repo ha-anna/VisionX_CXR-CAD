@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | NIH ChestX-ray14(112,120장) 로드 | 충족 | [`src/data/dataset.py`](../src/data/dataset.py) `build_metadata` |
 | pydicom으로 DICOM 메타데이터와 픽셀 파싱, 개인식별정보(PHI) 제거 및 비저장 | 충족 | [`src/api/dicom.py`](../src/api/dicom.py), 가상의 환자 정보가 들어 있는 [샘플](../samples/README.md) |
-| 14개 소견의 Multi-hot Encoding, "No Finding" 별도 처리 | 충족 | [`src/data/labels.py`](../src/data/labels.py), [`tests/data/test_labels.py`](../tests/data/test_labels.py) |
+| 14개 소견의 Multi-hot Encoding, "No Finding" 별도 처리 | 충족 | [`src/data/labels.py`](../src/data/labels.py), [`src/data/dataset.py`](../src/data/dataset.py)의 `build_metadata`에서 사용; [`tests/data/test_labels.py`](../tests/data/test_labels.py), [`tests/data/test_metadata.py`](../tests/data/test_metadata.py) |
 | 224 × 224 리사이즈와 ImageNet 정규화 | 충족 | [`src/models/inference.py`](../src/models/inference.py), [`src/models/architectures.py`](../src/models/architectures.py), [골든 테스트](../tests/models/test_preprocessing.py) |
 | CLAHE 적용과 전후 시인성 분석 | 충족 | [CLAHE 시인성](model-evaluation-results.md#clahe-visibility), 코드: [`src/data/dataset.py`](../src/data/dataset.py)의 `clahe_visibility_analysis` |
 | 너무 밝거나 어두운 영상 필터링과 개수 기록 | 충족 | [`src/data/dataset.py`](../src/data/dataset.py)의 `apply_quality_filter`, [`quality_filter_report.txt`](results/quality_filter_report.txt): 112,120장 중 5장 제거, 모두 낮은 대비 |

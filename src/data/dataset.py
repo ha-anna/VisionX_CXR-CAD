@@ -18,6 +18,7 @@ from torch.utils.data import Dataset
 from tqdm.auto import tqdm
 
 from src.config import DISEASES, Config
+from src.data.labels import encode_labels
 
 matplotlib.rcParams["figure.dpi"] = 110
 
@@ -71,12 +72,11 @@ def build_metadata(cfg: Config) -> pd.DataFrame:
     df["path"] = df["image"].map(paths)
     n_missing = int(df["path"].isna().sum())
     print(f"[Preprocessing] Loaded metadata for {len(df):,} images, missing files: {n_missing}")
-    for d in DISEASES:
-        df[d] = df["labels"].apply(lambda s, d=d: int(d in s.split("|")))
+    # Multi-hot labels from the tested encoder: "No Finding" gives all zeros, and an unknown or
+    # misspelled name stops the run instead of being dropped silently.
+    encoded = [encode_labels(labels, DISEASES) for labels in df["labels"]]
+    df[DISEASES] = np.stack(encoded).astype(int)
     df["No Finding"] = (df["labels"] == "No Finding").astype(int)
-    assert (df.loc[df["No Finding"] == 1, DISEASES].sum(axis=1) == 0).all(), (
-        "No Finding rows must have no disease"
-    )
     df["idx"] = np.arange(len(df))
     df.to_csv(out, index=False)
     return df
