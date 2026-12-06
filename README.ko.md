@@ -10,7 +10,7 @@ NIH ChestX-ray14, DenseNet-121, EfficientNet-B0, Grad-CAM, FastAPI, Streamlit을
 
 ![VisionX 뷰어: 흉수에 대한 Grad-CAM 히트맵을 비교 보기로 표시한 X선 영상, 14개 소견의 점수와 기준값, 표시된 소견, PDF 보고서 버튼](docs/images/dashboard-ko.png)
 
-PNG, JPEG 또는 DICOM 형식의 흉부 X선 영상을 업로드합니다. VisionX는 14개 소견의 점수를 계산하고, 기준값 이상인 소견을 표시하며, 각 소견의 Grad-CAM 히트맵을 보여 주고, 한국어 또는 영어 PDF 보고서를 내보냅니다. 프로젝트 요구사항이 각각 어디에서 충족되는지는 [요구사항 체크리스트](docs/requirements-checklist.md)에 정리되어 있습니다.
+PNG, JPEG 또는 DICOM 형식의 흉부 X선 영상을 업로드합니다. VisionX는 14개 소견의 점수를 계산하고, 기준값 이상인 소견을 표시하며, 각 소견의 Grad-CAM 히트맵을 보여 주고, 한국어 또는 영어 PDF 보고서를 내보냅니다. 프로젝트 요구사항이 각각 어디에서 충족되는지는 [요구사항 체크리스트](docs/requirements-checklist.ko.md)에 정리되어 있습니다.
 
 이 문서는 [영어 README](README.md)의 번역본입니다. 영어 문서가 기준이며, 링크된 상세 문서는 현재 영어로 제공됩니다.
 
@@ -388,7 +388,7 @@ Ruff와 mypy는 `pyproject.toml`의 설정을 사용합니다. `make check`는 �
 | 안내서 | 내용 |
 | --- | --- |
 | [문서 목차](docs/README.md) | 프로젝트 안내서 개요 |
-| [요구사항 체크리스트](docs/requirements-checklist.md) | 프로젝트 요구사항별 충족 위치 |
+| [요구사항 체크리스트](docs/requirements-checklist.ko.md) | 프로젝트 요구사항별 충족 위치 |
 | [모델 평가 결과](docs/model-evaluation-results.md) | 배포 모델의 전체 평가 표와 그림 |
 | [API](docs/api/README.md) | 아키텍처, 엔드포인트, 모델 관리, 설정, 보안, 운영 |
 | [Streamlit 대시보드](docs/dashboard/README.md) | 아키텍처, 사용자 워크플로, 로컬 개발, 설정, 문제 해결 |
