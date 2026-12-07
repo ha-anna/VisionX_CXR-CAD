@@ -1,0 +1,67 @@
+name: Dependency audit
+
+# Separate from CI on purpose: deploys run CI, and a newly published advisory in any package
+# should be reported, not block an urgent deploy.
+on:
+  # Only pull requests that can change what gets installed; the weekly run covers new advisories.
+  pull_request:
+    branches:
+      - main
+    paths:
+      - requirements.txt
+      - requirements/**
+      - Dockerfile
+      - Dockerfile.streamlit
+      - .github/workflows/dependency-audit.yaml
+  schedule:
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Known vulnerabilities in Python packages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements/*.txt
+
+      # Same environment as CI and the API image: CPU PyTorch first, then the rest.
+      - name: Install CPU-only PyTorch
+        run: >-
+          python -m pip install
+          --index-url https://download.pytorch.org/whl/cpu
+          torch==2.14.1 torchvision==0.29.1
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Install pip-audit
+        id: pip_audit
+        if: ${{ !cancelled() }}
+        run: python -m pip install pip-audit
+
+      # Audits the installed environment, so packages pulled in indirectly are checked too.
+      - name: Audit installed packages
+        run: python -m pip_audit --progress-spinner off
+
+      # The +cpu builds above are not on PyPI, so the step before skips them. Check the same
+      # versions by name: --no-deps looks them up without installing anything.
+      # Runs even when the step before reports vulnerabilities, but only if pip-audit installed.
+      - name: Audit PyTorch
+        if: ${{ !cancelled() && steps.pip_audit.outcome == 'success' }}
+        run: |
+          printf 'torch==2.14.1\ntorchvision==0.29.1\n' > "$RUNNER_TEMP/torch.txt"
+          python -m pip_audit --no-deps --disable-pip --progress-spinner off -r "$RUNNER_TEMP/torch.txt"

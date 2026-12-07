@@ -4,6 +4,9 @@ VisionX separates the Streamlit dashboard from the FastAPI inference service. St
 
 | Guide | Contents |
 | --- | --- |
+| [Model evaluation results](model-evaluation-results.md) | Full evaluation tables and figures for the deployed model |
+| [Requirements checklist](requirements-checklist.md) | Each project requirement and where it is met |
+| [Requirements audit](requirements-audit.md) | The requirements audit of December 4, kept as a record |
 | [Deployment overview](deployment.md) | Current hosting arrangement and deployment order |
 | [API](api/README.md) | Inference, model bundles, API deployment, security and operations |
 | [Dashboard](dashboard/README.md) | Streamlit viewer, configuration, Render deployment and verification |

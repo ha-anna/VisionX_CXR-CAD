@@ -4,6 +4,12 @@ byId("home").href =
   new URLSearchParams(window.location.search).get("streamlitUrl")
   || document.referrer
   || "/";
+// The viewer runs in Streamlit's sandboxed iframe, which may not navigate the main page.
+// Reset the study inside the app instead.
+byId("home").onclick = event => {
+  event.preventDefault();
+  emit({ kind: "reset" });
+};
 const page = document.querySelector(".page");
 const picker = byId("file");
 const drop = byId("drop");
@@ -15,6 +21,8 @@ let messageKey = "startNote";
 let filename = "";
 let revision = 0;
 let maxBytes = 0;
+let maxDicomBytes = 0;
+let savedReportId = null;
 let view = { phase: "empty" };
 let fileError = "";
 let pendingSample = null;
@@ -67,12 +75,16 @@ function rejectUpload(reason, file) {
 
 function selectFile(file) {
   if (pendingUpload) return;
+  // A new image must not replace the study while the service is still working on it.
+  if (view.phase === "analyzing" || view.map_status === "loading"
+    || view.report?.status === "building") return;
   if (!file) return;
   const ticket = ++revision;
   // Invalid candidates go directly to the existing upload-error card.
-  if (file.size > maxBytes) return rejectUpload("too_large", file);
+  const limit = /\.(dcm|dicom)$/i.test(file.name) ? maxDicomBytes : maxBytes;
+  if (file.size > limit) return rejectUpload("too_large", file);
   if (!file.size) return rejectUpload("empty", file);
-  if (!/\.(png|jpe?g)$/i.test(file.name)) {
+  if (!/\.(png|jpe?g|dcm|dicom)$/i.test(file.name)) {
     return rejectUpload("unsupported", file);
   }
   const candidate = { file, ticket, imageId: view.image_id };
@@ -136,7 +148,38 @@ function openReplacement(candidate = null) {
   byId("confirm-replace").textContent = candidate
     ? t("replace")
     : t("chooseNewImage");
-  if (!replaceDialog.open) replaceDialog.showModal();
+
+  if (!replaceDialog.open) showDialog(replaceDialog);
+}
+
+// On phones the viewer is much taller than the screen.
+// Center the window on the visible part.
+function showDialog(dialog) {
+  dialog.style.marginTop = "";
+  dialog.showModal();
+
+  let visible;
+
+  try {
+    const frame = window.frameElement.getBoundingClientRect();
+    const top = Math.max(0, -frame.top);
+
+    visible = {
+      top,
+      height: Math.min(
+        frame.height,
+        window.parent.innerHeight - frame.top
+      ) - top,
+    };
+  } catch {
+    return;
+  }
+
+  if (window.innerHeight <= window.parent.innerHeight) return;
+
+  dialog.style.maxHeight = `${window.parent.innerHeight - 32}px`;
+  dialog.style.marginTop =
+    `${visible.top + Math.max(16, (visible.height - dialog.offsetHeight) / 2)}px`;
 }
 
 function startUpload() {
@@ -145,8 +188,111 @@ function startUpload() {
   else picker.click();
 }
 
+const reportDialog = byId("report-dialog");
+
 function exportCurrentReport() {
-  if (view.result && view.map_status !== "loading") window.print();
+  if (!view.result || view.map_status === "loading") return;
+  if (replaceDialog.open) replaceDialog.close();
+  const chosen = new Set(view.result.detected);
+  const entries = Object.entries(view.result.scores).sort((a, b) => b[1] - a[1]);
+  byId("report-findings").replaceChildren(...entries.map(([name, score]) => {
+    const row = document.createElement("label");
+    const box = document.createElement("input");
+    const title = document.createElement("span");
+    const value = document.createElement("span");
+    box.type = "checkbox";
+    box.value = name;
+    box.checked = chosen.has(name);
+    box.onchange = paintReport;
+    title.dataset.finding = name;
+    title.dataset.flag = chosen.has(name) ? " ⚑" : "";
+    value.textContent = score.toFixed(2);
+    row.append(box, title, value);
+    return row;
+  }));
+  paintReport();
+  showDialog(reportDialog);
+}
+
+function chosenFindings() {
+  return [...byId("report-findings").querySelectorAll("input:checked")].map(box => box.value);
+}
+
+function paintReport() {
+  const report = view.report;
+  const building = report?.status === "building";
+  const count = chosenFindings().length;
+  byId("report-title").textContent = both("Create PDF report", "PDF 보고서 만들기");
+  byId("report-description").textContent = both(
+    "Page 1 is a summary. Choose the findings that should get their own page.",
+    "첫 페이지는 요약입니다. 별도 페이지에 넣을 소견을 선택하세요.");
+  byId("report-none").textContent = both("Summary only", "요약만");
+  byId("report-flagged").textContent = both("Flagged only", "기준값 이상만");
+  byId("report-all").textContent = both("All findings", "전체 소견");
+  for (const title of byId("report-findings").querySelectorAll("[data-finding]")) {
+    title.textContent = label(title.dataset.finding) + title.dataset.flag;
+  }
+  byId("report-status").textContent = building
+    ? report.done < report.total - 1
+      ? both(`Preparing heatmap ${report.done + 1} of ${report.total - 1}…`,
+        `히트맵 준비 중 ${report.done + 1}/${report.total - 1}…`)
+      : both("Writing the PDF…", "PDF 작성 중…")
+    : report?.status === "error"
+      ? both("The PDF could not be created. Your review is still here. Try again.",
+        "PDF를 만들지 못했습니다. 검토 내용은 그대로 있습니다. 다시 시도하세요.")
+      : both(`${count + 1} page${count ? "s" : ""}`, `총 ${count + 1}페이지`);
+  byId("report-progress").hidden = !building;
+  if (building) {
+    byId("report-progress").max = report.total;
+    byId("report-progress").value = report.done;
+  }
+  byId("cancel-report").textContent = both("Close", "닫기");
+  byId("create-report").textContent = report?.status === "error"
+    ? both("Try again", "다시 시도") : both("Download PDF", "PDF 다운로드");
+  for (const control of reportDialog.querySelectorAll("input, button")) control.disabled = building;
+}
+
+function choose(test) {
+  for (const box of byId("report-findings").querySelectorAll("input")) box.checked = test(box.value);
+  paintReport();
+}
+
+byId("report-none").onclick = () => choose(() => false);
+byId("report-flagged").onclick = () => choose(name => view.result.detected.includes(name));
+byId("report-all").onclick = () => choose(() => true);
+byId("cancel-report").onclick = () => reportDialog.close();
+// Escape must not hide a report that is still being written.
+reportDialog.addEventListener("cancel", event => {
+  if (view.report?.status === "building") event.preventDefault();
+});
+byId("create-report").onclick = () => {
+  for (const control of reportDialog.querySelectorAll("input, button")) control.disabled = true;
+  emit({
+    kind: "create_report",
+    image_id: view.image_id,
+    locale,
+    findings: chosenFindings(),
+    patient,
+    assessment,
+    utc_offset_minutes: -new Date().getTimezoneOffset(),
+  });
+};
+
+function saveFinishedReport() {
+  const report = view.report;
+  if (report?.status !== "ready" || report.id === savedReportId) return;
+  savedReportId = report.id;
+  const bytes = Uint8Array.from(atob(report.data), char => char.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = report.name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  if (reportDialog.open) reportDialog.close();
+  emit({ kind: "close_report" });
 }
 byId("upload").onclick = startUpload;
 byId("choose").onclick = startUpload;
@@ -203,6 +349,15 @@ byId("sample").onclick = () => {
   }
   emit({ kind: "sample" });
 };
+byId("sample-dicom").onclick = () => {
+  if (pendingSample || pendingUpload) return;
+  revision++;
+  // Browsers cannot display DICOM, so wait for Streamlit to convert it instead of previewing.
+  pendingSample = { previousImageId: view.image_id };
+  updateMessage("sampleSelected");
+  paint();
+  emit({ kind: "sample", variant: "dicom" });
+};
 function showSamplePreview(request) {
   // A server response may have arrived while the preload was still running.
   if (pendingSample !== request || !preloadedSample) return;
@@ -219,15 +374,39 @@ function showSamplePreview(request) {
   };
   paint();
 }
-byId("language").onclick = () => { locale = locale === "en" ? "ko" : "en"; translate(); paint(); };
-document.querySelector(".theme").onclick = () => document.documentElement.classList.toggle("dark");
-byId("info").onclick = () => byId("model-info-dialog").showModal();
+// Language and theme survive a page reload. Storage can be blocked in private windows.
+function remember(key, value) {
+  try { localStorage.setItem("visionx-" + key, value); } catch { /* keep for this visit only */ }
+}
+function recall(key) {
+  try { return localStorage.getItem("visionx-" + key); } catch { return null; }
+}
+function setTheme(dark) {
+  document.documentElement.classList.toggle("dark", dark);
+  one(".theme").setAttribute("aria-pressed", String(dark));
+}
+byId("language").onclick = () => {
+  locale = locale === "en" ? "ko" : "en";
+  remember("language", locale);
+  translate();
+  paint();
+};
+document.querySelector(".theme").onclick = () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  setTheme(dark);
+  remember("theme", dark ? "dark" : "light");
+};
+// Dropping a file outside the viewer must not navigate away from the dashboard.
+window.addEventListener("dragover", event => event.preventDefault());
+window.addEventListener("drop", event => event.preventDefault());
+byId("info").onclick = () => showDialog(byId("model-info-dialog"));
 window.addEventListener("message", event => {
   if (event.source !== window.parent || event.data?.type !== "streamlit:render") return;
   parentOrigin = event.origin;
   const args = event.data.args;
   if (!args?.view) return;
   maxBytes = args.max_bytes;
+  maxDicomBytes = args.max_dicom_bytes;
   if (pendingSample) {
     const registered = args.view.image_id
       && args.view.image_id !== pendingSample.previousImageId;
@@ -240,6 +419,8 @@ window.addEventListener("message", event => {
     view = args.view;
   showFileError(view.phase === "invalid_image" ? "invalidImage" : "");
   paint();
+  saveFinishedReport();
+
   if (pendingUpload && args.view.upload_event_id === pendingUpload.id) {
     const request = pendingUpload;
     if (view.upload_problem || !view.image_url) {
@@ -271,6 +452,7 @@ window.addEventListener("message", event => {
   }
   window.visionXStartup?.markReady();
 });
+if (recall("language") === "ko") locale = "ko";
 translate();
 send("componentReady", { apiVersion: 1 });
 function resizeFrame() { send("setFrameHeight", { height: Math.ceil(page.getBoundingClientRect().height) }); }
@@ -288,16 +470,22 @@ function label(name) {
   return locale === "ko" ? (findingNamesKo[name] ?? english) : english;
 }
 const one = selector => document.querySelector(selector);
+const both = (en, ko) => locale === "ko" ? ko : en;
+
 function t(key, params = {}) {
   const text = copy[locale][key] ?? copy.en[key];
+
   if (text === undefined) {
     console.warn(`Missing translation: ${key}`);
     return key;
   }
+
   return text.replace(/\{(\w+)\}/g, (match, name) =>
     Object.hasOwn(params, name) ? String(params[name]) : match
   );
 }
+
+setTheme(recall("theme") === "dark");
 const modes = [...document.querySelectorAll(".modes button")];
 const tools = [...document.querySelectorAll(".tools button")];
 let imageId;
@@ -312,6 +500,16 @@ const splitDivider = byId("split-divider");
 const patientDialog = byId("patient-dialog");
 let patient = { age: "", sex: "", projection: "", studyDate: "" };
 let pendingReplacement = null;
+
+// Today's date in the browser's time zone, formatted for <input type="date">.
+// toISOString() alone would give the UTC date, which is yesterday in Korea before 09:00.
+function todayLocal() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+}
+
 function sexLabel(value) {
   return {
     female: t("female"),
@@ -377,8 +575,9 @@ byId("patient-details").onclick = () => {
   byId("patient-age").value = patient.age;
   byId("patient-sex").value = patient.sex;
   byId("patient-view").value = patient.projection;
-  byId("patient-study-date").value = patient.studyDate ?? "";
-  patientDialog.showModal();
+  byId("patient-study-date").max = todayLocal();
+  byId("patient-study-date").value = patient.studyDate || todayLocal();
+  showDialog(patientDialog);
 };
 byId("skip-details").onclick = () => patientDialog.close();
 byId("patient-form").onsubmit = event => {
@@ -398,15 +597,16 @@ one(".sliders").innerHTML = `
   <label><span id="contrast-name"></span><output id="contrast-value">0</output>
     <input id="contrast" type="range" min="-80" max="100" value="0"></label>
   <label id="opacity-row" hidden><span id="opacity-name"></span>
-    <output id="opacity-value">80%</output>
-    <input id="opacity" type="range" min="0" max="100" value="80"></label>`;
+    <output id="opacity-value">45%</output>
+    <input id="opacity" type="range" min="0" max="100" value="45"></label>`;
+
 function resetDisplay() {
   zoom = 1;
   splitPercent = 50;
   inverted = false;
   byId("brightness").value = "0";
   byId("contrast").value = "0";
-  byId("opacity").value = "80";
+  byId("opacity").value = "45";
   byId("viewport").scrollTo(0, 0);
 }
 
@@ -443,41 +643,58 @@ function updateFilm() {
   const brightness = Number(byId("brightness").value);
   const contrast = Number(byId("contrast").value);
   const opacity = Number(byId("opacity").value);
-  film.style.filter =
+  const filter =
     `brightness(${1 + brightness / 100}) contrast(${1 + contrast / 100}) ` +
     `invert(${inverted ? 1 : 0})`;
+
+  // A separate heatmap layer keeps its colors. Older services send one merged picture.
+  const layered = view.overlay_is_layer === true;
+  film.style.filter = layered ? "" : filter;
+  byId("xray").style.filter = layered ? filter : "";
+
   byId("brightness-value").value = brightness;
   byId("contrast-value").value = contrast;
   byId("opacity-value").value = `${opacity}%`;
   const overlay = byId("overlay");
   overlay.hidden = mode === "original" || !view.overlay;
-  overlay.style.opacity = opacity / 100;
+  // The merged picture already contains the heatmap at 45% strength.
+  overlay.style.opacity = layered ? opacity / 100 : Math.min(1, opacity / 45);
   updateSplit();
-  viewport.style.cursor = zoom > 1 ? "grab" : "default";
+  viewport.style.cursor = zoom > 1 ? (drag ? "grabbing" : "grab") : "default";
+  byId("zoom-value").textContent = `${Math.round(zoom * 100)}%`;
+  const usable = Boolean(view.image_url) && view.phase !== "analyzing";
+  byId("zoom-out").disabled = !usable || zoom <= 1;
+  byId("zoom-in").disabled = !usable || zoom >= 5;
 }
 new ResizeObserver(updateFilm).observe(byId("viewport"));
 for (const id of ["brightness", "contrast", "opacity"]) {
   byId(id).oninput = updateFilm;
 }
 
-function changeZoom(factor) {
+// Keeps the point under the cursor (or the center) in place while zooming.
+function changeZoom(factor, clientX, clientY) {
   const vp = byId("viewport");
+  if (!view.image_url || view.phase === "analyzing") return;
   const before = byId("film").getBoundingClientRect();
   if (!before.width || !before.height) return;
   const box = vp.getBoundingClientRect();
-  const cx = (box.left + vp.clientWidth / 2 - before.left) / before.width;
-  const cy = (box.top + vp.clientHeight / 2 - before.top) / before.height;
+  const px = clientX === undefined ? vp.clientWidth / 2 : clientX - box.left;
+  const py = clientY === undefined ? vp.clientHeight / 2 : clientY - box.top;
+  const cx = (box.left + px - before.left) / before.width;
+  const cy = (box.top + py - before.top) / before.height;
+
   zoom = Math.max(1, Math.min(5, zoom * factor));
   updateFilm();
   const film = byId("film");
-  vp.scrollLeft = cx * film.offsetWidth - vp.clientWidth / 2;
-  vp.scrollTop = cy * film.offsetHeight - vp.clientHeight / 2;
+  vp.scrollLeft = cx * film.offsetWidth - px;
+  vp.scrollTop = cy * film.offsetHeight - py;
 }
 const vp = byId("viewport");
 vp.onpointerdown = event => {
   if (zoom <= 1 || event.button !== 0) return;
   vp.setPointerCapture(event.pointerId);
   drag = [event.clientX, event.clientY, vp.scrollLeft, vp.scrollTop];
+  vp.style.cursor = "grabbing";
 };
 vp.onpointermove = event => {
   if (!drag) return;
@@ -486,6 +703,40 @@ vp.onpointermove = event => {
 };
 vp.onpointerup = vp.onpointercancel = vp.onlostpointercapture = () => {
   drag = null;
+  vp.style.cursor = zoom > 1 ? "grab" : "default";
+};
+
+vp.addEventListener("wheel", event => {
+  if (!view.image_url || view.phase === "analyzing") return;
+  event.preventDefault();
+  const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+  // Pinch gestures arrive as small ctrl+wheel steps.
+  const speed = event.ctrlKey ? 0.01 : 0.002;
+  changeZoom(Math.exp(-Math.max(-150, Math.min(150, pixels)) * speed),
+    event.clientX, event.clientY);
+}, { passive: false });
+
+function fitImage() {
+  zoom = 1;
+  vp.scrollTo(0, 0);
+  updateFilm();
+}
+
+vp.ondblclick = event => {
+  if (event.target.closest("#split-divider")) return;
+  if (zoom > 1) fitImage();
+  else changeZoom(2, event.clientX, event.clientY);
+};
+
+vp.onkeydown = event => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  switch (event.key) {
+    case "+": case "=": changeZoom(1.25); break;
+    case "-": changeZoom(1 / 1.25); break;
+    case "0": fitImage(); break;
+    default: return;
+  }
+  event.preventDefault();
 };
 vp.tabIndex = 0;
 function setSplitPercent(value) {
@@ -530,10 +781,9 @@ byId("invert-image").onclick = () => {
   inverted = !inverted;
   updateFilm();
 };
-byId("fit-image").onclick = () => {
-  zoom = 1;
-  updateFilm();
-};
+
+byId("fit-image").onclick = fitImage;
+
 byId("reset-image").onclick = () => {
   resetDisplay();
   updateFilm();
@@ -646,11 +896,63 @@ function paintErrors() {
     : words.emptyBody;
   if (problem) {
     const reasons = {
-      too_large: t("uploadTooLarge"),
-      unsupported: t("uploadUnsupported"),
-      empty: t("uploadEmpty"),
-      unreadable: t("uploadUnreadable"),
-      multiple: t("uploadMultiple"),
+      too_large: both(
+        "The limit is 10 MB for PNG and JPEG, and 17 MB for DICOM.",
+        "PNG와 JPEG는 10 MB, DICOM은 17 MB까지 가능합니다."
+      ),
+      unsupported: both(
+        "Choose a PNG, JPEG or DICOM image.",
+        "PNG, JPEG 또는 DICOM 영상을 선택하세요."
+      ),
+      empty: both("This file is empty.", "빈 파일입니다."),
+      too_many_pixels: both(
+        "The image is too large. The limit is 8,192 pixels per side and 16 megapixels.",
+        "영상이 너무 큽니다. 한 변 8,192픽셀, 전체 1,600만 픽셀까지 가능합니다."
+      ),
+      unreadable: both(
+        "The image could not be opened. Choose another file.",
+        "영상을 열 수 없습니다. 다른 파일을 선택하세요."
+      ),
+      dicom_invalid: both(
+        "This DICOM file is damaged or incomplete.",
+        "DICOM 파일이 손상되었거나 불완전합니다."
+      ),
+      dicom_no_image: both(
+        "This DICOM file contains no image.",
+        "이 DICOM 파일에는 영상이 없습니다."
+      ),
+      dicom_modality: both(
+        "Only X-ray DICOM files are supported. CT, MRI and ultrasound are not.",
+        "X선 DICOM 파일만 지원합니다. CT, MRI, 초음파는 지원하지 않습니다."
+      ),
+      dicom_multiframe: both(
+        "This DICOM file has several images. Choose a file with one image.",
+        "이 DICOM 파일에는 여러 영상이 있습니다. 영상이 하나인 파일을 선택하세요."
+      ),
+      dicom_color: both(
+        "Color DICOM files are not supported.",
+        "컬러 DICOM 파일은 지원하지 않습니다."
+      ),
+      dicom_burned_in: both(
+        "Patient details may be printed on this image, so it was not opened.",
+        "영상에 환자 정보가 포함되어 있을 수 있어 열지 않았습니다."
+      ),
+      dicom_size: both(
+        "The image size in this DICOM file is not supported.",
+        "이 DICOM 파일의 영상 크기는 지원하지 않습니다."
+      ),
+      dicom_orientation: both(
+        "This DICOM image is rotated. Rotate it upright and try again.",
+        "회전된 DICOM 영상입니다. 바로 세운 뒤 다시 시도하세요."
+      ),
+      dicom_compressed: both(
+        "This DICOM compression is not supported. Export it as uncompressed DICOM.",
+        "지원하지 않는 DICOM 압축 방식입니다. 비압축 DICOM으로 내보내세요."
+      ),
+      multiple: both(
+        "Choose one image at a time.",
+        "영상을 한 번에 하나씩 선택하세요."
+      ),
     };
     byId("upload-error-title").textContent =
       t("uploadFailed");
@@ -741,6 +1043,7 @@ function paint() {
     patient = { age: "", sex: "", projection: "", studyDate: "" };
     pendingReplacement = null;
     if (patientDialog.open) patientDialog.close();
+    if (reportDialog.open) reportDialog.close();
     if (replaceDialog.open) replaceDialog.close();
     resetDisplay();
   }
@@ -778,6 +1081,7 @@ function paint() {
   byId("upload").querySelector("span").textContent = hasImage ? words.replace : words.uploadImage;
   byId("image-meta").hidden = !hasImage || registering;
   byId("sample").disabled = registering;
+  byId("sample-dicom").disabled = registering;
   byId("upload").disabled = busy || fetching || registering;
   one(".status").classList.remove("has-flags");
   one(".status").textContent = busy ? words.analyzing : words.notAnalyzed;
@@ -820,8 +1124,12 @@ function paint() {
   one(".tools").style.opacity = hasImage ? "1" : "";
   one(".sliders").style.opacity = hasImage ? "1" : "";
   one(".tool-row small").textContent = hasImage
-    ? t("dragToPan")
-    : words.toolEmpty;
+  ? both(
+      "Scroll to zoom, drag to move",
+      "스크롤하여 확대, 드래그하여 이동"
+    )
+  : words.toolEmpty;
+
   const invertLabel = t("invertImage");
   byId("invert-image").title = invertLabel;
   byId("invert-image").setAttribute("aria-label", invertLabel);
@@ -855,6 +1163,8 @@ function paint() {
       ? t("normal") : t("abnormal");
     button.setAttribute("aria-pressed", String(assessment === button.dataset.review));
   });
+
+  if (done && reportDialog.open) paintReport();
   paintModelInfo();
   paintPatientDetails();
   paintErrors();

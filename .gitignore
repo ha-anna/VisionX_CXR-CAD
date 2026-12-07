@@ -163,6 +163,7 @@ datasets/**
 # The data/** and datasets/** rules above already cover them.
 
 *.dcm
+!samples/sample-xray.dcm
 
 
 # ------------------------------------------------------------
@@ -172,12 +173,14 @@ datasets/**
 models/**
 checkpoints/
 weights/
-configs/
+configs/*
 splits/
 reports/
 
 !models/README.md
 !models/.gitkeep
+# Expected model scores for the deploy check (src/models/score_check.py).
+!configs/expected_scores/
 
 *.pth
 *.pt

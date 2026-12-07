@@ -1,3 +1,5 @@
+[English](testing-and-operations.md) | [한국어](testing-and-operations.ko.md)
+
 # Dashboard testing and operations
 
 ## Release checklist
@@ -9,6 +11,9 @@ Use the bundled sample or synthetic/de-identified fixtures. Record the dashboard
 | Initial visit and refresh | Startup cover clears; fonts, icons and viewer load |
 | Sample selection | Image becomes visible and ready; prediction waits for Analyze |
 | Valid PNG and JPEG | Metadata and image render; analysis can start |
+| Valid DICOM (`samples/sample-xray.dcm`) | Converted image renders as "DICOM X-ray"; analysis and Grad-CAM work |
+| Unsupported DICOM (CT, multi-frame, compressed, burned-in) | Specific error in English and Korean; current study kept |
+| Patient details | Study date defaults to today; future dates cannot be saved |
 | Invalid uploads | Empty, unsupported, corrupt, oversized and multi-file inputs show an error |
 | Analysis | Busy state appears, then 14 scores or a specific error |
 | Finding selection | Selected finding and map match; cached selections avoid another successful fetch |
@@ -18,7 +23,7 @@ Use the bundled sample or synthetic/de-identified fixtures. Record the dashboard
 | Invalid replacement | Current study remains available after dismissing the error |
 | English and Korean | Controls, statuses and errors update in both languages |
 | Light and dark viewer | Text, controls and overlays remain legible |
-| Report export | Print preview includes the current study and review information |
+| PDF report | Downloads; summary and one page per chosen finding; Korean text renders; heatmap note names DenseNet-121, all folds |
 | Separate browser sessions | Uploaded studies and map caches are not mixed |
 | Prediction failure | Image remains; prediction results clear and the analysis error appears |
 | Grad-CAM failure | Scores remain; overlay clears and the map error appears |
@@ -36,7 +41,7 @@ make format-check
 make test
 ```
 
-The current `tests/` files cover API uploads, rate limiting and inference guarding. They do not establish browser behavior for the Streamlit component. Add targeted dashboard tests when changing event validation, response normalization or state transitions; retain manual browser checks for rendering and interaction.
+The current `tests/` files cover API uploads, DICOM handling, per-client rate limiting, the inference slot, API response schemas, preprocessing, report building and study-date validation. They do not establish browser behavior for the Streamlit component. Add targeted dashboard tests when changing event validation, response normalization or state transitions; retain manual browser checks for rendering and interaction.
 
 ## Troubleshooting
 

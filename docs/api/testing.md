@@ -9,7 +9,7 @@ make typecheck
 make test
 ```
 
-Current [CI](../../.github/workflows/ci.yaml) enforces Ruff lint and formatting only. Mypy and pytest are manual checks. Tests cover rate windows, endpoint independence, shared inference capacity, slot release, image formats, bytes and dimensions; they do not load the full production ensemble.
+[CI](../../.github/workflows/ci.yaml) runs Ruff lint and formatting, pytest and mypy on every pull request to `main` and before each deployment; deployment stops if any check fails. Tests use synthetic images and a random-weight DenseNet bundle (CPU PyTorch in CI). They cover a two-architecture bundle (fold and architecture averaging, flipped-image averaging, temperature scaling and per-label cutoffs), per-client and per-dashboard-viewer rate windows, IPv6 /64 grouping, endpoint independence, the shared inference slot (busy 503, validation before the slot), image formats, bytes and dimensions, API response schemas and error codes, preprocessing and label encoding. They do not load the full production ensemble; the deployment workflow checks its scores for the sample X-ray with `python -m src.models.score_check` before the new image goes live.
 
 ## Production smoke checks
 
@@ -50,4 +50,4 @@ The results below were recorded during the earlier deployment discussion. They a
 
 Normal prediction/Grad-CAM workflow was discussed as functional; no separate full smoke-test transcript was supplied. Grad-CAM quota, independent API byte limit, unsupported formats and dimensions were not independently exercised in production. The historical configuration was 10 MiB file limit, 11 MB proxy limit, 8192 width/height, 16 million pixels, 10 prediction and 20 Grad-CAM requests per 60 seconds, one shared slot and 10-second busy retry. Consult current source for live values.
 
-Follow-up: enforce pytest/mypy in CI, add production-image startup and response contract tests, record application and artifact revisions with results.
+Follow-up: add production-image startup and dashboard response contract tests, record application and artifact revisions with results.

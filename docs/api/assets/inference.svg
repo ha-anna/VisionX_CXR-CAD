@@ -48,7 +48,7 @@
 </g>
 <g id="node-g"><rect x="530" y="940" width="360" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
 <text x="710.0" y="970.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Grad-CAM</text>
-<text x="710.0" y="994.0" text-anchor="middle" font-size="20" font-weight="400" fill="#172b45">first DenseNet</text>
+<text x="710.0" y="994.0" text-anchor="middle" font-size="20" font-weight="400" fill="#172b45">DenseNet folds averaged</text>
 </g>
 <g id="node-r"><rect x="245" y="1060" width="470" height="70" rx="12" fill="#e6f3f3" stroke="#087b82" stroke-width="1.5"/>
 <text x="480.0" y="1102.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Prediction response</text>

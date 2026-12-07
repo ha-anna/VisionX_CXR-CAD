@@ -1,14 +1,18 @@
 {
     "name": "VisionX CXR-CAD",
     "build": {
-        "dockerfile": "../Dockerfile.streamlit",
+        "dockerfile": "../Dockerfile",
         "context": "..",
+        "target": "dev",
         "args": {
             "TORCH_INDEX_URL": "https://download.pytorch.org/whl/cpu"
         }
     },
     "workspaceFolder": "/workspace",
     "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+    "containerEnv": {
+        "MODEL_BUNDLE_DIR": "/workspace/models/2026_11_23_ensemble"
+    },
     "overrideCommand": true,
     "forwardPorts": [
         8000,

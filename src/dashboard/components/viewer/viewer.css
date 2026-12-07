@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --page: linear-gradient(180deg, #B3BFD5 0%, #D3DAE7 36%, #E8ECF2 100%);
   --card: #F7F8FA;
   --card2: #EDF0F5;
@@ -28,6 +29,7 @@
 }
 
 :root.dark {
+  color-scheme: dark;
   --page: linear-gradient(180deg, #0A0D13 0%, #10151F 55%, #141A26 100%);
   --card: #171C27;
   --card2: #222939;
@@ -520,12 +522,19 @@ dialog button {
   color: #17153A;
 }
 
-#sample {
-  height: 44px;
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
+.sample-button {
+    height: 44px;
+    background: transparent;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+
+ .sample-row {
+   display: flex;
+   flex-wrap: wrap;
+   justify-content: center;
+   gap: 4px 16px;
+ }
 
 .tool-row {
   height: 76px;
@@ -978,7 +987,7 @@ dialog::backdrop {
   width: min(32%, 220px);
   height: 9px;
   border-radius: 5px;
-  background: linear-gradient(90deg, #305ab8, #31b8be, #f0d641, #d9392d);
+  background: linear-gradient(90deg, #000080, #0000ff, #00ffff, #ffff00, #ff0000, #800000);
 }
 
 #result-banner {
@@ -1326,6 +1335,61 @@ aside>.display {
   width: 100%;
   min-width: 0;
   margin: 0;
+}
+
+/* Report dialog and zoom value */
+
+#zoom-value {
+  min-width: 44px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tools button:disabled {
+  opacity: .4;
+}
+
+.report-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.study-dialog .report-presets button {
+  min-height: 40px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+#report-findings {
+  display: grid;
+  max-height: 300px;
+  margin-top: 12px;
+  overflow-y: auto;
+  border-block: 1px solid var(--line);
+}
+
+#report-findings label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 4px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#report-findings input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--eyebrow);
+}
+
+#report-progress {
+  width: 100%;
+  accent-color: var(--eyebrow);
 }
 
 /* Model information */

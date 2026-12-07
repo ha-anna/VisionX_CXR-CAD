@@ -1,3 +1,5 @@
+[English](deployment.md) | [한국어](deployment.ko.md)
+
 # Deploy the Streamlit dashboard on Render
 
 Deploy the dashboard as its own Render web service. It uses the repository's `Dockerfile.streamlit` and connects to the separately deployed API through `API_URL`. The older Render API guide is [archived separately](../legacy/render-api-deployment.md).
@@ -13,6 +15,8 @@ Deploy the dashboard as its own Render web service. It uses the repository's `Do
 | Dockerfile path | `./Dockerfile.streamlit` |
 | Docker build context | Repository root (`.`) |
 | Environment variable `API_URL` | Public HTTPS base URL of the FastAPI service |
+| Environment variable `DASHBOARD_API_KEY` | Same secret as in the API's `.env`; optional, enables per-viewer rate limits |
+| Environment variable `DASHBOARD_PROXY_HOPS` | Optional; default `2`, right for Render (Cloudflare, then Render's proxy). Proxies in front of the dashboard that append to `X-Forwarded-For` |
 | Health check path | `/_stcore/health` |
 | Docker Command | Command below |
 

@@ -36,7 +36,8 @@
 <text x="480.0" y="574.0" text-anchor="middle" font-size="20" font-weight="400" fill="#172b45">private Docker network</text>
 </g>
 <g id="node-r"><rect x="245" y="640" width="470" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
-<text x="480.0" y="682.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Rate limiter and inference guard</text>
+<text x="480.0" y="670.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">Per-client rate limiter</text>
+<text x="480.0" y="694.0" text-anchor="middle" font-size="20" font-weight="400" fill="#172b45">and inference slot</text>
 </g>
 <g id="node-m"><rect x="245" y="760" width="470" height="70" rx="12" fill="#ffffff" stroke="#75869b" stroke-width="1.5"/>
 <text x="480.0" y="802.0" text-anchor="middle" font-size="20" font-weight="600" fill="#172b45">PyTorch inference</text>

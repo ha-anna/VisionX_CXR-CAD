@@ -91,7 +91,7 @@ for id, y, lines in [
     ("d", 280, ["Streamlit dashboard"]),
     ("c", 400, ["Caddy", "TLS and body limit"]),
     ("a", 520, ["FastAPI", "private Docker network"]),
-    ("r", 640, ["Rate limiter and inference guard"]),
+    ("r", 640, ["Per-client rate limiter", "and inference slot"]),
     ("m", 760, ["PyTorch inference"]),
     ("b", 880, ["Verified model bundle"]),
 ]:
@@ -171,7 +171,7 @@ a.node("a", 245, 560, 470, ["Average within each architecture"])
 a.node("b", 245, 680, 470, ["Average architecture scores"])
 a.node("t", 245, 800, 470, ["Per-label temperature calibration"])
 a.node("f", 70, 940, 360, ["Compare finding thresholds"])
-a.node("g", 530, 940, 360, ["Grad-CAM", "first DenseNet"])
+a.node("g", 530, 940, 360, ["Grad-CAM", "DenseNet folds averaged"])
 a.node("r", 245, 1060, 470, ["Prediction response"], "accent")
 a.h = 1210
 a.parts[0] = a.parts[0].replace("1170", "1210")
@@ -192,33 +192,32 @@ a.save()
 a = Diagram(
     "request-protection",
     "Request protection",
-    "Admission checks, upload validation and shared-slot release.",
+    "Admission checks and upload validation before the shared slot.",
     990,
 )
 for id, y, lines in [
     ("c", 160, ["Caddy body limit"]),
-    ("r", 300, ["Endpoint rate limiter"]),
-    ("g", 440, ["Shared inference slot"]),
-    ("v", 580, ["Parse and validate upload"]),
+    ("r", 300, ["Per-client rate limiter"]),
+    ("v", 440, ["Parse and validate upload"]),
+    ("g", 580, ["Shared inference slot", "waits up to 5 s"]),
     ("i", 720, ["Inference and response"]),
     ("s", 840, ["Release slot"]),
 ]:
     a.node(id, 70, y, 420, lines, "accent" if id == "s" else "normal")
 for id, y, lines in [
     ("x", 300, ["429", "Retry-After"]),
-    ("y", 440, ["503", "Retry-After"]),
-    ("z", 580, ["400 / 413 / 415 / 422"]),
+    ("z", 440, ["400 / 413 / 415 / 422"]),
+    ("y", 580, ["503", "Retry-After"]),
 ]:
     a.node(id, 650, y, 265, lines, "error")
 for s, t, l in [
     ("c", "r", "forward"),
-    ("r", "g", "allowed"),
-    ("g", "v", "acquired"),
-    ("v", "i", "valid"),
+    ("r", "v", "allowed"),
+    ("v", "g", "valid"),
+    ("g", "i", "acquired"),
     ("i", "s", ""),
 ]:
     a.edge(s, t, l)
-for s, t, l in [("r", "x", "exhausted"), ("g", "y", "busy"), ("v", "z", "invalid")]:
+for s, t, l in [("r", "x", "exhausted"), ("v", "z", "invalid"), ("g", "y", "busy")]:
     a.edge(s, t, l, side="right")
-a.edge("z", "s", via=[(782.5, 805), (280, 805)])
 a.save()
