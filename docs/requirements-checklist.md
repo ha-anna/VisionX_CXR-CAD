@@ -82,7 +82,7 @@ Audit items: C4, D2
 
 | Requirement | Status | Where |
 | --- | --- | --- |
-| Grad-CAM on the last convolution layer | Met | [`src/models/inference.py`](../src/models/inference.py) |
+| Grad-CAM on the last convolution layer | Met | [`src/models/inference.py`](../src/models/inference.py): the last convolutional feature map, all 1,024 channels the classifier pools (#163) |
 | Heatmaps for positive findings | Met | Viewer: heatmap for any selected finding; the Top-1 heatmap loads first |
 | Overlay on the original image | Met | Viewer and PDF report |
 | At least 5 cases with activation outside the lungs | Met | 19 of 100 with the API heatmap, each categorised in [Activation outside the lungs](model-evaluation-results.md#activation-outside-the-lungs) |

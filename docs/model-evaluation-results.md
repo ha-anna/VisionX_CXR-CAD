@@ -328,7 +328,7 @@ Brightness and contrast are almost the same, so the images themselves differ lit
 
 ## Error cases
 
-The six false positives and six false negatives with the most confident wrong score were selected on the test split, at the Youden's J cutoff, with at most two per finding and one per image. Scores are the calibrated ensemble scores; the Grad-CAM heatmaps are the API's: averaged over the five DenseNet-121 folds at their last convolution, on the image at 224 × 224 ([re-run notebook](../notebooks/2026-12-06_gradcam_rerun.ipynb)).
+The six false positives and six false negatives with the most confident wrong score were selected on the test split, at the Youden's J cutoff, with at most two per finding and one per image. Scores are the calibrated ensemble scores; the Grad-CAM heatmaps are the API's at the time: averaged over the five DenseNet-121 folds at their last convolution, on the image at 224 × 224 ([re-run notebook](../notebooks/2026-12-06_gradcam_rerun.ipynb)). Since #163 the API takes Grad-CAM on the whole last convolutional feature map (all 1,024 channels the classifier pools) instead of the last convolution, which adds only 32 of them. This section and [Activation outside the lungs](#activation-outside-the-lungs) will be regenerated with the re-run notebook.
 
 The readings below come from looking at the images and heatmaps, not from a radiologist; "likely label error" means the image appears to support the model, and should be confirmed by someone qualified.
 
@@ -381,7 +381,7 @@ Three runs used the same 100 images (same random seed):
 | Run | Heatmap | Finding explained | Outside |
 | --- | --- | --- | --- |
 | First run | One DenseNet-121 fold, whole last dense block | Highest score relative to its cutoff | 19 |
-| **Re-run (reported)** | **API heatmap: five folds averaged, last convolution** | **Flagged finding with the highest score, as the viewer shows it** | **19** |
+| **Re-run (reported)** | **API heatmap before #163: five folds averaged, last convolution (32 channels)** | **Flagged finding with the highest score, as the viewer shows it** | **19** |
 | Re-run, old rule | API heatmap | Highest score relative to its cutoff | 28 |
 
 The old rule picks findings with tiny cutoffs: Hernia's is 0.0013, so a score of 0.002 counts as far above it, and Hernia (0.26% prevalence) made up 16 of the 100 cases. With the API heatmap that rule gives 28 outside cases; the viewer's rule gives 19. The reported result is the re-run with the viewer's rule ([`outside_lung_analysis.csv`](results/outside_lung_analysis.csv)); the old-rule run is kept for comparison ([table](results/outside_lung_analysis_ratio_rule.csv), [figure](results/outside_lung_cases_ratio_rule.png)).

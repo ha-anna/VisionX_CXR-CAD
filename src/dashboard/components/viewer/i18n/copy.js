@@ -153,7 +153,7 @@ const copy = {
     "dragToPan": "Drag to pan when zoomed",
     "invertImage": "Invert image",
 
-    "gradcamUnavailable": "Grad-CAM is unavailable for {finding}. Showing the original image.",
+    "gradcamUnavailable": "No heatmap for {finding}: no area of the image raised its score. Heatmaps show only areas that support a finding, and when a score is low there is often none. Showing the original image.",
     "gradcamError": "Grad-CAM could not load. Select Grad-CAM to retry.",
     "gradcamTimeout": "Grad-CAM generation timed out.",
     "gradcamConnection": "Could not reach the analysis service.",
@@ -335,7 +335,7 @@ const copy = {
     "dragToPan": "확대 후 드래그하여 이동",
     "invertImage": "영상 반전",
 
-    "gradcamUnavailable": "{finding}의 Grad-CAM이 없어 원본을 표시합니다.",
+    "gradcamUnavailable": "{finding} 점수를 높인 영역이 없어 히트맵이 없습니다. 히트맵은 소견을 뒷받침하는 영역만 표시하므로, 점수가 낮으면 표시할 영역이 없는 경우가 많습니다. 원본 영상을 표시합니다.",
     "gradcamError": "Grad-CAM을 불러오지 못했습니다. Grad-CAM을 눌러 다시 시도해 주세요.",
     "gradcamTimeout": "Grad-CAM 생성 시간이 초과되었습니다.",
     "gradcamConnection": "분석 서비스에 연결할 수 없습니다.",
