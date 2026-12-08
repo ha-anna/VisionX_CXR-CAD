@@ -12,7 +12,7 @@ NIH ChestX-ray14, DenseNet-121, EfficientNet-B0, Grad-CAM, FastAPI, Streamlit을
 
 PNG, JPEG 또는 DICOM 형식의 흉부 X선 영상을 업로드합니다. VisionX는 14개 소견의 점수를 계산하고, 기준값 이상인 소견을 표시하며, 각 소견의 Grad-CAM 히트맵을 보여 주고, 한국어 또는 영어 PDF 보고서를 내보냅니다. 프로젝트 요구사항이 각각 어디에서 충족되는지는 [요구사항 체크리스트](docs/requirements-checklist.ko.md)에 정리되어 있습니다.
 
-이 문서는 [영어 README](README.md)의 번역본입니다. 영어 문서가 기준이며, 링크된 상세 문서는 현재 영어로 제공됩니다.
+이 문서는 [영어 README](README.md)의 번역본입니다. 영어 문서가 기준입니다. 링크된 상세 문서 중 일부는 한국어 버전이 있으며, 나머지는 영어로 제공됩니다.
 
 ## 목차
 
@@ -44,7 +44,7 @@ flowchart LR
 3. **점수 계산:** 10개 모델이 원본 영상과 좌우 반전 영상의 점수를 계산하고, 확률을 평균합니다(소프트 보팅). 이어서 각 소견의 점수를 소견별 온도로 확률 보정하고 소견별 기준값과 비교합니다.
 4. **설명:** 선택한 소견에 대해 `/gradcam`이 DenseNet-121 5개 모델의 Grad-CAM을 평균합니다. 대시보드는 점수를 먼저 요청하고 히트맵은 나중에 요청하므로 결과가 빠르게 표시됩니다.
 
-`main`에 병합할 때마다 GitHub Actions가 API를 배포합니다. 테스트와 타입 검사, 이미지 빌드, 새 이미지가 샘플 X선 영상의 기록된 점수를 재현하는지 확인, 상태 확인을 거치며, 실패하면 이전 버전으로 자동 롤백합니다. 자세한 내용은 [API](docs/api/README.md) 및 [대시보드](docs/dashboard/README.md) 문서를 참고하십시오.
+`main`에 병합할 때마다 GitHub Actions가 API를 배포합니다. 테스트와 타입 검사, 이미지 빌드, 새 이미지가 샘플 X선 영상의 기록된 점수를 재현하는지 확인, 상태 확인을 거치며, 실패하면 이전 버전으로 자동 롤백합니다. 자세한 내용은 [API](docs/api/README.md) 및 [대시보드](docs/dashboard/README.ko.md) 문서를 참고하십시오.
 
 ## 결과
 
@@ -255,7 +255,7 @@ sequenceDiagram
     A-->>D: 히트맵 레이어(PNG, Base64)
 ```
 
-`/predict`와 `/gradcam`은 최대 10 MB의 PNG, JPEG, 비압축 DICOM을 받습니다. 잘못된 파일은 사유와 함께 400, 413 또는 415를 반환합니다. [샘플 DICOM](samples/README.md)에 대한 `/predict?include_heatmap=false` 응답을 줄인 예시입니다.
+`/predict`와 `/gradcam`은 최대 10 MB의 PNG, JPEG, 비압축 DICOM을 받습니다. 잘못된 파일은 사유와 함께 400, 413 또는 415를 반환합니다. [샘플 DICOM](samples/README.ko.md)에 대한 `/predict?include_heatmap=false` 응답을 줄인 예시입니다.
 
 ```json
 {
@@ -373,7 +373,7 @@ Ruff와 mypy는 `pyproject.toml`의 설정을 사용합니다. `make check`는 �
 
 ### 설정
 
-설정값은 코드와 분리되어 있습니다. 배포 값과 비밀 정보는 `.env`(템플릿: [`.env.example`](.env.example)), API 제한은 [`src/api/config.py`](src/api/config.py), 대시보드 설정은 [`src/dashboard/settings.py`](src/dashboard/settings.py), 학습과 평가 설정은 [`src/config.py`](src/config.py)에 있으며, 학습 경로는 환경 변수로 지정할 수 있습니다. 모델 번들은 전처리, 온도, 기준값을 `inference_config.json`에 함께 담고 있습니다. [API 설정](docs/api/configuration.md)과 [대시보드 설정](docs/dashboard/configuration.md)을 참고하십시오.
+설정값은 코드와 분리되어 있습니다. 배포 값과 비밀 정보는 `.env`(템플릿: [`.env.example`](.env.example)), API 제한은 [`src/api/config.py`](src/api/config.py), 대시보드 설정은 [`src/dashboard/settings.py`](src/dashboard/settings.py), 학습과 평가 설정은 [`src/config.py`](src/config.py)에 있으며, 학습 경로는 환경 변수로 지정할 수 있습니다. 모델 번들은 전처리, 온도, 기준값을 `inference_config.json`에 함께 담고 있습니다. [API 설정](docs/api/configuration.md)과 [대시보드 설정](docs/dashboard/configuration.ko.md)을 참고하십시오.
 
 ### 테스트
 
@@ -387,21 +387,21 @@ Ruff와 mypy는 `pyproject.toml`의 설정을 사용합니다. `make check`는 �
 
 | 안내서 | 내용 |
 | --- | --- |
-| [문서 목차](docs/README.md) | 프로젝트 안내서 개요 |
+| [문서 목차](docs/README.ko.md) | 프로젝트 안내서 개요 |
 | [요구사항 체크리스트](docs/requirements-checklist.ko.md) | 프로젝트 요구사항별 충족 위치 |
 | [모델 평가 결과](docs/model-evaluation-results.md) | 배포 모델의 전체 평가 표와 그림 |
 | [API](docs/api/README.md) | 아키텍처, 엔드포인트, 모델 관리, 설정, 보안, 운영 |
-| [Streamlit 대시보드](docs/dashboard/README.md) | 아키텍처, 사용자 워크플로, 로컬 개발, 설정, 문제 해결 |
+| [Streamlit 대시보드](docs/dashboard/README.ko.md) | 아키텍처, 사용자 워크플로, 로컬 개발, 설정, 문제 해결 |
 | [배포 개요](docs/deployment.md) | API와 대시보드의 호스팅과 배포 |
 | [데이터셋](docs/dataset/nih-chestxray14.md) | NIH ChestX-ray14 데이터셋 문서 |
-| [GitHub 워크플로](docs/github-workflow/README.md) | 기여와 협업 규칙 |
+| [GitHub 워크플로](docs/github-workflow/README.ko.md) | 기여와 협업 규칙 |
 | [성능 벤치마크](docs/performance/README.md) | 벤치마크 실행, 시간 해석, 배포 간 비교 |
 
 ### 배포
 
 VisionX는 대시보드와 추론 API를 따로 배포합니다.
 
-- **Render의 Streamlit 대시보드:** [대시보드 배포 안내서](docs/dashboard/deployment.md)
+- **Render의 Streamlit 대시보드:** [대시보드 배포 안내서](docs/dashboard/deployment.ko.md)
 - **VPS의 FastAPI 추론 서비스:** [API 배포 안내서](docs/api/deployment.md)
 - **Hugging Face의 모델 번들:** [모델 관리 안내서](docs/api/model-management.md)
 
@@ -411,7 +411,7 @@ API를 로컬에서 실행하려면 호환되는 모델 번들이 필요합니�
 
 ### 기여
 
-작업을 시작하기 전에 커밋 스타일, 작업 생성, 브랜치 이름, 풀 리퀘스트(PR), 리뷰, 충돌 해결에 관한 [GitHub 워크플로 안내서](docs/github-workflow/README.md)를 읽으십시오.
+작업을 시작하기 전에 커밋 스타일, 작업 생성, 브랜치 이름, 풀 리퀘스트(PR), 리뷰, 충돌 해결에 관한 [GitHub 워크플로 안내서](docs/github-workflow/README.ko.md)를 읽으십시오.
 
 ## 팀
 
