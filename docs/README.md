@@ -14,5 +14,7 @@ VisionX separates the Streamlit dashboard from the FastAPI inference service. St
 | [Dashboard](dashboard/README.md) | Streamlit viewer, configuration, Render deployment and verification |
 | [Dataset](dataset/nih-chestxray14.md) | NIH ChestX-ray14 dataset |
 | [GitHub workflow](github-workflow/README.md) | Repository collaboration conventions |
+| [Test records](testing/pipeline-checks.md) | Prediction pipeline checks and [dashboard verification](testing/dashboard-verification.md) |
+| [Documentation status](documentation-status.md) | Every document, its owner and its Korean translation status |
 
 The earlier [Render API deployment guide](legacy/render-api-deployment.md) is retained as historical reference.
