@@ -1,3 +1,5 @@
+[English](pull-request-review-process.md) | [한국어](pull-request-review-process.ko.md)
+
 # Reviewing Pull Requests
 
 **VisionX CXR-CAD team guide**

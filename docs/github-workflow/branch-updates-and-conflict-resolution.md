@@ -1,3 +1,5 @@
+[English](branch-updates-and-conflict-resolution.md) | [한국어](branch-updates-and-conflict-resolution.ko.md)
+
 # Updating Your Branch and Handling Conflicts
 
 **VisionX CXR-CAD team guide**

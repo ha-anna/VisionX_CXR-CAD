@@ -1,3 +1,5 @@
+[English](commit-style.md) | [한국어](commit-style.ko.md)
+
 # Commit Style
 
 **VisionX CXR-CAD team convention**
