@@ -729,13 +729,21 @@ dialog::backdrop {
 }
 
 #summary,
-#file-error {
+#file-error,
+#input-warning {
   font-size: 14px;
   margin: 0 0 12px;
 }
 
-#file-error {
+#file-error,
+#input-warning {
   padding: 8px 16px;
+}
+
+#input-warning {
+  color: var(--warnInk);
+  border-left: 4px solid var(--warn);
+  margin-top: 12px;
 }
 
 #analyze {

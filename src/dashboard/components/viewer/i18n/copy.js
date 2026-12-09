@@ -141,6 +141,7 @@ const copy = {
     "gradcamModel": "DenseNet-121, all folds (averaged)",
 
     "grayscale": "Grayscale",
+    "colorWarning": "This image is in color. Chest X-rays are grayscale, so it may not be an X-ray and the results may not mean anything.",
     "chestXray": "Chest X-ray",
     "generatingGradcam": "Generating Grad-CAM…",
     "analysisLoadingDescription": "This can take up to a minute. Keep this page open.",
@@ -323,6 +324,7 @@ const copy = {
     "gradcamModel": "DenseNet-121, 전체 폴드 평균",
 
     "grayscale": "회색조",
+    "colorWarning": "컬러 영상입니다. 흉부 X선은 회색조이므로 X선 영상이 아닐 수 있고, 결과를 믿기 어렵습니다.",
     "chestXray": "흉부 X선",
     "generatingGradcam": "Grad-CAM 생성 중…",
     "analysisLoadingDescription": "최대 1분 정도 걸릴 수 있습니다. 이 페이지를 열어 두세요.",
