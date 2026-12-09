@@ -1071,6 +1071,7 @@ function paint() {
   one(".image-name").textContent = hasImage ? view.filename : words.noImage;
   one(".image-card small").hidden = hasImage;
   byId("image-meta").hidden = byId("patient-details").hidden = !hasImage;
+  byId("input-warning").hidden = !hasImage || !view.colored || Boolean(view.upload_problem);
   if (hasImage && !registering) {
     const gray = /^(1|L|LA|I|F)(;.*)?$/.test(view.color_mode);
     byId("image-meta").textContent =

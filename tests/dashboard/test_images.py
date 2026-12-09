@@ -12,6 +12,7 @@ from services.images import (
     PREVIEW_MAX_SIDE,
     ImageTooLarge,
     decode_image,
+    looks_colored,
     preview_url,
 )
 
@@ -99,3 +100,33 @@ def test_load_image_keeps_the_original_for_the_api(session):
     assert view["image_url"].startswith("data:image/jpeg;base64,")
     assert (view["width"], view["height"]) == (3000, 1500)  # the original's size, for layout
     assert session["viewer_upload"] == (data, "chest.png", "image/png")
+
+
+def test_grayscale_xray_is_not_flagged_as_color():
+    gray = Image.fromarray(np.random.default_rng(1).integers(0, 256, (300, 300), dtype=np.uint8))
+
+    assert not looks_colored(gray.convert("RGB"))
+
+
+def test_slightly_tinted_xray_is_not_flagged_as_color():
+    pixels = np.random.default_rng(2).integers(0, 230, (300, 300), dtype=np.uint8)
+    tinted = np.stack([pixels, pixels + 10, pixels + 20], axis=2).astype(np.uint8)
+
+    assert not looks_colored(Image.fromarray(tinted, "RGB"))
+
+
+def test_color_photo_is_flagged():
+    photo = np.random.default_rng(3).integers(0, 256, (300, 300, 3), dtype=np.uint8)
+
+    assert looks_colored(Image.fromarray(photo, "RGB"))
+
+
+def test_load_image_marks_color_uploads(session):
+    buffer = io.BytesIO()
+    Image.new("RGB", (64, 64), (200, 40, 40)).save(buffer, format="PNG")
+
+    state.load_image(ImageSelection("photo.png", buffer.getvalue()))
+    assert session["viewer_state"]["colored"] is True
+
+    state.load_image(ImageSelection("chest.png", png((64, 64))))
+    assert session["viewer_state"]["colored"] is False
