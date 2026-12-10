@@ -206,7 +206,7 @@ function exportCurrentReport() {
     box.onchange = paintReport;
     title.dataset.finding = name;
     title.dataset.flag = chosen.has(name) ? " ⚑" : "";
-    value.textContent = score.toFixed(2);
+    value.textContent = formatScore(score);
     row.append(box, title, value);
     return row;
   }));
@@ -797,6 +797,15 @@ function selectFinding(name, targetMode = "cam") {
 modes[0].onclick = () => { mode = "original"; paint(); };
 modes[1].onclick = () => selectFinding(view.selected, "cam");
 modes[2].onclick = () => selectFinding(view.selected, "split");
+// Scores and cutoffs. With two decimals the cutoffs of rare findings read as "0.00" (Hernia's
+// is 0.0013), so values below 0.1 keep two significant digits. Same rule as score_text in
+// services/report.py.
+function formatScore(value) {
+  if (value >= 0.1) return value.toFixed(2);
+  if (value >= 0.001) return value.toPrecision(2);
+  return "<0.001";
+}
+
 function findingRow(name, score, result) {
   const li = document.createElement("li");
   const button = document.createElement("button");
@@ -824,10 +833,10 @@ function findingRow(name, score, result) {
     bar.append(tick);
   }
   const value = document.createElement("span");
-  value.textContent = score.toFixed(2);
+  value.textContent = formatScore(score);
   value.title = String(score);
   const threshold = document.createElement("span");
-  threshold.textContent = hasCutoff ? cutoff.toFixed(2) : "—";
+  threshold.textContent = hasCutoff ? formatScore(cutoff) : "—";
   button.title = `${label(name)} · ${status}`;
   button.setAttribute("aria-label",
     `${label(name)}, ${score}, ${status}, ${copy[locale].cutoff} ${threshold.textContent}`);
@@ -870,7 +879,7 @@ function paintResults(result) {
       const btn = document.createElement("button");
       btn.className = "flag-card";
       btn.disabled = view.map_status === "loading";
-      btn.textContent = `⚑ ${label(name)} · ${result.scores[name].toFixed(2)}`;
+      btn.textContent = `⚑ ${label(name)} · ${formatScore(result.scores[name])}`;
       btn.onclick = () => selectFinding(name);
       flagged.append(btn);
     }

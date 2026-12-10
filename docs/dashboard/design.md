@@ -145,7 +145,7 @@ Cutoffs differ a lot between findings (in the deployed model from 0.0013 for Her
 
 **A flag is not a diagnosis.** The words "diagnosis", "positive" and "normal" are not used for AI output. "Normal / Abnormal" exists only as the human reviewer's assessment, labelled "Human input".
 
-**Scores are rounded to two decimals on screen**; the comparison uses the unrounded value. This is why Hernia can show "0.00 / 0.00" and still be below its cutoff. The model performance report explains this case.
+**Small scores keep two significant digits on screen.** Scores and cutoffs of 0.1 and above show two decimals (0.31); below 0.1 they show two significant digits (0.047, 0.0013), and below 0.001 they show "<0.001". With two decimals everywhere, rare findings read "0.00 / 0.00" (Hernia's cutoff is 0.0013), which hid whether a score was above or below its cutoff. The comparison always uses the unrounded value. The viewer and the PDF report use the same rule (`formatScore` in `viewer.js`, `score_text` in `services/report.py`).
 
 ## 6. Visual language
 

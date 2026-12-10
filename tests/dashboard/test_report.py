@@ -10,7 +10,7 @@ from components.events import ReportRequest
 from PIL import Image
 from pydicom.dataset import Dataset
 from services.images import heatmap_on_image
-from services.report import build_report
+from services.report import build_report, score_text
 from settings import LABELS
 
 from src.api.dicom import DicomError, check_supported, orient
@@ -138,3 +138,22 @@ def test_orientation():
     ds.PatientOrientation = ["F", "L"]
     with pytest.raises(DicomError):
         orient(gray, ds)
+
+
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [
+        (0.8527, "0.85"),
+        (0.1, "0.10"),
+        (0.3147, "0.31"),
+        (0.0472, "0.047"),
+        (0.05, "0.050"),
+        (0.0094, "0.0094"),
+        (0.0013, "0.0013"),  # Hernia's cutoff used to print as 0.00
+        (0.001, "0.0010"),
+        (0.00026, "<0.001"),
+        (0.0, "<0.001"),
+    ],
+)
+def test_small_scores_and_cutoffs_keep_their_digits(value, text):
+    assert score_text(value) == text
