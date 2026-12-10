@@ -8,13 +8,16 @@ import state
 from components.events import ImageSelection
 from PIL import Image, ImageFile
 from services.images import (
+    DICOM_NAME,
     PREVIEW_MAX_BYTES,
     PREVIEW_MAX_SIDE,
     ImageTooLarge,
     decode_image,
+    dicom_as_png,
     looks_colored,
     preview_url,
 )
+from settings import SAMPLE_DICOM, SAMPLE_IMAGE
 
 
 def png(size, noise=False):
@@ -130,3 +133,15 @@ def test_load_image_marks_color_uploads(session):
 
     state.load_image(ImageSelection("chest.png", png((64, 64))))
     assert session["viewer_state"]["colored"] is False
+
+
+def test_dicom_sample_previews_as_the_png_sample():
+    """The viewer shows the preloaded PNG sample while the DICOM sample converts."""
+    converted = Image.open(io.BytesIO(dicom_as_png(SAMPLE_DICOM.read_bytes())))
+    original = Image.open(SAMPLE_IMAGE)
+
+    assert converted.size == original.size
+    assert np.array_equal(np.asarray(converted.convert("L")), np.asarray(original.convert("L")))
+
+    viewer = (SAMPLE_IMAGE.parents[1] / "viewer.js").read_text(encoding="utf-8")
+    assert f'dicom: "{DICOM_NAME}"' in viewer
