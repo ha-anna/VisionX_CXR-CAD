@@ -83,7 +83,7 @@ body {
 }
 
 .page {
-  min-height: 820px;
+  min-height: 640px;
   height: 100vh;
   padding: 20px 24px 12px;
   display: flex;
@@ -692,6 +692,9 @@ dialog::backdrop {
 
 .flagged p {
   line-height: normal;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 [hidden] {
@@ -1054,16 +1057,13 @@ dialog::backdrop {
 
 .flag-card {
   display: block;
-  width: 100%;
-  padding: 12px;
-  margin-top: 5px;
+  padding: 7px 12px;
   background: var(--sel);
   color: var(--ink);
-  border-radius: 14px;
+  border-radius: 999px;
   text-align: left;
   overflow-wrap: anywhere;
 }
-
 /* Reviewer assessment */
 
 #review {
@@ -1575,7 +1575,11 @@ aside>.display {
 
 @media (max-width: 1249px) {
   main {
-    grid-template-columns: minmax(205px, 21fr) minmax(0, 50fr) minmax(252px, 24fr);
+    grid-template-columns: minmax(205px, 21fr) minmax(0, 50fr) minmax(300px, 24fr);
+  }
+
+  .finding-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(28px, .4fr) 36px 36px;
   }
 
   .tools button[aria-label] {
@@ -1843,4 +1847,175 @@ aside>.display {
   #export-report {
     display: none !important;
   }
+}
+
+/* Reading guide popover */
+
+.info-button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.info-button:hover,
+.info-button[aria-expanded="true"] {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.findings {
+  position: relative;
+}
+
+.legend-popover {
+  position: absolute;
+  top: 56px;
+  left: 22px;
+  right: 22px;
+  z-index: 20;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.legend-popover[hidden] {
+  display: none;
+}
+
+.legend-popover .legend {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Compact layout for short desktop windows */
+
+@media screen and (min-width: 1101px) and (max-height: 999px) {
+  .page {
+    padding: 12px 20px 8px;
+    gap: 8px;
+  }
+
+  main {
+    gap: 12px;
+  }
+
+  main>aside {
+    gap: 6px;
+  }
+
+  aside section {
+    padding: 8px 16px;
+  }
+
+  .image-card {
+    padding: 10px 16px;
+    gap: 4px;
+  }
+
+  .image-name {
+    font-size: 20px;
+  }
+
+  .findings {
+    padding: 14px 16px;
+    gap: 8px;
+  }
+
+  .finding-grid {
+    padding: 3px 5px;
+  }
+
+  .flag-card {
+    padding: 4px 10px;
+  }
+
+    #review {
+    padding-top: 8px;
+  }
+
+  .review-buttons {
+    margin-top: 6px;
+  }
+
+  .review-buttons button {
+    padding: 8px;
+  }
+
+  #export-report {
+    min-height: 42px;
+  }
+
+  .sliders {
+    padding: 6px 0;
+  }
+    .flagged {
+    gap: 6px;
+  }
+
+  .display {
+    gap: 6px;
+  }
+
+  .sliders {
+    gap: 6px;
+  }
+
+  .sliders label {
+    gap: 3px;
+  }
+}
+
+/* Scroll hints */
+
+main>aside.scroll-cue,
+#analysis.scroll-cue {
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
+}
+
+.scroll-cue.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+
+.scroll-cue.fade-top {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px);
+  mask-image: linear-gradient(to bottom, transparent, #000 28px);
+}
+
+.scroll-cue.fade-top.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
+.more-pill {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--pill);
+  color: var(--pillInk);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }

@@ -109,6 +109,8 @@ const copy = {
     "splitPercentage": "{original}% original, {gradcam}% Grad-CAM",
 
     "flaggedCount": "{count} of {total} flagged",
+    "moreFindingsOne": "▾ 1 more finding below",
+    "moreFindingsMany": "▾ {count} more findings below",
     "finding": "Finding",
     "scoreScale": "Scale 0–1",
     "score": "Score",
@@ -293,6 +295,8 @@ const copy = {
     "splitPercentage": "원본 {original}%, Grad-CAM {gradcam}%",
 
     "flaggedCount": "{total}개 중 {count}개 표시",
+    "moreFindingsOne": "▾ 아래에 소견 1개 더",
+    "moreFindingsMany": "▾ 아래에 소견 {count}개 더",
     "finding": "소견",
     "scoreScale": "범위 0–1",
     "score": "점수",

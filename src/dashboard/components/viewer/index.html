@@ -151,8 +151,7 @@
       </nav>
     </header>
     <main>
-      <aside aria-label="Image settings" data-i18n-aria="imageSettings">
-        <section id="patient-summary" hidden aria-labelledby="patient-card-title">
+      <aside class="scroll-cue" aria-label="Image settings" data-i18n-aria="imageSettings">        <section id="patient-summary" hidden aria-labelledby="patient-card-title">
           <div class="row">
             <h2 id="patient-card-title" class="eyelabel"></h2>
             <span id="patient-source" class="badge"></span>
@@ -295,14 +294,20 @@
       </section>
       <section class="findings">
         <div class="row">
-          <h2 data-i18n="aiFindings"></h2><span class="status" data-i18n="notAnalyzed"></span>
+          <div class="title-group">
+            <h2 data-i18n="aiFindings"></h2>
+            <button id="legend-toggle" class="info-button" type="button"
+              aria-expanded="false" aria-controls="legend-popover"
+              data-i18n-aria="howRead">i</button>
+          </div>
+          <span class="status" data-i18n="notAnalyzed"></span>
         </div>
         <div class="results-empty"><svg width="64" height="64">
             <use href="#list" />
           </svg><strong data-i18n="emptyTitle"></strong>
           <p data-i18n="emptyBody"></p>
         </div>
-        <div id="analysis" hidden>
+        <div id="analysis" class="scroll-cue" hidden>
           <div id="ready-panel">
             <svg width="56" height="56" aria-hidden="true">
               <use href="#list" />
@@ -320,15 +325,18 @@
             <ul id="rows"></ul>
           </div>
         </div>
-        <div class="legend">
-          <h3 data-i18n="howRead"></h3>
-          <div class="legend-line"><span><i class="green"></i>&lt; 0.3</span><span><i
-                class="amber"></i>0.3-&lt;0.5</span><span><i class="red"></i>≥ 0.5</span></div>
-          <div class="legend-line"><span><i class="cut"></i><span data-i18n="cutoff"></span></span><span><svg width="12"
-                height="12">
-                <use href="#flag" />
-              </svg><span data-i18n="meets"></span></span></div>
-          <p data-i18n="legendNote"></p>
+            <button id="more-below" class="more-pill" type="button" hidden></button>
+        <div id="legend-popover" class="legend-popover" hidden>
+          <div class="legend">
+            <h3 data-i18n="howRead"></h3>
+            <div class="legend-line"><span><i class="green"></i>&lt; 0.3</span><span><i
+                  class="amber"></i>0.3-&lt;0.5</span><span><i class="red"></i>≥ 0.5</span></div>
+            <div class="legend-line"><span><i class="cut"></i><span data-i18n="cutoff"></span></span><span><svg width="12"
+                  height="12">
+                  <use href="#flag" />
+                </svg><span data-i18n="meets"></span></span></div>
+            <p data-i18n="legendNote"></p>
+          </div>
         </div>
         <section id="review" hidden>
           <div class="row">
