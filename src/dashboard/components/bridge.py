@@ -8,7 +8,13 @@ from typing import Literal
 
 import streamlit as st
 from before_upload import viewer_component
-from components.events import FindingSelection, ImageSelection, ReportRequest, UploadProblem
+from components.events import (
+    FindingSelection,
+    ImageSelection,
+    OperatingPointSelection,
+    ReportRequest,
+    UploadProblem,
+)
 from services.images import size_limit
 from settings import LABELS, MAX_BYTES, MAX_DICOM_BYTES, SAMPLE_DICOM, SAMPLE_IMAGE
 
@@ -52,6 +58,20 @@ def read_report_request(event: dict) -> ReportRequest:
     )
 
 
+def read_operating_point(event: dict, view: dict) -> OperatingPointSelection | None:
+    """A switch to one of the operating points of the current result; anything else is None."""
+    point = event.get("point")
+    points = (view.get("result") or {}).get("operating_points") or {}
+    if (
+        view.get("phase") == "done"
+        and event.get("image_id") == view.get("image_id")
+        and isinstance(point, str)
+        and point in points
+    ):
+        return OperatingPointSelection(point)
+    return None
+
+
 def render_component(
     *,
     view: dict,
@@ -59,6 +79,7 @@ def render_component(
 ) -> (
     ImageSelection
     | FindingSelection
+    | OperatingPointSelection
     | ReportRequest
     | UploadProblem
     | Literal["analyze", "dismiss_upload", "close_report", "reset"]
@@ -145,6 +166,9 @@ def render_component(
         if view.get("image_id") and event.get("image_id") == view["image_id"]:
             return "analyze"
         return None
+
+    if event.get("kind") == "operating_point":
+        return read_operating_point(event, view)
 
     if event.get("kind") == "select_finding":
         result = view.get("result") or {}
