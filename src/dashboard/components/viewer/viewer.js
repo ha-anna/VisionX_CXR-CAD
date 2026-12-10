@@ -1201,12 +1201,42 @@ function paint() {
     byId("summary").textContent = t("preparingImageDescription");
   }
   updateFilm();
+  updateScrollCues();
 }
 byId("skeleton").replaceChildren(...Array.from({ length: 10 }, () => {
   const row = document.createElement("div");
   row.className = "skeleton-row";
   return row;
 }));
+function updateScrollCues() {
+  for (const el of [one("main > aside"), byId("analysis")]) {
+    el.classList.toggle("fade-top", el.scrollTop > 1);
+    el.classList.toggle("fade-bottom",
+      el.scrollHeight - el.clientHeight - el.scrollTop > 1);
+  }
+  const analysis = byId("analysis");
+  const pill = byId("more-below");
+  const bottom = analysis.getBoundingClientRect().bottom;
+  const hidden = analysis.hidden ? 0 : [...document.querySelectorAll("#rows li")]
+    .filter(row => row.getBoundingClientRect().bottom > bottom + 1).length;
+  pill.hidden = hidden === 0;
+  if (hidden) {
+    pill.textContent = t(hidden === 1 ? "moreFindingsOne" : "moreFindingsMany",
+      { count: hidden });
+    pill.style.top =
+      `${analysis.offsetTop + analysis.clientHeight - pill.offsetHeight - 8}px`;
+  }
+}
+one("main > aside").addEventListener("scroll", updateScrollCues, { passive: true });
+byId("analysis").addEventListener("scroll", updateScrollCues, { passive: true });
+window.addEventListener("resize", updateScrollCues);
+new ResizeObserver(updateScrollCues).observe(one("main"));
+byId("more-below").onclick = () => {
+  const analysis = byId("analysis");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  analysis.scrollTo({ top: analysis.scrollHeight, behavior: calm ? "auto" : "smooth" });
+};
+
 function requestAnalysis() {
   if (pendingSample || !view.image_id || !["ready", "error"].includes(view.phase)) return;
   byId("analyze").disabled = true;

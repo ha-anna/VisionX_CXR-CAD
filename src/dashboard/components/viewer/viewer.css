@@ -1916,16 +1916,16 @@ aside>.display {
   }
 
   main>aside {
-    gap: 8px;
+    gap: 6px;
   }
 
   aside section {
-    padding: 10px 16px;
+    padding: 8px 16px;
   }
 
   .image-card {
-    padding: 12px 16px;
-    gap: 6px;
+    padding: 10px 16px;
+    gap: 4px;
   }
 
   .image-name {
@@ -1942,6 +1942,80 @@ aside>.display {
   }
 
   .flag-card {
-    padding: 5px 10px;
+    padding: 4px 10px;
   }
+
+    #review {
+    padding-top: 8px;
+  }
+
+  .review-buttons {
+    margin-top: 6px;
+  }
+
+  .review-buttons button {
+    padding: 8px;
+  }
+
+  #export-report {
+    min-height: 42px;
+  }
+
+  .sliders {
+    padding: 6px 0;
+  }
+    .flagged {
+    gap: 6px;
+  }
+
+  .display {
+    gap: 6px;
+  }
+
+  .sliders {
+    gap: 6px;
+  }
+
+  .sliders label {
+    gap: 3px;
+  }
+}
+
+/* Scroll hints */
+
+main>aside.scroll-cue,
+#analysis.scroll-cue {
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
+}
+
+.scroll-cue.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+
+.scroll-cue.fade-top {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px);
+  mask-image: linear-gradient(to bottom, transparent, #000 28px);
+}
+
+.scroll-cue.fade-top.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
+.more-pill {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--pill);
+  color: var(--pillInk);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }

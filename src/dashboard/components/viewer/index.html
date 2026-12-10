@@ -151,8 +151,7 @@
       </nav>
     </header>
     <main>
-      <aside aria-label="Image settings" data-i18n-aria="imageSettings">
-        <section id="patient-summary" hidden aria-labelledby="patient-card-title">
+      <aside class="scroll-cue" aria-label="Image settings" data-i18n-aria="imageSettings">        <section id="patient-summary" hidden aria-labelledby="patient-card-title">
           <div class="row">
             <h2 id="patient-card-title" class="eyelabel"></h2>
             <span id="patient-source" class="badge"></span>
@@ -308,7 +307,7 @@
           </svg><strong data-i18n="emptyTitle"></strong>
           <p data-i18n="emptyBody"></p>
         </div>
-        <div id="analysis" hidden>
+        <div id="analysis" class="scroll-cue" hidden>
           <div id="ready-panel">
             <svg width="56" height="56" aria-hidden="true">
               <use href="#list" />
@@ -326,6 +325,7 @@
             <ul id="rows"></ul>
           </div>
         </div>
+            <button id="more-below" class="more-pill" type="button" hidden></button>
         <div id="legend-popover" class="legend-popover" hidden>
           <div class="legend">
             <h3 data-i18n="howRead"></h3>
