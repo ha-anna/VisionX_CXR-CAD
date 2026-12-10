@@ -335,35 +335,32 @@ loadedViewer.ondrop = event => {
   event.preventDefault();
   if (!byId("upload").disabled) drop.ondrop(event);
 };
-byId("sample").onclick = () => {
+// Browsers cannot display DICOM, but the sample DICOM was made from the PNG sample and
+// Streamlit converts it back to the same pixels (tests/dashboard/test_images.py checks this).
+// Both samples therefore preview the preloaded PNG, under the name Streamlit will give them.
+const SAMPLE_NAMES = { png: "sample-xray.png", dicom: "DICOM X-ray" };
+function chooseSample(variant) {
   if (pendingSample || pendingUpload) return;
   revision++;
   const request = { previousImageId: view.image_id };
   pendingSample = request;
   updateMessage("sampleSelected");
   // Show the decoded image in this browser before waiting for Streamlit.
-  if (preloadedSample) showSamplePreview(request);
+  if (preloadedSample) showSamplePreview(request, variant);
   else {
     paint();
-    preloadSample().then(() => showSamplePreview(request));
+    preloadSample().then(() => showSamplePreview(request, variant));
   }
-  emit({ kind: "sample" });
-};
-byId("sample-dicom").onclick = () => {
-  if (pendingSample || pendingUpload) return;
-  revision++;
-  // Browsers cannot display DICOM, so wait for Streamlit to convert it instead of previewing.
-  pendingSample = { previousImageId: view.image_id };
-  updateMessage("sampleSelected");
-  paint();
-  emit({ kind: "sample", variant: "dicom" });
-};
-function showSamplePreview(request) {
+  emit(variant === "dicom" ? { kind: "sample", variant } : { kind: "sample" });
+}
+byId("sample").onclick = () => chooseSample("png");
+byId("sample-dicom").onclick = () => chooseSample("dicom");
+function showSamplePreview(request, variant) {
   // A server response may have arrived while the preload was still running.
   if (pendingSample !== request || !preloadedSample) return;
   view = {
     phase: "registering",
-    filename: "sample-xray.png",
+    filename: SAMPLE_NAMES[variant],
     image_url: preloadedSample.src,
     width: preloadedSample.naturalWidth,
     height: preloadedSample.naturalHeight,
