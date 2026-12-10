@@ -337,8 +337,29 @@ models/         로컬 가중치와 체크포인트 — Git에서 제외
 1. [Docker Desktop](https://www.docker.com/products/docker-desktop/)을 설치하고 실행합니다.
 2. [VS Code](https://code.visualstudio.com/)와 **Dev Containers** 확장을 설치합니다.
 3. 저장소를 클론하고 VS Code에서 폴더를 엽니다.
+
+   ```bash
+   git clone https://github.com/ha-anna/VisionX_CXR-CAD.git
+   cd VisionX_CXR-CAD
+   ```
+
 4. `F1`을 누르고 **Dev Containers: Reopen in Container**를 선택합니다.
-5. 첫 빌드가 끝날 때까지 기다립니다. 이후 컨테이너에서 Python과 모든 의존성을 사용할 수 있습니다.
+5. 첫 빌드가 끝날 때까지 기다립니다(몇 분 걸리며, 이후 시작은 빠릅니다). 이후 컨테이너에서 Python과 모든 의존성을 사용할 수 있습니다.
+
+작업 폴더는 `/workspace`에 연결되므로 변경 내용은 내 컴퓨터에 저장되며, 8000번(API)과 8501번(대시보드) 포트가 전달됩니다. 설정이 제대로 되었는지 `make check`로 확인합니다. `requirements.txt`를 바꾼 뒤에는 `make install`을 실행하거나 컨테이너를 다시 빌드합니다(`F1` → **Dev Containers: Rebuild Container**).
+
+Docker 없이 사용하려면 Python 3.11에서 `python -m venv .venv`로 가상 환경을 만들고 활성화한 뒤 `make install`을 실행합니다.
+
+### 모델과 데이터
+
+학습된 모델과 데이터셋은 Git에 포함되어 있지 않습니다.
+
+| 항목 | 위치 | 받는 방법 |
+| --- | --- | --- |
+| 학습된 앙상블 | `models/2026_11_23_ensemble/` | `make download-models`(토큰 불필요) 후 `.env`에 `MODEL_BUNDLE_DIR=models/2026_11_23_ensemble` 설정([`.env.example`](.env.example) 복사) |
+| NIH ChestX-ray14 영상과 라벨(학습과 평가에만 필요) | `data/` | 직접 내려받습니다. [NIH ChestX-ray14](docs/dataset/nih-chestxray14.md) 참고 |
+
+그다음 두 터미널에서 `make api`와 `make dashboard`를 실행하고 http://localhost:8501 을 엽니다.
 
 ### 명령어
 
@@ -411,7 +432,7 @@ API를 로컬에서 실행하려면 호환되는 모델 번들이 필요합니�
 
 ### 기여
 
-작업을 시작하기 전에 커밋 스타일, 작업 생성, 브랜치 이름, 풀 리퀘스트(PR), 리뷰, 충돌 해결에 관한 [GitHub 워크플로 안내서](docs/github-workflow/README.md)를 읽으십시오.
+작업을 시작하기 전에 커밋 스타일, 작업 생성, 브랜치 이름, 풀 리퀘스트(PR), 리뷰, 충돌 해결에 관한 [GitHub 워크플로 안내서](docs/github-workflow/README.md)를 읽으십시오. 푸시하기 전에 `make check`를 실행하십시오. CI는 모든 풀 리퀘스트에서 같은 검사를 실행합니다.
 
 ## 팀
 

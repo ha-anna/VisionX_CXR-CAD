@@ -336,9 +336,30 @@ Datasets, model weights (`*.pt`, `*.pth`, `*.ckpt`, `*.onnx`), and generated out
 
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and make sure it is running.
 2. Install [VS Code](https://code.visualstudio.com/) and the **Dev Containers** extension.
-3. Clone the repository and open the folder in VS Code.
+3. Clone the repository and open the folder in VS Code:
+
+   ```bash
+   git clone https://github.com/ha-anna/VisionX_CXR-CAD.git
+   cd VisionX_CXR-CAD
+   ```
+
 4. Press `F1` and select **Dev Containers: Reopen in Container**.
-5. Wait for the first build to finish. Python and all dependencies are then available in the container.
+5. Wait for the first build to finish (several minutes; later starts are fast). Python and all dependencies are then available in the container.
+
+Your folder is mounted at `/workspace`, so changes are saved on your computer, and ports 8000 (API) and 8501 (dashboard) are forwarded. Run `make check` to confirm the setup works. After changing `requirements.txt`, run `make install` or rebuild the container (`F1` → **Dev Containers: Rebuild Container**).
+
+Without Docker, use Python 3.11: create a virtual environment with `python -m venv .venv`, activate it, then run `make install`.
+
+### Model and data
+
+The trained model and the dataset are not in Git.
+
+| What | Where | How to get it |
+| --- | --- | --- |
+| Trained ensemble | `models/2026_11_23_ensemble/` | `make download-models` (no token needed), then set `MODEL_BUNDLE_DIR=models/2026_11_23_ensemble` in `.env` (copy [`.env.example`](.env.example)) |
+| NIH ChestX-ray14 images and labels (only for training and evaluation) | `data/` | Download it yourself; see [NIH ChestX-ray14](docs/dataset/nih-chestxray14.md) |
+
+Then start the API and the dashboard in two terminals with `make api` and `make dashboard`, and open http://localhost:8501.
 
 ### Commands
 
@@ -413,7 +434,7 @@ Running the API locally requires a compatible model bundle. To develop the dashb
 
 ### Contributing
 
-Before starting a task, read the [GitHub Workflow Guides](docs/github-workflow/README.md) for commit style, task creation, branch naming, pull requests, reviews, and conflict resolution.
+Before starting a task, read the [GitHub Workflow Guides](docs/github-workflow/README.md) for commit style, task creation, branch naming, pull requests, reviews, and conflict resolution. Run `make check` before you push; CI runs the same checks on every pull request.
 
 ## Team
 
