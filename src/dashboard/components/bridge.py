@@ -84,7 +84,7 @@ def render_component(
 
         @media (min-width: 1101px) {
             iframe[title$="visionx_before_upload"] {
-                height: max(820px, 100dvh);
+                height: max(640px, 100dvh);
             }
         }
 

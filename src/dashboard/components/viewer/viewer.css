@@ -83,7 +83,7 @@ body {
 }
 
 .page {
-  min-height: 820px;
+  min-height: 640px;
   height: 100vh;
   padding: 20px 24px 12px;
   display: flex;
@@ -692,6 +692,9 @@ dialog::backdrop {
 
 .flagged p {
   line-height: normal;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 [hidden] {
@@ -1054,16 +1057,13 @@ dialog::backdrop {
 
 .flag-card {
   display: block;
-  width: 100%;
-  padding: 12px;
-  margin-top: 5px;
+  padding: 7px 12px;
   background: var(--sel);
   color: var(--ink);
-  border-radius: 14px;
+  border-radius: 999px;
   text-align: left;
   overflow-wrap: anywhere;
 }
-
 /* Reviewer assessment */
 
 #review {
@@ -1575,7 +1575,11 @@ aside>.display {
 
 @media (max-width: 1249px) {
   main {
-    grid-template-columns: minmax(205px, 21fr) minmax(0, 50fr) minmax(252px, 24fr);
+    grid-template-columns: minmax(205px, 21fr) minmax(0, 50fr) minmax(300px, 24fr);
+  }
+
+  .finding-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(28px, .4fr) 36px 36px;
   }
 
   .tools button[aria-label] {
@@ -1897,4 +1901,47 @@ aside>.display {
 .legend-popover .legend {
   border-top: 0;
   padding-top: 0;
+}
+
+/* Compact layout for short desktop windows */
+
+@media screen and (min-width: 1101px) and (max-height: 999px) {
+  .page {
+    padding: 12px 20px 8px;
+    gap: 8px;
+  }
+
+  main {
+    gap: 12px;
+  }
+
+  main>aside {
+    gap: 8px;
+  }
+
+  aside section {
+    padding: 10px 16px;
+  }
+
+  .image-card {
+    padding: 12px 16px;
+    gap: 6px;
+  }
+
+  .image-name {
+    font-size: 20px;
+  }
+
+  .findings {
+    padding: 14px 16px;
+    gap: 8px;
+  }
+
+  .finding-grid {
+    padding: 3px 5px;
+  }
+
+  .flag-card {
+    padding: 5px 10px;
+  }
 }
