@@ -974,6 +974,14 @@ dialog::backdrop {
   font-size: 13px;
 }
 
+#map-caution {
+  font-size: 14px;
+  margin: 8px 0 0;
+  padding: 6px 16px;
+  color: var(--warnInk);
+  border-left: 4px solid var(--warn);
+}
+
 #heat-legend {
   display: flex;
   justify-content: center;

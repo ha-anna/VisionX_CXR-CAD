@@ -10,6 +10,10 @@ DenseNet-121을 fold 0에서 세 번 다시 학습하는 독립 실행형 Colab 
 
 API가 보여 주는 히트맵(DenseNet-121 fold 5개의 마지막 합성곱 층에서 Grad-CAM을 구해 평균한 것)으로 오류 사례 분석과 폐 밖 활성 분석을 다시 실행합니다. 이 저장소의 `src/xai/gradcam.py`를 사용합니다. 학습이나 예측은 하지 않습니다. Google Drive의 `WORK_DIR`에서 원래 실행의 메타데이터, 영상 캐시, 체크포인트, 저장된 테스트 예측을 읽고, 그곳의 새 `reports_gradcam_5fold` 폴더에 씁니다. GPU 런타임이 필요하며 약 15–30분이 걸립니다. 저장소가 비공개라면 GitHub 토큰을 Colab 시크릿 `GITHUB_TOKEN`으로 추가하십시오.
 
+## `2026-12-06_gradcam_localization.ipynb`: NIH 박스로 본 Grad-CAM 위치 정확도
+
+대시보드 히트맵이 소견 위치를 얼마나 잘 가리키는지 측정합니다(이슈 #153). 테스트 세트 영상에 있는 NIH 박스(영상의학과 전문의가 그림)를 사용하여 포인팅 게임(가장 뜨거운 픽셀이 박스 안에 있는지), 박스 안 히트맵 에너지 비율, IoU를 구합니다. API 히트맵(#166 이후 DenseNet-121의 전체 마지막 특징 맵에서 구한 Grad-CAM)을 #166 이전 히트맵(마지막 합성곱 층만 사용) 및 다섯 가지 변형(flip TTA, Grad-CAM++, 14 × 14인 세 번째 dense block, 앙상블 모델 10개 전체, fold 1개)과 비교합니다. `current` 변형이 API 히트맵과 같은지 확인하고, 저장소는 #166을 병합한 커밋에 고정합니다. 표시된 소견과 기준값 미만 소견도 비교하고, 변형마다 CPU 시간을 잽니다. 실행 전에 노트북에 적어 둔 결정 규칙이 어떤 변형이 API 히트맵을 대체할 수 있는지 정합니다. 학습은 하지 않습니다. 배포된 앙상블을 고정된 릴리스로 Hugging Face에서 내려받고 SHA-256으로 확인합니다. 분할은 Google Drive의 2026-12-05 실험 폴더에서 가져옵니다. 224 × 224 영상은 그 실행의 영상 캐시가 Drive에 있으면 그것을 쓰고, 없으면 Kaggle에서 NIH zip을 내려받아 박스가 있는 테스트 영상만 같은 단계로 만듭니다. `BBox_List_2017.csv`도 Kaggle에서 받습니다(Colab 시크릿 `KAGGLE_API_TOKEN`). GPU 런타임이면 어느 것이든 되며, 약 10–20분에 Kaggle 다운로드 약 10분이 더 걸립니다. 결과는 Drive의 `cxr_cad_experiments/2026-12-06-gradcam/`에 저장되며, [Grad-CAM 위치 정확도 보고서](../docs/results/gradcam_localization_results.md)(영어)에 정리되어 있습니다. 2026-12-09 실행의 출력은 노트북에 남겨 두었고, NIH 영상이 들어 있는 예시 그림만 뺐습니다.
+
 ## `cxr_cad_colab.ipynb`: 학습과 평가 파이프라인
 
 이 노트북은 Google Colab에서 VisionX 모델을 학습하고 평가합니다. [README 결과](../README.ko.md#결과)의 그림과 표를 만듭니다.

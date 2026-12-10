@@ -1129,6 +1129,12 @@ function paint() {
   byId("opacity-name").textContent = t("heatmapOpacity");
   const showHeat = Boolean(view.overlay) && mode !== "original";
   byId("opacity-row").hidden = !showHeat;
+  // Measured on the NIH boxes (#153): heatmaps of findings below their cutoff hit the box 1 time in 20.
+  const belowCutoff = done && view.result.applied === true && Boolean(view.selected)
+    && !view.result.detected.includes(view.selected);
+  const caution = byId("map-caution");
+  caution.hidden = !(showHeat && belowCutoff);
+  caution.textContent = caution.hidden ? "" : t("belowCutoffMap", { finding: label(view.selected) });
   const legend = byId("heat-legend");
   legend.hidden = !hasImage || Boolean(view.upload_problem);
   legend.classList.toggle("legend-inactive", !showHeat);
