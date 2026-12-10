@@ -728,6 +728,31 @@ vp.ondblclick = event => {
   else changeZoom(2, event.clientX, event.clientY);
 };
 
+const legendToggle = byId("legend-toggle");
+const legendPopover = byId("legend-popover");
+
+function setLegendOpen(open) {
+  legendPopover.hidden = !open;
+  legendToggle.setAttribute("aria-expanded", String(open));
+}
+
+legendToggle.onclick = () => setLegendOpen(legendPopover.hidden);
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !legendPopover.hidden) {
+    setLegendOpen(false);
+    legendToggle.focus();
+  }
+});
+
+document.addEventListener("click", event => {
+  if (!legendPopover.hidden
+    && !legendPopover.contains(event.target)
+    && !legendToggle.contains(event.target)) {
+    setLegendOpen(false);
+  }
+});
+
 vp.onkeydown = event => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   switch (event.key) {
