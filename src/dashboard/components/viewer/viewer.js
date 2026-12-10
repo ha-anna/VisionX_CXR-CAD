@@ -335,35 +335,32 @@ loadedViewer.ondrop = event => {
   event.preventDefault();
   if (!byId("upload").disabled) drop.ondrop(event);
 };
-byId("sample").onclick = () => {
+// Browsers cannot display DICOM, but the sample DICOM was made from the PNG sample and
+// Streamlit converts it back to the same pixels (tests/dashboard/test_images.py checks this).
+// Both samples therefore preview the preloaded PNG, under the name Streamlit will give them.
+const SAMPLE_NAMES = { png: "sample-xray.png", dicom: "DICOM X-ray" };
+function chooseSample(variant) {
   if (pendingSample || pendingUpload) return;
   revision++;
   const request = { previousImageId: view.image_id };
   pendingSample = request;
   updateMessage("sampleSelected");
   // Show the decoded image in this browser before waiting for Streamlit.
-  if (preloadedSample) showSamplePreview(request);
+  if (preloadedSample) showSamplePreview(request, variant);
   else {
     paint();
-    preloadSample().then(() => showSamplePreview(request));
+    preloadSample().then(() => showSamplePreview(request, variant));
   }
-  emit({ kind: "sample" });
-};
-byId("sample-dicom").onclick = () => {
-  if (pendingSample || pendingUpload) return;
-  revision++;
-  // Browsers cannot display DICOM, so wait for Streamlit to convert it instead of previewing.
-  pendingSample = { previousImageId: view.image_id };
-  updateMessage("sampleSelected");
-  paint();
-  emit({ kind: "sample", variant: "dicom" });
-};
-function showSamplePreview(request) {
+  emit(variant === "dicom" ? { kind: "sample", variant } : { kind: "sample" });
+}
+byId("sample").onclick = () => chooseSample("png");
+byId("sample-dicom").onclick = () => chooseSample("dicom");
+function showSamplePreview(request, variant) {
   // A server response may have arrived while the preload was still running.
   if (pendingSample !== request || !preloadedSample) return;
   view = {
     phase: "registering",
-    filename: "sample-xray.png",
+    filename: SAMPLE_NAMES[variant],
     image_url: preloadedSample.src,
     width: preloadedSample.naturalWidth,
     height: preloadedSample.naturalHeight,
@@ -1053,12 +1050,36 @@ function paintModelInfo() {
   }
 }
 
+// The dashboard gives up on the API after about a minute and reports an error, so a loading
+// cover still up well after that means the page lost its connection to the Streamlit server.
+// Streamlit's own notice for that can be closed and its status indicator is hidden on this
+// page, so the cover says so instead of spinning forever.
+const STALLED_AFTER_MS = 90_000;
+let stallKey = null;
+let stallTimer = 0;
+let stalled = false;
+
+function watchStall(key) {
+  if (key === stallKey) return;
+  stallKey = key;
+  stalled = false;
+  clearTimeout(stallTimer);
+  if (key) {
+    stallTimer = setTimeout(() => {
+      stalled = true;
+      paint();
+    }, STALLED_AFTER_MS);
+  }
+}
+
 function paint() {
   const words = copy[locale];
   const hasImage = Boolean(view.image_url);
   const busy = view.phase === "analyzing";
   const done = Boolean(view.result);
   const fetching = view.map_status === "loading";
+  watchStall(busy || fetching
+    ? [view.image_id, view.phase, view.map_status, view.selected].join("|") : null);
   const registering = Boolean(pendingSample || pendingUpload);
   if (imageId !== view.image_id) {
     imageId = view.image_id;
@@ -1115,10 +1136,10 @@ function paint() {
     : mode !== "original" && view.selected ? `Grad-CAM · ${label(view.selected)}`
       : t("chestXray");
   byId("loading-cover").hidden = !(busy || fetching);
-  byId("loading-title").textContent = fetching
-    ? t("generatingGradcam") : words.analyzing;
+  byId("loading-title").textContent = stalled ? t("stillWaiting")
+    : fetching ? t("generatingGradcam") : words.analyzing;
   byId("loading-description").textContent =
-    t("analysisLoadingDescription");
+    t(stalled ? "stalledDescription" : "analysisLoadingDescription");
   byId("ready-panel").classList.toggle("working", busy);
   byId("ready-title").textContent = view.phase === "error" ? words.error : words.ready;
   byId("summary").textContent = view.phase === "error" ? words.errorBody : words.readyBody;
