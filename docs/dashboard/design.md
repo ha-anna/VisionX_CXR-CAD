@@ -31,7 +31,7 @@ Main problems found when we reviewed it:
 
 ## 2. Goals of the redesign
 
-1. **Everything for one study on one screen**: image information, the image itself and all 14 findings, without page scrolling at 1440 × 900.
+1. **Everything for one study on one screen**: image information, the image itself and all 14 findings, without page scrolling at 1440 × 900 and on smaller laptop screens down to 1366 × 657 (#167).
 2. **Scores, cutoffs and flags that cannot be misread**: show what the model output is and what it is not.
 3. **An explanation for every finding**, not only the Top-1.
 4. **A guided first visit**: upload, analyze, review.
@@ -48,9 +48,19 @@ Three columns, following the layout of clinical CXR viewers (study information o
 | --- | --- | --- |
 | Left | Image card (file, format, size, optional patient details), cutoffs note, flagged findings, display and heatmap controls | Context and controls that change rarely |
 | Middle | Image viewer with Original / Grad-CAM / Split, zoom, invert, fit and reset | The image gets the most space |
-| Right | AI findings table, legend, reviewer assessment, report export | Results are read top to bottom next to the image |
+| Right | AI findings table, reading guide (ⓘ), reviewer assessment, report export | Results are read top to bottom next to the image |
 
 A header carries the actions that apply to the whole study (upload or replace, theme, language, model info), and every screen ends with the footer **"Educational prototype · Not for clinical diagnosis"**.
+
+### Fitting the window (#167)
+
+The viewer shows all 14 findings, the reviewer assessment and the export button without scrolling on common laptop screens, from 1366 × 657 upwards.
+
+- **Reading guide in a popover.** The score bands, the cutoff tick and the flag are explained in a box that opens from the ⓘ button next to "AI findings". It closes with Esc, a click outside, or the same button. The findings table uses the space that the always-visible legend used to take.
+- **Compact layout for short windows.** When the window is at least 1101 px wide and less than 1000 px high, padding, gaps and row heights are reduced. Taller windows keep the normal layout.
+- **Narrow desktop (1101 to 1249 px).** The findings column is at least 300 px wide and the score bar is narrower, so finding names do not wrap onto two lines.
+- **Lower minimum height.** The dashboard needs at least 640 px of height (it was 820 px), so a window 657 px high no longer scrolls as a whole page.
+- **Scroll hints.** Where the left column or the findings list still scrolls (for example the explanation line under the heatmap sliders at 1366 × 657), a soft fade shows which edge has more content and a thin scrollbar stays visible. If findings are hidden below, a button reads "▾ N more findings below" and scrolls the list to the end.
 
 ## 4. Screens
 
@@ -58,7 +68,7 @@ A header carries the actions that apply to the whole study (upload or replace, t
 
 ![Before upload](assets/design/01-before-upload.jpg)
 
-The empty state explains the three steps (Upload → Analyze → Review), lists the accepted formats and limits, and offers two samples: **Try PNG sample** and **Try DICOM sample**. The AI panel says where results will appear and already shows the legend, so the user learns how to read results before seeing any.
+The empty state explains the three steps (Upload → Analyze → Review), lists the accepted formats and limits, and offers two samples: **Try PNG sample** and **Try DICOM sample**. The AI panel says where results will appear and its ⓘ button already opens the legend (the reading guide), so the user learns how to read results before seeing any.
 
 ### Image ready (PNG/JPEG and DICOM)
 
@@ -176,6 +186,7 @@ Other rules:
 | --- | --- |
 | Three-column viewer, light/dark, English/Korean | Implemented (#77) |
 | Scores, cutoffs, flags, legend, reviewer assessment | Implemented (#68, #77) |
+| Fit to window: reading-guide popover, compact layout for short windows, scroll hints | Implemented (#167) |
 | Grad-CAM for every finding, Original / Grad-CAM / Split, opacity | Implemented (#77); five-fold average (#117) |
 | Zoom, pan, invert, fit, reset | Implemented (#89) |
 | Loading feedback, retry, replace confirmation, error states | Implemented (#82, #77) |
@@ -187,7 +198,7 @@ Other rules:
 | Marker and Measure tools | Planned, not implemented |
 | A multi-patient overview ("control room" dashboard) | Out of scope for this prototype |
 
-Known layout limits (mentor review, 2026-12-05): on smaller screens the left column scrolls when it has many items; the mentor noted this needs no change. At 1440 × 900 in Korean, and at 1280 × 800 in both languages, the last row of the findings table (Hernia) scrolls inside the panel without a visible hint.
+Known layout limits: on smaller screens the left column scrolls when it has many items; the mentor noted this needs no change (review of 2026-12-05). Since #167 the column shows a fade and a scrollbar when it scrolls, and the findings table fits from 1366 × 657 upwards, so the last row (Hernia) no longer scrolls out of sight. At 1366 × 657 in the Grad-CAM view, the explanation line under the opacity slider still needs a scroll.
 
 ## 8. Related documents
 
