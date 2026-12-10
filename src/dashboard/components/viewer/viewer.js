@@ -1028,12 +1028,36 @@ function paintModelInfo() {
   }
 }
 
+// The dashboard gives up on the API after about a minute and reports an error, so a loading
+// cover still up well after that means the page lost its connection to the Streamlit server.
+// Streamlit's own notice for that can be closed and its status indicator is hidden on this
+// page, so the cover says so instead of spinning forever.
+const STALLED_AFTER_MS = 90_000;
+let stallKey = null;
+let stallTimer = 0;
+let stalled = false;
+
+function watchStall(key) {
+  if (key === stallKey) return;
+  stallKey = key;
+  stalled = false;
+  clearTimeout(stallTimer);
+  if (key) {
+    stallTimer = setTimeout(() => {
+      stalled = true;
+      paint();
+    }, STALLED_AFTER_MS);
+  }
+}
+
 function paint() {
   const words = copy[locale];
   const hasImage = Boolean(view.image_url);
   const busy = view.phase === "analyzing";
   const done = Boolean(view.result);
   const fetching = view.map_status === "loading";
+  watchStall(busy || fetching
+    ? [view.image_id, view.phase, view.map_status, view.selected].join("|") : null);
   const registering = Boolean(pendingSample || pendingUpload);
   if (imageId !== view.image_id) {
     imageId = view.image_id;
@@ -1090,10 +1114,10 @@ function paint() {
     : mode !== "original" && view.selected ? `Grad-CAM · ${label(view.selected)}`
       : t("chestXray");
   byId("loading-cover").hidden = !(busy || fetching);
-  byId("loading-title").textContent = fetching
-    ? t("generatingGradcam") : words.analyzing;
+  byId("loading-title").textContent = stalled ? t("stillWaiting")
+    : fetching ? t("generatingGradcam") : words.analyzing;
   byId("loading-description").textContent =
-    t("analysisLoadingDescription");
+    t(stalled ? "stalledDescription" : "analysisLoadingDescription");
   byId("ready-panel").classList.toggle("working", busy);
   byId("ready-title").textContent = view.phase === "error" ? words.error : words.ready;
   byId("summary").textContent = view.phase === "error" ? words.errorBody : words.readyBody;
