@@ -149,6 +149,7 @@ datasets/**
 
 # Keep documentation/placeholders if present
 !data/README.md
+!data/README.ko.md
 !data/.gitkeep
 
 !datasets/README.md
@@ -178,6 +179,9 @@ splits/
 reports/
 
 !models/README.md
+!models/README.ko.md
+!configs/README.md
+!configs/README.ko.md
 !models/.gitkeep
 # Expected model scores for the deploy check (src/models/score_check.py).
 !configs/expected_scores/

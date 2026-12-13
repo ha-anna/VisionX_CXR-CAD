@@ -1,3 +1,5 @@
+[English](README.md) | [한국어](README.ko.md)
+
 # Performance benchmarks
 
 This folder contains saved measurements of the deployed VisionX API. Each run creates a separate report so performance can be compared across deployments.
@@ -91,3 +93,7 @@ make benchmark-api \
 ```
 
 The generated report records the selected image and its checksum.
+
+## Korean versions
+
+Generated reports stay in English only. They are written by the script and are mostly tables and numbers, so translating each run by hand would let the two versions drift apart. This guide has a Korean version, [README.ko.md](README.ko.md), which explains every field of a report, so Korean readers can read any report with it. When this guide changes, update `README.ko.md` in the same pull request.

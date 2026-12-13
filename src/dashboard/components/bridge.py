@@ -81,6 +81,13 @@ def render_component(
             width: 100%;
             border: 0;
         }
+        /* While a rerun's update is still on its way, Streamlit fades "stale" elements to
+           a third of their opacity. The viewer is the whole page, so it flashed under a
+           half-transparent white sheet; it shows its own loading states instead. */
+        .stElementContainer:has(iframe[title$="visionx_before_upload"]) {
+            opacity: 1 !important;
+            transition: none !important;
+        }
 
         @media (min-width: 1101px) {
             iframe[title$="visionx_before_upload"] {

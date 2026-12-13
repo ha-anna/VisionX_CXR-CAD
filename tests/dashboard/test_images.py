@@ -8,12 +8,15 @@ import state
 from components.events import ImageSelection
 from PIL import Image, ImageFile
 from services.images import (
+    DICOM_NAME,
     PREVIEW_MAX_BYTES,
     PREVIEW_MAX_SIDE,
     ImageTooLarge,
     decode_image,
+    dicom_as_png,
     preview_url,
 )
+from settings import SAMPLE_DICOM, SAMPLE_IMAGE
 
 
 def png(size, noise=False):
@@ -99,3 +102,15 @@ def test_load_image_keeps_the_original_for_the_api(session):
     assert view["image_url"].startswith("data:image/jpeg;base64,")
     assert (view["width"], view["height"]) == (3000, 1500)  # the original's size, for layout
     assert session["viewer_upload"] == (data, "chest.png", "image/png")
+
+
+def test_dicom_sample_previews_as_the_png_sample():
+    """The viewer shows the preloaded PNG sample while the DICOM sample converts."""
+    converted = Image.open(io.BytesIO(dicom_as_png(SAMPLE_DICOM.read_bytes())))
+    original = Image.open(SAMPLE_IMAGE)
+
+    assert converted.size == original.size
+    assert np.array_equal(np.asarray(converted.convert("L")), np.asarray(original.convert("L")))
+
+    viewer = (SAMPLE_IMAGE.parents[1] / "viewer.js").read_text(encoding="utf-8")
+    assert f'dicom: "{DICOM_NAME}"' in viewer
