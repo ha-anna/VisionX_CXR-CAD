@@ -8,7 +8,7 @@ DenseNet-121을 fold 0에서 세 번 다시 학습하는 독립 실행형 Colab 
 
 ## `2026-12-06_gradcam_rerun.ipynb`: 배포된 히트맵으로 Grad-CAM 분석
 
-API가 보여 주는 히트맵(DenseNet-121 fold 5개의 마지막 합성곱 층에서 Grad-CAM을 구해 평균한 것)으로 오류 사례 분석과 폐 밖 활성 분석을 다시 실행합니다. 이 저장소의 `src/xai/gradcam.py`를 사용합니다. 학습이나 예측은 하지 않습니다. Google Drive의 `WORK_DIR`에서 원래 실행의 메타데이터, 영상 캐시, 체크포인트, 저장된 테스트 예측을 읽고, 그곳의 새 `reports_gradcam_5fold` 폴더에 씁니다. GPU 런타임이 필요하며 약 15–30분이 걸립니다. 저장소가 비공개라면 GitHub 토큰을 Colab 시크릿 `GITHUB_TOKEN`으로 추가하십시오.
+API가 보여 주는 히트맵(DenseNet-121 fold 5개의 마지막 합성곱 특징 맵에서 Grad-CAM을 구해 평균한 것)으로 오류 사례 분석과 폐 밖 활성 분석을 다시 실행합니다. 이 저장소의 `src/xai/gradcam.py`를 사용합니다. 학습이나 예측은 하지 않습니다. Google Drive의 `WORK_DIR`에서 원래 실행의 메타데이터, 영상 캐시, 체크포인트, 저장된 테스트 예측을 읽고, 그곳의 새 `reports_gradcam_5fold` 폴더에 씁니다. GPU 런타임이 필요하며 약 15–30분이 걸립니다. 저장소가 비공개라면 GitHub 토큰을 Colab 시크릿 `GITHUB_TOKEN`으로 추가하십시오.
 
 ## `cxr_cad_colab.ipynb`: 학습과 평가 파이프라인
 
