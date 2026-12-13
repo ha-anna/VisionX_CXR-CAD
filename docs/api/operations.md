@@ -1,5 +1,5 @@
 # Operations and troubleshooting
-
+[English](operations.md) | [한국어](operations.ko.md)
 Use the variables and Compose helper from [configuration](configuration.md).
 
 ```bash

@@ -1,5 +1,5 @@
 # Architecture
-
+[English](architecture.md) | [한국어](architecture.ko.md)
 ![Runtime architecture](assets/architecture.svg)
 
 The browser interacts with Streamlit, which sends server-side HTTP requests to FastAPI. Caddy terminates TLS and forwards requests over the Docker network; the API port is not published in production. The production host is currently a VPS. The dashboard is deployed separately.

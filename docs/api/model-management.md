@@ -1,5 +1,5 @@
 # Model management
-
+[English](model-management.md) | [한국어](model-management.ko.md)
 ![Inference pipeline](assets/inference.svg)
 
 ## Artifact lifecycle
