@@ -4,7 +4,7 @@
 
 저장소의 모든 Markdown 문서와 담당 영역, 한국어 번역 상태를 정리한 체크리스트입니다. 영어 문서가 기준이며, 각 한국어 번역은 영어 파일과 같은 폴더에 `.ko.md` 접미사를 붙여 둡니다. 두 문서를 동기화하는 방법은 [GitHub 워크플로 안내서](github-workflow/README.ko.md#영어-문서와-한국어-문서의-동기화)에, 사용할 용어는 [번역 스타일 가이드](translation-style-guide.md)(영문)에 있습니다.
 
-마지막 확인: 2026년 12월 14일, `main`(PR #161 병합 완료)과 열려 있는 번역 PR #177 기준.
+마지막 확인: 2026년 12월 14일, PR #161과 PR #177이 병합된 `main` 기준.
 
 ## 담당 영역
 
@@ -20,7 +20,6 @@
 | 상태 | 의미 |
 | --- | --- |
 | 번역 완료 | `.ko.md` 파일이 `main`(또는 이 브랜치)에 있고, 두 파일 모두 언어 선택 줄이 있음 |
-| PR #177에서 진행 중 | 번역이 열려 있는 PR #177(브랜치 `docs/korean-translation`)에 있으며 아직 병합되지 않음 |
 | 시작 전 | 아직 번역이 없음 |
 | 번역하지 않음 | 의도적으로 영어로 유지: 과거 기록, 생성된 보고서, 번역 스타일 가이드 |
 | 번역하지 않음, 담당 확인 필요 | 네 영역 밖의 문서로, 담당자와 번역 필요 여부를 아직 정해야 함 |
@@ -69,16 +68,16 @@
 
 | 파일 | 한국어 | 담당 영역 | 상태 | 비고 |
 | --- | --- | --- | --- | --- |
-| [`docs/deployment.md`](deployment.md) | - | API와 배포(#100, dkapro) | PR #177에서 진행 중 |  |
-| [`docs/api/README.md`](api/README.md) | - | API와 배포(#100, dkapro) | PR #177에서 진행 중 |  |
-| [`docs/api/architecture.md`](api/architecture.md) | - | API와 배포(#100, dkapro) | PR #177에서 진행 중 |  |
-| [`docs/api/configuration.md`](api/configuration.md) | - | API와 배포(#100, dkapro) | PR #177에서 진행 중 |  |
-| [`docs/api/deployment.md`](api/deployment.md) | - | API와 배포(#100, dkapro) | PR #177에서 진행 중 |  |
-| [`docs/api/endpoints.md`](api/endpoints.md) | - | API와 배포(#100, dkapro) | PR #177에서 진행 중 |  |
-| [`docs/api/model-management.md`](api/model-management.md) | - | API와 배포(#100, dkapro) | PR #177에서 진행 중 |  |
-| [`docs/api/operations.md`](api/operations.md) | - | API와 배포(#100, dkapro) | PR #177에서 진행 중 |  |
-| [`docs/api/security.md`](api/security.md) | - | API와 배포(#100, dkapro) | PR #177에서 진행 중 |  |
-| [`docs/api/testing.md`](api/testing.md) | - | API와 배포(#100, dkapro) | PR #177에서 진행 중 |  |
+| [`docs/deployment.md`](deployment.md) | [`deployment.ko.md`](deployment.ko.md) | API와 배포(#100, dkapro) | 번역 완료 |  |
+| [`docs/api/README.md`](api/README.md) | [`README.ko.md`](api/README.ko.md) | API와 배포(#100, dkapro) | 번역 완료 |  |
+| [`docs/api/architecture.md`](api/architecture.md) | [`architecture.ko.md`](api/architecture.ko.md) | API와 배포(#100, dkapro) | 번역 완료 |  |
+| [`docs/api/configuration.md`](api/configuration.md) | [`configuration.ko.md`](api/configuration.ko.md) | API와 배포(#100, dkapro) | 번역 완료 |  |
+| [`docs/api/deployment.md`](api/deployment.md) | [`deployment.ko.md`](api/deployment.ko.md) | API와 배포(#100, dkapro) | 번역 완료 |  |
+| [`docs/api/endpoints.md`](api/endpoints.md) | [`endpoints.ko.md`](api/endpoints.ko.md) | API와 배포(#100, dkapro) | 번역 완료 |  |
+| [`docs/api/model-management.md`](api/model-management.md) | [`model-management.ko.md`](api/model-management.ko.md) | API와 배포(#100, dkapro) | 번역 완료 |  |
+| [`docs/api/operations.md`](api/operations.md) | [`operations.ko.md`](api/operations.ko.md) | API와 배포(#100, dkapro) | 번역 완료 |  |
+| [`docs/api/security.md`](api/security.md) | [`security.ko.md`](api/security.ko.md) | API와 배포(#100, dkapro) | 번역 완료 |  |
+| [`docs/api/testing.md`](api/testing.md) | [`testing.ko.md`](api/testing.ko.md) | API와 배포(#100, dkapro) | 번역 완료 |  |
 | [`docs/huggingface/README.md`](huggingface/README.md) | - | API와 배포(#100, dkapro) | 번역하지 않음, 담당 확인 필요 | Hugging Face 모델 카드. 파일이 YAML 메타데이터로 시작하므로 언어 선택 줄을 첫 줄에 둘 수 없음 |
 | [`docs/legacy/render-api-deployment.md`](legacy/render-api-deployment.md) | - | API와 배포(#100, dkapro) | 번역하지 않음 | 과거 참고 자료 |
 
@@ -109,6 +108,6 @@
 
 ## 합계
 
-영어 문서 50개: 번역 완료 34개, PR #177에서 진행 중 10개, 의도적으로 번역하지 않음 5개, 담당 확인 필요 1개.
+영어 문서 50개: 번역 완료 44개, 의도적으로 번역하지 않음 5개, 담당 확인 필요 1개.
 
 문서를 추가하거나 번역하거나 삭제하면 영어와 한국어 체크리스트 모두에서 해당 행을 업데이트하십시오.

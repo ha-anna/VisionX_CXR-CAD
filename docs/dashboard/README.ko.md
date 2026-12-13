@@ -34,5 +34,5 @@ make dashboard
 - [애플리케이션 진입점](../../src/dashboard/app.py)
 - [소스 디렉터리 안내](../../src/dashboard/README.ko.md)
 - [Dockerfile](../../Dockerfile.streamlit)
-- [API 문서](../api/README.md)
-- [배포 개요](../deployment.md)
+- [API 문서](../api/README.ko.md)
+- [배포 개요](../deployment.ko.md)

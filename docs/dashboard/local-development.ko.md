@@ -22,7 +22,7 @@ python -m streamlit run src/dashboard/app.py --server.address=0.0.0.0 --server.p
 
 프로젝트 requirements에는 Streamlit뿐 아니라 백엔드 및 ML 의존성도 포함되어 있습니다. 이 환경은 프런트엔드 전용 최소 의존성이 아니라 저장소 전체가 공유하는 환경입니다.
 
-로컬 API를 사용하려면 [API 가이드](../api/README.md)에 따라 모델 번들을 설정하고, 다른 터미널에서 `make api`를 실행한 다음 `API_URL=http://localhost:8000`으로 대시보드를 시작합니다. 대시보드 설정만으로는 모델 아티팩트가 준비되지 않습니다.
+로컬 API를 사용하려면 [API 가이드](../api/README.ko.md)에 따라 모델 번들을 설정하고, 다른 터미널에서 `make api`를 실행한 다음 `API_URL=http://localhost:8000`으로 대시보드를 시작합니다. 대시보드 설정만으로는 모델 아티팩트가 준비되지 않습니다.
 
 ## Docker로 API와 대시보드 함께 실행
 

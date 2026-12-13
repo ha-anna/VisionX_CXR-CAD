@@ -4,7 +4,7 @@
 
 Every Markdown document in the repository, its owner area and the status of its Korean translation. English is the source of truth; each Korean translation sits beside its English file with the `.ko.md` suffix. How to keep the two in sync is described in the [GitHub workflow guide](github-workflow/README.md#keeping-english-and-korean-documentation-in-sync), and the terms to use are in the [translation style guide](translation-style-guide.md).
 
-Last checked: December 14, 2026, against `main` (PR #161 is merged) and the open translation PR #177.
+Last checked: December 14, 2026, against `main` with PR #161 and PR #177 merged.
 
 ## Owner areas
 
@@ -20,7 +20,6 @@ Last checked: December 14, 2026, against `main` (PR #161 is merged) and the open
 | Status | Meaning |
 | --- | --- |
 | Translated | The `.ko.md` file is on `main` (or on this branch), and both files have the language selector |
-| In PR #177 | The translation is in the open PR #177 (branch `docs/korean-translation`) and not merged yet |
 | Not started | No translation exists yet |
 | Not translated | Kept in English on purpose: historical records, generated reports and the translation style guide |
 | Not translated; owner to confirm | Outside the four areas; the owner and whether it needs a translation still have to be agreed |
@@ -69,16 +68,16 @@ Last checked: December 14, 2026, against `main` (PR #161 is merged) and the open
 
 | File | Korean | Owner area | Status | Notes |
 | --- | --- | --- | --- | --- |
-| [`docs/deployment.md`](deployment.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
-| [`docs/api/README.md`](api/README.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
-| [`docs/api/architecture.md`](api/architecture.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
-| [`docs/api/configuration.md`](api/configuration.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
-| [`docs/api/deployment.md`](api/deployment.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
-| [`docs/api/endpoints.md`](api/endpoints.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
-| [`docs/api/model-management.md`](api/model-management.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
-| [`docs/api/operations.md`](api/operations.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
-| [`docs/api/security.md`](api/security.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
-| [`docs/api/testing.md`](api/testing.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
+| [`docs/deployment.md`](deployment.md) | [`deployment.ko.md`](deployment.ko.md) | API and deployment (#100, dkapro) | Translated |  |
+| [`docs/api/README.md`](api/README.md) | [`README.ko.md`](api/README.ko.md) | API and deployment (#100, dkapro) | Translated |  |
+| [`docs/api/architecture.md`](api/architecture.md) | [`architecture.ko.md`](api/architecture.ko.md) | API and deployment (#100, dkapro) | Translated |  |
+| [`docs/api/configuration.md`](api/configuration.md) | [`configuration.ko.md`](api/configuration.ko.md) | API and deployment (#100, dkapro) | Translated |  |
+| [`docs/api/deployment.md`](api/deployment.md) | [`deployment.ko.md`](api/deployment.ko.md) | API and deployment (#100, dkapro) | Translated |  |
+| [`docs/api/endpoints.md`](api/endpoints.md) | [`endpoints.ko.md`](api/endpoints.ko.md) | API and deployment (#100, dkapro) | Translated |  |
+| [`docs/api/model-management.md`](api/model-management.md) | [`model-management.ko.md`](api/model-management.ko.md) | API and deployment (#100, dkapro) | Translated |  |
+| [`docs/api/operations.md`](api/operations.md) | [`operations.ko.md`](api/operations.ko.md) | API and deployment (#100, dkapro) | Translated |  |
+| [`docs/api/security.md`](api/security.md) | [`security.ko.md`](api/security.ko.md) | API and deployment (#100, dkapro) | Translated |  |
+| [`docs/api/testing.md`](api/testing.md) | [`testing.ko.md`](api/testing.ko.md) | API and deployment (#100, dkapro) | Translated |  |
 | [`docs/huggingface/README.md`](huggingface/README.md) | - | API and deployment (#100, dkapro) | Not translated; owner to confirm | Hugging Face model card; starts with YAML metadata, so a language selector cannot be the first line |
 | [`docs/legacy/render-api-deployment.md`](legacy/render-api-deployment.md) | - | API and deployment (#100, dkapro) | Not translated | Historical reference |
 
@@ -109,6 +108,6 @@ Last checked: December 14, 2026, against `main` (PR #161 is merged) and the open
 
 ## Totals
 
-50 English documents: 34 translated, 10 in PR #177, 5 not translated on purpose, 1 owner to confirm.
+50 English documents: 44 translated, 5 not translated on purpose, 1 owner to confirm.
 
 When you add, translate or remove a document, update its row here in both the English and the Korean checklist.

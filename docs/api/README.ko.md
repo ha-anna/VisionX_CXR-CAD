@@ -38,4 +38,4 @@ curl --fail "${API_URL}/health"
 python3 docs/api/assets/render_diagrams.py
 ```
 
-다이어그램의 기술적 내용을 변경할 때는 DOT 그래프와 Python 레이아웃 정의를 함께 업데이트하세요. [대시보드 가이드](../dashboard/README.md) 및 [배포 개요](../deployment.ko.md)도 함께 참조하세요.
+다이어그램의 기술적 내용을 변경할 때는 DOT 그래프와 Python 레이아웃 정의를 함께 업데이트하세요. [대시보드 가이드](../dashboard/README.ko.md) 및 [배포 개요](../deployment.ko.md)도 함께 참조하세요.

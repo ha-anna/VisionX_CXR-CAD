@@ -12,7 +12,7 @@ NIH ChestX-ray14, DenseNet-121, EfficientNet-B0, Grad-CAM, FastAPI, Streamlit을
 
 PNG, JPEG 또는 DICOM 형식의 흉부 X선 영상을 업로드합니다. VisionX는 14개 소견의 점수를 계산하고, 기준값 이상인 소견을 표시하며, 각 소견의 Grad-CAM 히트맵을 보여 주고, 한국어 또는 영어 PDF 보고서를 내보냅니다. 프로젝트 요구사항이 각각 어디에서 충족되는지는 [요구사항 체크리스트](docs/requirements-checklist.ko.md)에 정리되어 있습니다.
 
-이 문서는 [영어 README](README.md)의 번역본입니다. 영어 문서가 기준입니다. 링크된 상세 문서 중 일부는 한국어 버전이 있으며, 나머지는 영어로 제공됩니다.
+이 문서는 [영어 README](README.ko.md)의 번역본입니다. 영어 문서가 기준입니다. 링크된 상세 문서 중 일부는 한국어 버전이 있으며, 나머지는 영어로 제공됩니다.
 
 ## 목차
 
@@ -44,7 +44,7 @@ flowchart LR
 3. **점수 계산:** 10개 모델이 원본 영상과 좌우 반전 영상의 점수를 계산하고, 확률을 평균합니다(소프트 보팅). 이어서 각 소견의 점수를 소견별 온도로 확률 보정하고 소견별 기준값과 비교합니다.
 4. **설명:** 선택한 소견에 대해 `/gradcam`이 DenseNet-121 5개 모델의 Grad-CAM을 평균합니다. 대시보드는 점수를 먼저 요청하고 히트맵은 나중에 요청하므로 결과가 빠르게 표시됩니다.
 
-`main`에 병합할 때마다 GitHub Actions가 API를 배포합니다. 테스트와 타입 검사, 이미지 빌드, 새 이미지가 샘플 X선 영상의 기록된 점수를 재현하는지 확인, 상태 확인을 거치며, 실패하면 이전 버전으로 자동 롤백합니다. 자세한 내용은 [API](docs/api/README.md) 및 [대시보드](docs/dashboard/README.ko.md) 문서를 참고하십시오.
+`main`에 병합할 때마다 GitHub Actions가 API를 배포합니다. 테스트와 타입 검사, 이미지 빌드, 새 이미지가 샘플 X선 영상의 기록된 점수를 재현하는지 확인, 상태 확인을 거치며, 실패하면 이전 버전으로 자동 롤백합니다. 자세한 내용은 [API](docs/api/README.ko.md) 및 [대시보드](docs/dashboard/README.ko.md) 문서를 참고하십시오.
 
 ## 결과
 
@@ -277,7 +277,7 @@ sequenceDiagram
 }
 ```
 
-전체 응답에는 14개 소견의 점수와 기준값, `inference_time_ms`, `image_id`가 모두 포함됩니다. 소견은 점수가 해당 소견의 기준값 이상일 때 표시되므로, 낮은 점수가 표시되고(폐 경화, 0.13) 더 높은 점수가 표시되지 않을 수 있습니다. 요청은 방문자별로 속도 제한이 적용됩니다. [API 문서](docs/api/endpoints.md)를 참고하십시오.
+전체 응답에는 14개 소견의 점수와 기준값, `inference_time_ms`, `image_id`가 모두 포함됩니다. 소견은 점수가 해당 소견의 기준값 이상일 때 표시되므로, 낮은 점수가 표시되고(폐 경화, 0.13) 더 높은 점수가 표시되지 않을 수 있습니다. 요청은 방문자별로 속도 제한이 적용됩니다. [API 문서](docs/api/endpoints.ko.md)를 참고하십시오.
 
 ## 학습과 평가 재현
 
@@ -375,7 +375,7 @@ Ruff와 mypy는 `pyproject.toml`의 설정을 사용합니다. `make check`는 �
 
 ### 설정
 
-설정값은 코드와 분리되어 있습니다. 배포 값과 비밀 정보는 `.env`(템플릿: [`.env.example`](.env.example)), API 제한은 [`src/api/config.py`](src/api/config.py), 대시보드 설정은 [`src/dashboard/settings.py`](src/dashboard/settings.py), 학습과 평가 설정은 [`src/config.py`](src/config.py)에 있으며, 학습 경로는 환경 변수로 지정할 수 있습니다. 모델 번들은 전처리, 온도, 기준값을 `inference_config.json`에 함께 담고 있습니다. [API 설정](docs/api/configuration.md)과 [대시보드 설정](docs/dashboard/configuration.ko.md)을 참고하십시오.
+설정값은 코드와 분리되어 있습니다. 배포 값과 비밀 정보는 `.env`(템플릿: [`.env.example`](.env.example)), API 제한은 [`src/api/config.py`](src/api/config.py), 대시보드 설정은 [`src/dashboard/settings.py`](src/dashboard/settings.py), 학습과 평가 설정은 [`src/config.py`](src/config.py)에 있으며, 학습 경로는 환경 변수로 지정할 수 있습니다. 모델 번들은 전처리, 온도, 기준값을 `inference_config.json`에 함께 담고 있습니다. [API 설정](docs/api/configuration.ko.md)과 [대시보드 설정](docs/dashboard/configuration.ko.md)을 참고하십시오.
 
 ### 테스트
 
@@ -392,9 +392,9 @@ Ruff와 mypy는 `pyproject.toml`의 설정을 사용합니다. `make check`는 �
 | [문서 목차](docs/README.ko.md) | 프로젝트 안내서 개요 |
 | [요구사항 체크리스트](docs/requirements-checklist.ko.md) | 프로젝트 요구사항별 충족 위치 |
 | [모델 평가 결과](docs/model-evaluation-results.ko.md) | 배포 모델의 전체 평가 표와 그림 |
-| [API](docs/api/README.md) | 아키텍처, 엔드포인트, 모델 관리, 설정, 보안, 운영 |
+| [API](docs/api/README.ko.md) | 아키텍처, 엔드포인트, 모델 관리, 설정, 보안, 운영 |
 | [Streamlit 대시보드](docs/dashboard/README.ko.md) | 아키텍처, 사용자 워크플로, 로컬 개발, 설정, 문제 해결 |
-| [배포 개요](docs/deployment.md) | API와 대시보드의 호스팅과 배포 |
+| [배포 개요](docs/deployment.ko.md) | API와 대시보드의 호스팅과 배포 |
 | [데이터셋](docs/dataset/nih-chestxray14.ko.md) | NIH ChestX-ray14 데이터셋 문서 |
 | [GitHub 워크플로](docs/github-workflow/README.ko.md) | 기여와 협업 규칙 |
 | [성능 벤치마크](docs/performance/README.ko.md) | 벤치마크 실행, 시간 해석, 배포 간 비교 |
@@ -404,10 +404,10 @@ Ruff와 mypy는 `pyproject.toml`의 설정을 사용합니다. `make check`는 �
 VisionX는 대시보드와 추론 API를 따로 배포합니다.
 
 - **Render의 Streamlit 대시보드:** [대시보드 배포 안내서](docs/dashboard/deployment.ko.md)
-- **VPS의 FastAPI 추론 서비스:** [API 배포 안내서](docs/api/deployment.md)
-- **Hugging Face의 모델 번들:** [모델 관리 안내서](docs/api/model-management.md)
+- **VPS의 FastAPI 추론 서비스:** [API 배포 안내서](docs/api/deployment.ko.md)
+- **Hugging Face의 모델 번들:** [모델 관리 안내서](docs/api/model-management.ko.md)
 
-대시보드는 `API_URL` 환경 변수로 API에 연결합니다. 배포 순서와 확인 방법은 [배포 개요](docs/deployment.md)를 참고하십시오.
+대시보드는 `API_URL` 환경 변수로 API에 연결합니다. 배포 순서와 확인 방법은 [배포 개요](docs/deployment.ko.md)를 참고하십시오.
 
 API를 로컬에서 실행하려면 호환되는 모델 번들이 필요합니다. 기존 API에 연결해 대시보드를 개발하려면 `make dashboard`를 실행하기 전에 `API_URL`을 설정합니다. 두 서비스를 모두 로컬에서 실행하려면 [Docker로 실행](#docker로-실행)을 참고하십시오.
 

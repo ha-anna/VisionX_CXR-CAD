@@ -98,7 +98,7 @@
 | 요구사항 | 상태 | 위치 |
 | --- | --- | --- |
 | FastAPI 서버 | 충족 | [`src/api/main.py`](../src/api/main.py) |
-| 서버 상태와 모델 상태를 반환하는 `GET /health` | 충족 | [엔드포인트](api/endpoints.md) |
+| 서버 상태와 모델 상태를 반환하는 `GET /health` | 충족 | [엔드포인트](api/endpoints.ko.md) |
 | PNG/JPEG 업로드를 받는 `POST /predict` | 충족 | DICOM도 지원 |
 | 14개 확률, 탐지된 소견, Base64 Top-1 Grad-CAM | 충족 | [`src/api/schemas.py`](../src/api/schemas.py) |
 | Pydantic 스키마 | 충족 | [`src/api/schemas.py`](../src/api/schemas.py), [계약 테스트](../tests/api/test_contract.py) |
@@ -160,7 +160,7 @@
 | A6 | 일부 충족 | 충족 | 보고된 분할의 `leakage_check.txt`를 `docs/results/`에 추가 | - |
 | A7 | 확인 필요 | 충족 | `make_splits` 병합(#46) | - |
 | B1 | 일부 충족 | 충족 | 학습 코드 병합(#46) | - |
-| B2 | 일부 충족 | 충족 | 학습 코드 병합(#46), 번들은 [모델 관리 가이드](api/model-management.md)에 설명 | - |
+| B2 | 일부 충족 | 충족 | 학습 코드 병합(#46), 번들은 [모델 관리 가이드](api/model-management.ko.md)에 설명 | - |
 | B3 | 확인 필요 | 충족 | γ = 0을 선택한 이유와 γ 표 | - |
 | B4 | 일부 충족 | 충족 | 모든 모델의 TTA 적용 전후 AUROC, 히트맵 제한 사항 문서화 | - |
 | B5 | 완료 | 충족 | README에서 링크 | - |
