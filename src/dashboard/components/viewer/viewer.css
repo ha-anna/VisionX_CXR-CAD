@@ -1911,11 +1911,12 @@ aside>.display {
   right: 22px;
   left: auto;
   z-index: 20;
-  width: min(340px, calc(100vw - 44px));
-  max-height: min(72vh, 540px);
+  width: min(380px, calc(100vw - 44px));
+  max-height: calc(100vh - 140px);
   overflow-y: auto;
-  padding: 18px 20px;
-  line-height: 1.5;
+  padding: 16px 20px;
+  line-height: 1.45;
+  scrollbar-width: thin;
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -1934,7 +1935,7 @@ aside>.display {
 
 .legend-popover h3 { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
 .legend-popover .guide-block {
-  margin-top: 14px;
+  margin-top: 12px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -1950,7 +1951,7 @@ aside>.display {
 .guide-dot-mid { background: #e0a526; }
 .guide-dot-high { background: #cf4a38; }
 .guide-mark { width: 2px; height: 14px; background: currentColor; }
-.guide-footer { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13.5px; font-weight: 700; }
+.guide-footer { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13.5px; font-weight: 700; }
 
 /* Compact layout for short desktop windows */
 
