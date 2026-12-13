@@ -4,7 +4,7 @@
 
 Every Markdown document in the repository, its owner area and the status of its Korean translation. English is the source of truth; each Korean translation sits beside its English file with the `.ko.md` suffix. How to keep the two in sync is described in the [GitHub workflow guide](github-workflow/README.md#keeping-english-and-korean-documentation-in-sync), and the terms to use are in the [translation style guide](translation-style-guide.md).
 
-Last checked: December 8, 2026, against `main` and the open translation PR #161.
+Last checked: December 14, 2026, against `main` (PR #161 is merged) and the open translation PR #177.
 
 ## Owner areas
 
@@ -20,7 +20,7 @@ Last checked: December 8, 2026, against `main` and the open translation PR #161.
 | Status | Meaning |
 | --- | --- |
 | Translated | The `.ko.md` file is on `main` (or on this branch), and both files have the language selector |
-| In PR #161 | The translation is in the open PR #161 (branch `101-translate-docs-korean`) and not merged yet |
+| In PR #177 | The translation is in the open PR #177 (branch `docs/korean-translation`) and not merged yet |
 | Not started | No translation exists yet |
 | Not translated | Kept in English on purpose: historical records, generated reports and the translation style guide |
 | Not translated; owner to confirm | Outside the four areas; the owner and whether it needs a translation still have to be agreed |
@@ -32,10 +32,10 @@ Last checked: December 8, 2026, against `main` and the open translation PR #161.
 | File | Korean | Owner area | Status | Notes |
 | --- | --- | --- | --- | --- |
 | [`README.md`](../README.md) | [`README.ko.md`](../README.ko.md) | Project and contribution guides (#103, Madina1727) | Translated |  |
-| [`configs/README.md`](../configs/README.md) | - | Model, dataset and evaluation (#101, bimoonity) | In PR #161 |  |
-| [`data/README.md`](../data/README.md) | - | Model, dataset and evaluation (#101, bimoonity) | In PR #161 |  |
-| [`models/README.md`](../models/README.md) | - | Model, dataset and evaluation (#101, bimoonity) | In PR #161 |  |
-| [`notebooks/README.md`](../notebooks/README.md) | - | Model, dataset and evaluation (#101, bimoonity) | In PR #161 |  |
+| [`configs/README.md`](../configs/README.md) | [`README.ko.md`](../configs/README.ko.md) | Model, dataset and evaluation (#101, bimoonity) | Translated |  |
+| [`data/README.md`](../data/README.md) | [`README.ko.md`](../data/README.ko.md) | Model, dataset and evaluation (#101, bimoonity) | Translated |  |
+| [`models/README.md`](../models/README.md) | [`README.ko.md`](../models/README.ko.md) | Model, dataset and evaluation (#101, bimoonity) | Translated |  |
+| [`notebooks/README.md`](../notebooks/README.md) | [`README.ko.md`](../notebooks/README.ko.md) | Model, dataset and evaluation (#101, bimoonity) | Translated |  |
 | [`samples/README.md`](../samples/README.md) | [`README.ko.md`](../samples/README.ko.md) | Project and contribution guides (#103, Madina1727) | Translated |  |
 | [`scripts/README.md`](../scripts/README.md) | [`README.ko.md`](../scripts/README.ko.md) | Project and contribution guides (#103, Madina1727) | Translated |  |
 | [`src/dashboard/README.md`](../src/dashboard/README.md) | [`README.ko.md`](../src/dashboard/README.ko.md) | Dashboard (#102, likamuradovna) | Translated |  |
@@ -69,16 +69,16 @@ Last checked: December 8, 2026, against `main` and the open translation PR #161.
 
 | File | Korean | Owner area | Status | Notes |
 | --- | --- | --- | --- | --- |
-| [`docs/deployment.md`](deployment.md) | - | API and deployment (#100, dkapro) | Not started |  |
-| [`docs/api/README.md`](api/README.md) | - | API and deployment (#100, dkapro) | Not started |  |
-| [`docs/api/architecture.md`](api/architecture.md) | - | API and deployment (#100, dkapro) | Not started |  |
-| [`docs/api/configuration.md`](api/configuration.md) | - | API and deployment (#100, dkapro) | Not started |  |
-| [`docs/api/deployment.md`](api/deployment.md) | - | API and deployment (#100, dkapro) | Not started |  |
-| [`docs/api/endpoints.md`](api/endpoints.md) | - | API and deployment (#100, dkapro) | Not started |  |
-| [`docs/api/model-management.md`](api/model-management.md) | - | API and deployment (#100, dkapro) | Not started |  |
-| [`docs/api/operations.md`](api/operations.md) | - | API and deployment (#100, dkapro) | Not started |  |
-| [`docs/api/security.md`](api/security.md) | - | API and deployment (#100, dkapro) | Not started |  |
-| [`docs/api/testing.md`](api/testing.md) | - | API and deployment (#100, dkapro) | Not started |  |
+| [`docs/deployment.md`](deployment.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
+| [`docs/api/README.md`](api/README.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
+| [`docs/api/architecture.md`](api/architecture.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
+| [`docs/api/configuration.md`](api/configuration.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
+| [`docs/api/deployment.md`](api/deployment.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
+| [`docs/api/endpoints.md`](api/endpoints.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
+| [`docs/api/model-management.md`](api/model-management.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
+| [`docs/api/operations.md`](api/operations.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
+| [`docs/api/security.md`](api/security.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
+| [`docs/api/testing.md`](api/testing.md) | - | API and deployment (#100, dkapro) | In PR #177 |  |
 | [`docs/huggingface/README.md`](huggingface/README.md) | - | API and deployment (#100, dkapro) | Not translated; owner to confirm | Hugging Face model card; starts with YAML metadata, so a language selector cannot be the first line |
 | [`docs/legacy/render-api-deployment.md`](legacy/render-api-deployment.md) | - | API and deployment (#100, dkapro) | Not translated | Historical reference |
 
@@ -86,11 +86,11 @@ Last checked: December 8, 2026, against `main` and the open translation PR #161.
 
 | File | Korean | Owner area | Status | Notes |
 | --- | --- | --- | --- | --- |
-| [`docs/dataset/nih-chestxray14.md`](dataset/nih-chestxray14.md) | - | Model, dataset and evaluation (#101, bimoonity) | In PR #161 |  |
-| [`docs/dataset/preprocessing.md`](dataset/preprocessing.md) | - | Model, dataset and evaluation (#101, bimoonity) | In PR #161 |  |
-| [`docs/evaluation-pipeline.md`](evaluation-pipeline.md) | - | Model, dataset and evaluation (#101, bimoonity) | In PR #161 |  |
-| [`docs/model-evaluation-results.md`](model-evaluation-results.md) | - | Model, dataset and evaluation (#101, bimoonity) | In PR #161 |  |
-| [`docs/performance/README.md`](performance/README.md) | - | Model, dataset and evaluation (#101, bimoonity) | In PR #161 | Benchmark guide |
+| [`docs/dataset/nih-chestxray14.md`](dataset/nih-chestxray14.md) | [`nih-chestxray14.ko.md`](dataset/nih-chestxray14.ko.md) | Model, dataset and evaluation (#101, bimoonity) | Translated |  |
+| [`docs/dataset/preprocessing.md`](dataset/preprocessing.md) | [`preprocessing.ko.md`](dataset/preprocessing.ko.md) | Model, dataset and evaluation (#101, bimoonity) | Translated |  |
+| [`docs/evaluation-pipeline.md`](evaluation-pipeline.md) | [`evaluation-pipeline.ko.md`](evaluation-pipeline.ko.md) | Model, dataset and evaluation (#101, bimoonity) | Translated |  |
+| [`docs/model-evaluation-results.md`](model-evaluation-results.md) | [`model-evaluation-results.ko.md`](model-evaluation-results.ko.md) | Model, dataset and evaluation (#101, bimoonity) | Translated |  |
+| [`docs/performance/README.md`](performance/README.md) | [`README.ko.md`](performance/README.ko.md) | Model, dataset and evaluation (#101, bimoonity) | Translated | Benchmark guide |
 | [`docs/performance/2026-12-05_03-03-33_43cb2c5.md`](performance/2026-12-05_03-03-33_43cb2c5.md) | - | Model, dataset and evaluation (#101, bimoonity) | Not translated | Generated benchmark report |
 | [`docs/results/resolution_clahe_results.md`](results/resolution_clahe_results.md) | - | Model, dataset and evaluation (#101, bimoonity) | Not translated | Generated experiment results |
 
@@ -109,6 +109,6 @@ Last checked: December 8, 2026, against `main` and the open translation PR #161.
 
 ## Totals
 
-50 English documents: 25 translated, 9 in PR #161, 10 not started, 5 not translated on purpose, 1 owner to confirm.
+50 English documents: 34 translated, 10 in PR #177, 5 not translated on purpose, 1 owner to confirm.
 
 When you add, translate or remove a document, update its row here in both the English and the Korean checklist.
