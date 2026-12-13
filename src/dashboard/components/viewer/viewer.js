@@ -1192,11 +1192,13 @@ function paint() {
       unsupported_format: "unsupportedFormat", unreadable: "unreadableImage",
       timeout: "gradcamTimeout", connection: "gradcamConnection" })[view.map_error] ?? "gradcamError");
   const legendNote = one('[data-i18n="legendNote"]');
+  if (legendNote) {
   if (done && view.result.applied !== true) {
     legendNote.textContent = t("legendWithoutThresholds");
   } else {
     legendNote.textContent = t("legendNote");
   }
+}
   if (done) paintResults(view.result);
   exportButton.textContent = t("exportPdfReport");
   exportButton.disabled = !done || fetching;

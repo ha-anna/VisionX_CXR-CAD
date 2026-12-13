@@ -296,9 +296,11 @@
         <div class="row">
           <div class="title-group">
             <h2 data-i18n="aiFindings"></h2>
-            <button id="legend-toggle" class="info-button" type="button"
-              aria-expanded="false" aria-controls="legend-popover"
-              data-i18n-aria="howRead">i</button>
+            <button id="legend-toggle" class="info-button" type="button" 
+              aria-expanded="false" aria-controls="legend-popover" 
+              data-i18n-aria="howRead"><span class="info-icon" 
+              aria-hidden="true">i</span><span 
+              data-i18n="howRead">How to read the results</span></button>
           </div>
           <span class="status" data-i18n="notAnalyzed"></span>
         </div>
@@ -327,15 +329,38 @@
         </div>
             <button id="more-below" class="more-pill" type="button" hidden></button>
         <div id="legend-popover" class="legend-popover" hidden>
-          <div class="legend">
-            <h3 data-i18n="howRead"></h3>
-            <div class="legend-line"><span><i class="green"></i>&lt; 0.3</span><span><i
-                  class="amber"></i>0.3-&lt;0.5</span><span><i class="red"></i>≥ 0.5</span></div>
-            <div class="legend-line"><span><i class="cut"></i><span data-i18n="cutoff"></span></span><span><svg width="12"
-                  height="12">
-                  <use href="#flag" />
-                </svg><span data-i18n="meets"></span></span></div>
-            <p data-i18n="legendNote"></p>
+          <h3 data-i18n="guideTitle">How to read results</h3>
+          <section class="guide-block">
+            <h4 data-i18n="guideScoreTitle">Score (0–1)</h4>
+            <p data-i18n="guideScoreText">The ensemble's calibrated score for each finding. Higher means stronger evidence for the finding. Findings are sorted by score. A score is not a diagnosis.</p>
+          </section>
+
+          <section class="guide-block">
+            <h4 data-i18n="guideColorsTitle">Bar colors</h4>
+            <p class="guide-dots">
+              <span class="guide-dot guide-dot-low" aria-hidden="true"></span><span data-i18n="guideBandLow">below 0.3</span>
+              <span class="guide-dot guide-dot-mid" aria-hidden="true"></span><span data-i18n="guideBandMid">0.3 to 0.5</span>
+              <span class="guide-dot guide-dot-high" aria-hidden="true"></span><span data-i18n="guideBandHigh">0.5 and above</span>
+            </p>
+            <p data-i18n="guideColorsText">Colors only show the score range. They do not decide flags.</p>
+          </section>
+
+          <section class="guide-block">
+            <h4><span class="guide-mark" aria-hidden="true"></span><span data-i18n="guideCutoffTitle">Cutoff</span></h4>
+            <p data-i18n="guideCutoffText">Each finding has its own cutoff, set when the model was validated. Rare findings have very low cutoffs, so a low score can still be flagged.</p>
+          </section>
+
+          <section class="guide-block">
+            <h4><span aria-hidden="true">⚑</span><span data-i18n="guideFlaggedTitle">Flagged</span></h4>
+            <p data-i18n="guideFlaggedText">The score reached the finding's cutoff. No flags does not mean the X-ray is normal.</p>
+          </section>
+
+          <section class="guide-block">
+            <h4 data-i18n="guideHeatmapTitle">Heatmap</h4>
+            <p data-i18n="guideHeatmapText">Select a finding to see the areas that raised its score. Warm colors show what the model looked at, not the exact place or outline of a disease.</p>
+          </section>
+
+          <p class="guide-footer" data-i18n="guideFooter">Clinical normality requires human review.</p>
           </div>
         </div>
         <section id="review" hidden>
