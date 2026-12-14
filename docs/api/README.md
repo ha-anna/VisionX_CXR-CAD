@@ -1,5 +1,5 @@
 # VisionX API
-
+[English](README.md) | [한국어](README.ko.md)
 VisionX is an academic chest X-ray analysis prototype. FastAPI serves multi-label predictions and finding-specific Grad-CAM to a separate Streamlit viewer. Outputs are not clinical diagnoses; do not submit identifiable patient images.
 
 ![System architecture](assets/architecture.svg)

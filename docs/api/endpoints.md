@@ -1,5 +1,5 @@
 # API reference
-
+[English](endpoints.md) | [한국어](endpoints.ko.md)
 Set `API_URL` as described in [configuration](configuration.md). See the live OpenAPI schema for machine-readable contracts.
 
 | Method | Path | Purpose |
