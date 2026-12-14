@@ -2,7 +2,7 @@
 
 [English](testing.md) | [한국어](testing.ko.md)
 
-합성 픽스처(synthetic fixtures) 또는 허용된 비식별화 샘플을 사용하세요. 자세한 내용은 [테스트 README](../../tests/README.md)를 참조하세요.
+합성 픽스처(synthetic fixtures) 또는 허용된 비식별화 샘플을 사용하세요. 자세한 내용은 [테스트 README](../../tests/README.ko.md)를 참조하세요.
 
 ```bash
 make format-check

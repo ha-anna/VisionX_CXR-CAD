@@ -19,7 +19,7 @@
 
 대시보드는 프로세스 환경 변수를 직접 읽습니다. 로컬 `.env` 파일을 수정하는 것만으로는 대시보드에 반영되지 않습니다. Streamlit을 시작하기 전에 값을 export하거나 Render의 환경 설정에서 지정하십시오. 값을 바꾼 후에는 재시작하거나 다시 배포해야 합니다.
 
-대시보드는 PNG와 JPEG를 `MAX_BYTES`(10 MiB)까지, DICOM을 `MAX_DICOM_BYTES`(17 MiB)까지 받으며, API의 영상 크기 제한(한 변 8192 px, 16 MP) 이내의 영상을 받습니다([images.py](../../src/dashboard/services/images.py) 참고). DICOM 제한은 base64 인코딩 후에도 Streamlit의 브라우저 메시지 제한(25 MB) 아래에 머물도록 정해졌습니다. DICOM 영상은 API로 보내기 전에 변환되며, 필요하면 `MAX_BYTES`에 맞게 축소됩니다. API와 리버스 프록시에도 각자의 제한이 있으므로, 프런트엔드 제한만이 유일한 제약이라고 가정하지 말고 [API 설정](../api/configuration.md)을 확인하십시오.
+대시보드는 PNG와 JPEG를 `MAX_BYTES`(10 MiB)까지, DICOM을 `MAX_DICOM_BYTES`(17 MiB)까지 받으며, API의 영상 크기 제한(한 변 8192 px, 16 MP) 이내의 영상을 받습니다([images.py](../../src/dashboard/services/images.py) 참고). DICOM 제한은 base64 인코딩 후에도 Streamlit의 브라우저 메시지 제한(25 MB) 아래에 머물도록 정해졌습니다. DICOM 영상은 API로 보내기 전에 변환되며, 필요하면 `MAX_BYTES`에 맞게 축소됩니다. API와 리버스 프록시에도 각자의 제한이 있으므로, 프런트엔드 제한만이 유일한 제약이라고 가정하지 말고 [API 설정](../api/configuration.ko.md)을 확인하십시오.
 
 ## API 요청
 

@@ -1,3 +1,5 @@
+[English](pipeline-checks.md) | [한국어](pipeline-checks.ko.md)
+
 # Prediction pipeline checks (issue #34)
 
 Checked on 2026-12-04.

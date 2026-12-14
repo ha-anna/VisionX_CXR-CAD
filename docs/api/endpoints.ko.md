@@ -38,7 +38,11 @@ curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/predict"
 | `heatmap_base64` | 긴 변 기준 최대 1024 px의 Base64 PNG 형식 Top-1 오버레이; `include_heatmap=false`로 호출 시 null |
 | `inference_time_ms` | 예측 핸들러 내부에서 측정된 시간 (추론 및 `include_heatmap=false`가 아닌 경우 Top-1 Grad-CAM 포함; 이전의 멀티파트 파싱, 응답 직렬화 및 네트워크 전송 시간은 제외) |
 | `thresholds_applied` | boolean |
-| `cutoffs` | 레이블별 임계값(cutoff) 매핑 |
+| `cutoffs` | `operating_point`의 운영점에 따른 레이블별 임계값(cutoff) 매핑 |
+| `operating_point` | `youden_j`, `sensitivity_90`, `specificity_90` 중 하나. `cutoffs`와 `detected_diseases`에 사용된 기준값의 운영점이며, 기준값이 없으면 null |
+| `operating_points` | 모델에 있는 모든 운영점의 기준값(이름별). 클라이언트가 다시 요청하지 않고 운영점을 바꿀 수 있음. 기준값이 없으면 비어 있음 |
+
+`operating_point` 쿼리 파라미터로 기준값을 고릅니다. `youden_j`(균형, 기본값), `sensitivity_90`(고민감도, 선별용), `specificity_90`(고특이도, 의심 소견 확인용) 중 하나입니다. 모델에 없는 이름을 보내면 422를 반환합니다. 예: `curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/predict?operating_point=specificity_90"`.
 
 소견의 점수가 해당 임계값(cutoff) 이상이면 탐지된 것으로 표시(flagged)됩니다. 가장 높은 점수를 받았다고 해서 반드시 탐지된 것으로 표시되는 것은 아닙니다. 임계값이 누락된 경우를 이상 없음(all-clear)으로 표시해서는 안 됩니다. 활성 번들이 레이블과 순서를 정의하며, 대시보드는 [대시보드 설정](../../src/dashboard/settings.py)에 있는 14개의 정확한 이름을 필요로 합니다. [schemas.py](../../src/api/schemas.py)의 `LABELS`는 표준 세트를 문서화하지만 응답 딕셔너리 키를 제한하지는 않습니다.
 

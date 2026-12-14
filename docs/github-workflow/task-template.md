@@ -1,3 +1,5 @@
+[English](task-template.md) | [한국어](task-template.ko.md)
+
 # Task Template
 
 Copy the title and description below into a new GitHub Issue. Replace the placeholders and remove anything you do not need.

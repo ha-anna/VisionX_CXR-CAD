@@ -1,3 +1,5 @@
+[English](dashboard-verification.md) | [한국어](dashboard-verification.ko.md)
+
 # Dashboard verification (issue #72)
 
 Checked on 2026-12-04 in headless Chromium against the local API with the deployed ensemble (`2026_11_23_ensemble`). Failure cases used a small fake API that can return errors, slow answers, no cutoffs or no heatmaps. All images were synthetic or the bundled sample; no patient data.
