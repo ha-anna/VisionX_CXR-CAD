@@ -30,6 +30,8 @@ The browser maintains the interactive divider, zoom and pan, image adjustments, 
 
 Upload one PNG/JPEG up to 10 MB, one DICOM up to 17 MB, or choose the sample. **Analyze image** submits the image to `/predict`. The results list shows all 14 scores and the API's threshold decisions.
 
+If an upload is clearly in color, the viewer warns that it may not be a chest X-ray. Analysis still runs. The check looks only at color, so a grayscale picture that is not an X-ray gets no warning.
+
 The dashboard calls `/predict` with `include_heatmap=false` and fetches Grad-CAM separately from `/gradcam` per finding, caching successful responses for the current study.
 
 Prediction failures retain the image but clear results. Grad-CAM failures retain scores but clear the overlay. A successful image replacement resets the study.

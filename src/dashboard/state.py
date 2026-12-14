@@ -18,6 +18,7 @@ from services.images import (
     decode_image,
     dicom_as_png,
     is_dicom,
+    looks_colored,
     preview_url,
 )
 from services.report import build_report
@@ -72,6 +73,7 @@ def load_image(selection):
         size_bytes=len(selection.data),
         image_format="DICOM" if from_dicom else image_format,
         color_mode=color_mode,
+        colored=looks_colored(image),
         selected=None,
         map_status="idle",
         overlay=None,
