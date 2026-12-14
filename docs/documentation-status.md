@@ -92,6 +92,7 @@ Last checked: December 14, 2026, against `main` with PR #161 and PR #177 merged.
 | [`docs/performance/README.md`](performance/README.md) | [`README.ko.md`](performance/README.ko.md) | Model, dataset and evaluation (#101, bimoonity) | Translated | Benchmark guide |
 | [`docs/performance/2026-12-05_03-03-33_43cb2c5.md`](performance/2026-12-05_03-03-33_43cb2c5.md) | - | Model, dataset and evaluation (#101, bimoonity) | Not translated | Generated benchmark report |
 | [`docs/results/resolution_clahe_results.md`](results/resolution_clahe_results.md) | - | Model, dataset and evaluation (#101, bimoonity) | Not translated | Generated experiment results |
+| [`docs/results/gradcam_localization_results.md`](results/gradcam_localization_results.md) | - | Model, dataset and evaluation (#101, bimoonity) | Not translated | Generated Grad-CAM localisation results |
 
 ### Dashboard
 
@@ -108,6 +109,6 @@ Last checked: December 14, 2026, against `main` with PR #161 and PR #177 merged.
 
 ## Totals
 
-50 English documents: 44 translated, 5 not translated on purpose, 1 owner to confirm.
+51 English documents: 44 translated, 6 not translated on purpose, 1 owner to confirm.
 
 When you add, translate or remove a document, update its row here in both the English and the Korean checklist.

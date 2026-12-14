@@ -92,6 +92,7 @@
 | [`docs/performance/README.md`](performance/README.md) | [`README.ko.md`](performance/README.ko.md) | 모델, 데이터셋, 평가(#101, bimoonity) | 번역 완료 | 벤치마크 안내서 |
 | [`docs/performance/2026-12-05_03-03-33_43cb2c5.md`](performance/2026-12-05_03-03-33_43cb2c5.md) | - | 모델, 데이터셋, 평가(#101, bimoonity) | 번역하지 않음 | 생성된 벤치마크 보고서 |
 | [`docs/results/resolution_clahe_results.md`](results/resolution_clahe_results.md) | - | 모델, 데이터셋, 평가(#101, bimoonity) | 번역하지 않음 | 생성된 실험 결과 |
+| [`docs/results/gradcam_localization_results.md`](results/gradcam_localization_results.md) | - | 모델, 데이터셋, 평가(#101, bimoonity) | 번역하지 않음 | 생성된 Grad-CAM 위치 정확도 결과 |
 
 ### 대시보드
 
@@ -108,6 +109,6 @@
 
 ## 합계
 
-영어 문서 50개: 번역 완료 44개, 의도적으로 번역하지 않음 5개, 담당 확인 필요 1개.
+영어 문서 51개: 번역 완료 44개, 의도적으로 번역하지 않음 6개, 담당 확인 필요 1개.
 
 문서를 추가하거나 번역하거나 삭제하면 영어와 한국어 체크리스트 모두에서 해당 행을 업데이트하십시오.
