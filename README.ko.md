@@ -134,6 +134,8 @@ DenseNet-121의 폴드 0 검증 결과입니다. Focal Loss는 도움이 되지 
 
 스크리닝 기준에서는 기준값 미만인 영상이 평균 98.9% 음성이지만, 음성 영상의 약 절반이 표시됩니다. 확진 보조 기준에서는 PPV가 약 두 배가 되지만, 음성 결과만으로 소견을 배제해서는 안 됩니다. 드문 소견은 어떤 기준값에서도 PPV가 낮습니다. [소견별 운영점](docs/model-evaluation-results.ko.md#선별과-확인을-위한-운영점)을 참고하십시오.
 
+뷰어의 **기준값** 카드에서 세 가지 운영점 **고민감도**, **균형**(기본값), **고특이도**를 전환할 수 있습니다. 상용 CAD 소프트웨어와 FDA 제출 문서에서 운영점에 쓰는 이름입니다. 표시는 같은 점수로 다시 계산되므로 새 요청이 필요 없으며, PDF 보고서에는 사용한 운영점이 기록됩니다. 테스트셋에서 세 운영점은 영상당 14개 소견 중 평균 6.7개, 3.5개, 1.7개를 표시합니다. 영상의 54%에는 소견이 전혀 없기 때문에, 이 중 NIH 라벨과 일치하는 표시는 각각 9.8%, 14.7%, 22.1%뿐입니다.
+
 ### 확률 보정
 
 OOF 예측으로 소견별로 학습한 Temperature Scaling은 평균 기대 보정 오차(ECE)를 0.0854에서 0.0428로 낮추었고, 14개 소견 모두에서 ECE가 낮아졌습니다. 최대 보정 오차는 점수가 가장 높은 소수의 구간에서 여전히 과대 추정되어 증가했습니다. [신뢰도 다이어그램](docs/results/reliability_diagram.png)을 참고하십시오.
@@ -233,7 +235,7 @@ API 이미지는 빌드 중에 팀의 공개 Hugging Face 저장소 [visionx-cxr
 | 메서드 | 경로 | 반환값 |
 | --- | --- | --- |
 | GET | `/health` | 모델 로드 여부(시작 시 워밍업 예측 실행) |
-| POST | `/predict` | 14개 소견의 점수, 표시된 소견, Top-1 소견, 기준값, 그리고 기본적으로 Top-1 히트맵(Base64 PNG) |
+| POST | `/predict` | 14개 소견의 점수, 표시된 소견, Top-1 소견, 세 운영점의 기준값(`operating_point`로 표시에 쓸 운영점 선택, 기본값 Youden's J), 그리고 기본적으로 Top-1 히트맵(Base64 PNG) |
 | POST | `/gradcam` | 한 소견의 히트맵. 파일을 업로드하거나 `/predict`의 `image_id`를 사용 |
 | GET | `/docs` | Pydantic 스키마로 생성된 Swagger UI |
 
@@ -427,10 +429,10 @@ API를 로컬에서 실행하려면 호환되는 모델 번들이 필요합니�
 
 | 팀원 | GitHub | 기여 |
 | --- | --- | --- |
-| Ha Anna Maria (팀 리더) | [ha-anna](https://github.com/ha-anna) | 프로덕트 오너 및 프로젝트 관리: 작업 계획과 정리, 풀 리퀘스트 리뷰; 프로젝트 구성과 GitHub 워크플로; Dev Container와 Docker; FastAPI 서비스와 앙상블 추론; Streamlit 대시보드와 뷰어 재설계; 소견별 Grad-CAM; Render와 Hostinger VPS 배포(HTTPS, CI/CD); 보안 강화, 성능 개선과 벤치마크; API와 대시보드 문서 |
-| Maksutova Aibike | [bimoonity](https://github.com/bimoonity) | NIH ChestX-ray14 데이터셋 조사와 문서화; 영상 전처리 안내서와 그림; 대시보드 재설계와 문서화; 발표 준비 |
-| Zaripov Damir | [dkapro](https://github.com/dkapro) | 프로젝트 의존성과 첫 Dockerfile; 데이터 전처리; Colab에서의 모델 학습; 모델 테스트와 평가; 저장소의 데이터 준비, 학습, 평가, Grad-CAM 분석, 예측 파이프라인; 재현 가능한 평가 파이프라인 조사 |
-| Mukhiddinova Malika | [likamuradovna](https://github.com/likamuradovna) | 업로드 검사를 포함한 첫 `/health`, `/predict` 엔드포인트; 캡스톤 요구사항 점검; 대시보드 문서의 한국어 번역; 발표 준비와 발표 |
+| Ha Anna Maria (팀 리더) | [ha-anna](https://github.com/ha-anna) | 프로덕트 오너 및 프로젝트 관리: 작업 계획과 정리, 풀 리퀘스트 리뷰; 프로젝트 구성, GitHub 워크플로, Dev Container와 Docker; FastAPI 서비스와 앙상블 추론; Streamlit 대시보드와 뷰어 재설계 구현; 소견별 Grad-CAM; Render와 Hostinger VPS 배포(HTTPS, CI/CD); 테스트와 CI, 보안 강화, 성능 개선과 벤치마크; 최종 평가 결과와 Grad-CAM 오류 및 지름길 학습 분석; README, 요구사항 체크리스트, API와 대시보드 문서; 한국어 번역 스타일 가이드 |
+| Maksutova Aibike | [bimoonity](https://github.com/bimoonity) | NIH ChestX-ray14 데이터셋 조사와 문서화; 영상 전처리 안내서와 그림; 대시보드 재설계 디자인과 문서화; 발표 준비 |
+| Zaripov Damir | [dkapro](https://github.com/dkapro) | 프로젝트 의존성과 도구 설정; Dev Container 구성과 설정 안내(Anna와 공동); 데이터 전처리; Colab에서의 모델 학습과 학습 노트북; 중간 데모 스크립트; 모델 테스트와 평가; 저장소의 데이터 준비, 학습, 평가, Grad-CAM 분석, 예측 파이프라인; 재현 가능한 평가 파이프라인 조사 |
+| Mukhiddinova Malika | [likamuradovna](https://github.com/likamuradovna) | 업로드 검사를 포함한 첫 `/health`, `/predict` 엔드포인트; 캡스톤 요구사항 점검과 요구사항 체크리스트 검토; 대시보드 문서의 한국어 번역; 발표 준비와 발표 |
 | Sadullaeva Madina | [madina1727](https://github.com/madina1727) | 저장소 구조; 전처리, 레이블 인코딩, API 스키마에 대한 pytest 테스트; API 오류 테스트와 실제 모델 검사; PDF 보고서, DICOM 업로드, 뷰어 확대·축소 기능; README의 Docker 안내; 발표 준비; 회의록 작성 |
 
 ## 감사의 말과 라이선스

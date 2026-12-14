@@ -18,6 +18,10 @@ LABELS = (
     "Pleural_Thickening",
     "Hernia",
 )
+# Operating points the API offers, in the order the viewer shows them (High sensitivity,
+# Balanced, High specificity). The same names as OPERATING_POINTS in src/api/schemas.py.
+OPERATING_POINTS = ("sensitivity_90", "youden_j", "specificity_90")
+
 # The dashboard runs from its own folder. Make the shared DICOM reader (src/api) importable.
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 

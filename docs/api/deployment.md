@@ -1,5 +1,5 @@
 # Production deployment
-
+[English](deployment.md) | [한국어](deployment.ko.md)
 ![Deployment pipeline](assets/deployment.svg)
 
 ## Prerequisites

@@ -1,5 +1,5 @@
 # VisionX deployment overview
-
+[English](deployment.md) | [한국어](deployment.ko.md)
 The current deployment has two independently deployed services: the Streamlit dashboard on Render and the FastAPI inference service on a VPS. The dashboard sends server-side requests to the API over HTTPS. Hugging Face stores the model bundle used when building the API image.
 
 | Component | Deployment guide | Configuration entry point |

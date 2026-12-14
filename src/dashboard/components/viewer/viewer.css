@@ -269,6 +269,41 @@ aside section {
   gap: 6px;
 }
 
+.operating-points {
+  display: flex;
+  gap: 2px;
+  margin-top: 4px;
+  padding: 4px;
+  border-radius: 24px;
+  background: var(--segBg);
+}
+
+.thresholds .row {
+  flex-wrap: wrap;
+}
+
+.operating-points button {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 6px;
+  border-radius: 16px;
+  line-height: 1.2;
+  font-size: 12px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--ink);
+}
+
+.operating-points button:disabled {
+  color: var(--segOff);
+}
+
+.operating-points button[aria-pressed="true"] {
+  background: var(--segOn);
+  color: var(--segOnInk);
+}
+
 .row {
   justify-content: space-between;
   gap: 4px;
@@ -738,6 +773,32 @@ dialog::backdrop {
   padding: 8px 16px;
 }
 
+/* Warning card, styled like the other warnings (orange border, warn tint) */
+#input-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 16px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--warn);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--warn) 7%, var(--card));
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+#input-warning::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  background: var(--warn);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 22 21H2L12 3Z'/%3E%3Cpath d='M12 9v5m0 3h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 22 21H2L12 3Z'/%3E%3Cpath d='M12 9v5m0 3h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 #analyze {
   background: var(--pill);
   color: var(--pillInk);
@@ -974,6 +1035,32 @@ dialog::backdrop {
   font-size: 13px;
 }
 
+/* Warning card, styled like the other warnings (orange border, warn tint) */
+#map-caution {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 10px 16px 0;
+  padding: 10px 14px;
+  border: 1.5px solid var(--warn);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--warn) 7%, var(--card));
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+#map-caution::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  background: var(--warn);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 22 21H2L12 3Z'/%3E%3Cpath d='M12 9v5m0 3h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 22 21H2L12 3Z'/%3E%3Cpath d='M12 9v5m0 3h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 #heat-legend {
   display: flex;
   justify-content: center;
@@ -1003,7 +1090,7 @@ dialog::backdrop {
   width: 100%;
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(0, 1fr) minmax(40px, .52fr) 38px 38px;
+  grid-template-columns: minmax(0, 1fr) minmax(40px, .52fr) 44px 44px;
   gap: 5px;
   text-align: left;
   padding: 5px;
@@ -1795,6 +1882,7 @@ aside>.display {
     .tools,
     .tool-row,
     .modes,
+    .operating-points,
     .display,
     #patient-details,
     .review-buttons,
