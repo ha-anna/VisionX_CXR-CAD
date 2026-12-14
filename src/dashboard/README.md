@@ -34,6 +34,8 @@ If an upload is clearly in color, the viewer warns that it may not be a chest X-
 
 The dashboard calls `/predict` with `include_heatmap=false` and fetches Grad-CAM separately from `/gradcam` per finding, caching successful responses for the current study.
 
+When the selected finding is below its cutoff, a note under the heatmap says that the heatmap is less reliable. On 20 NIH boxes of such findings, the heatmap pointed at the finding once, against about 4 in 10 for flagged findings; the sample is small ([Grad-CAM localisation report](../../docs/results/gradcam_localization_results.md)).
+
 Prediction failures retain the image but clear results. Grad-CAM failures retain scores but clear the overlay. A successful image replacement resets the study.
 
 Streamlit, Requests, and Pillow provide the frontend runtime. The backend runs separately.

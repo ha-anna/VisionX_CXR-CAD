@@ -442,6 +442,23 @@ Possible next steps: mask or crop the area outside the lungs during training, re
 
 The categories come from looking at the heatmaps, not from a radiologist.
 
+## Heatmap localisation on the NIH boxes
+
+How often does the heatmap point at the finding? NIH ChestX-ray14 has radiologist-drawn boxes for 8 findings. On our held-out test split there are 145 boxes on 131 images (109 patients). For each box, the pointing game checks whether the hottest pixel of the heatmap lies inside the box, and the energy share measures how much of the heatmap lies inside it. A flat heatmap would put 8% of its energy in the box. Confidence intervals come from a bootstrap over patients (2,000 resamples). Full results: [Grad-CAM localisation report](results/gradcam_localization_results.md) and the [notebook](../notebooks/2026-12-06_gradcam_localization.ipynb).
+
+| Heatmap | Pointing game [95% CI] | Energy in box [95% CI] | CPU time vs API |
+| --- | --- | --- | --- |
+| **API (since #166)**: 5 DenseNet folds, full final feature map | **0.359** [0.276, 0.445] | **0.234** [0.185, 0.283] | 1.00× |
+| API before #166: last convolution only | 0.352 [0.269, 0.435] | 0.172 [0.136, 0.211] | 1.01× |
+| Third dense block (14 × 14) | 0.497 [0.407, 0.590] | 0.170 [0.140, 0.202] | 1.09× |
+
+- **The API heatmap points into the box for 36% of boxes**: 91% for Cardiomegaly, a large finding, but 8% for Nodule, whose boxes cover 0.6% of the image and are too small for a 7 × 7 map.
+- **#166 put more of the heatmap inside the box** (+0.062, CI above 0) without changing the pointing game.
+- **Heatmaps of findings below their cutoff point at the box only 5% of the time** (1 of 20 boxes), against 41% for flagged findings (difference +0.358 [+0.246, +0.464]). Their energy in the box is no better than a flat heatmap.
+- **The third dense block points at the box more often** (+0.138 [+0.062, +0.217]) at almost the same CPU time and passes the decision rule written before the run. But less of its heatmap lies in the box (−0.064, CI below 0). The API is unchanged; switching is a team decision.
+
+The boxes are few, and the same test boxes were used to measure and to choose, so these numbers are a first measurement.
+
 ## Original evaluation outputs
 
 The team's report identifies these exports in `cxr_cad/results/` on the team Drive. The [notebook output guide](../notebooks/README.md#where-each-result-comes-from) maps them to the steps that generate them.
