@@ -134,6 +134,8 @@ Each finding has three cutoffs, chosen on out-of-fold predictions, never on the 
 
 For screening, an image below the cutoff is negative 98.9% of the time, at the cost of flagging about half of the negative images. For confirmation, PPV roughly doubles, but a negative result should not rule a finding out. PPV stays low for rare findings at every cutoff. See the [operating points for each finding](docs/model-evaluation-results.md#operating-points-for-screening-and-confirmation).
 
+The viewer's **Cutoffs** card switches between the three: **High sensitivity**, **Balanced** (the default) and **High specificity**, the names commercial CAD software and FDA submissions use for operating points. Flags are recomputed from the same scores, with no new request, and the PDF report names the operating point used. On the test set, the three flag on average 6.7, 3.5 and 1.7 of the 14 findings per image; only 9.8%, 14.7% and 22.1% of those flags match the NIH label, because 54% of images have no finding at all.
+
 ### Calibration
 
 Temperature scaling, fitted per finding on out-of-fold predictions, lowered the mean expected calibration error (ECE) from 0.0854 to 0.0428, and lowered it for all 14 findings. The maximum calibration error rose, because the few highest-score bins still overestimate. See the [reliability diagram](docs/results/reliability_diagram.png).
@@ -233,7 +235,7 @@ For development, `make download-models` downloads the same bundle into `models/`
 | Method | Path | Returns |
 | --- | --- | --- |
 | GET | `/health` | Whether the model is loaded (a warm-up prediction runs at startup) |
-| POST | `/predict` | Scores for the 14 findings, flagged findings, Top-1 finding, cutoffs and, by default, the Top-1 heatmap as Base64 PNG |
+| POST | `/predict` | Scores for the 14 findings, flagged findings, Top-1 finding, the cutoffs of all three operating points (`operating_point` chooses the one that flags; default Youden's J) and, by default, the Top-1 heatmap as Base64 PNG |
 | POST | `/gradcam` | The heatmap for one finding, by upload or by the `image_id` from `/predict` |
 | GET | `/docs` | Swagger UI, generated from the Pydantic schemas |
 
@@ -429,10 +431,10 @@ We are a team of Computer Science and Engineering students at Sogang University 
 
 | Member | GitHub | Contribution |
 | --- | --- | --- |
-| Ha Anna Maria (Team Leader) | [ha-anna](https://github.com/ha-anna) | Product owner and project manager: planned and organised tasks, and reviewed pull requests; project setup and GitHub workflow; Dev Container and Docker; FastAPI service and ensemble inference; Streamlit dashboard and viewer redesign; disease-specific Grad-CAM; deployment to Render and the Hostinger VPS with HTTPS and CI/CD; security hardening, performance work and benchmarks; API and dashboard documentation |
-| Maksutova Aibike | [bimoonity](https://github.com/bimoonity) | NIH ChestX-ray14 dataset research and documentation; image preprocessing guide and figures; dashboard redesign and its documentation; presentation preparation |
-| Zaripov Damir | [dkapro](https://github.com/dkapro) | Project dependencies and first Dockerfile; data preprocessing; model training on Colab; model testing and evaluation; data preparation, training, evaluation, Grad-CAM analysis and prediction pipeline in the repository; research on a repeatable evaluation pipeline |
-| Mukhiddinova Malika | [likamuradovna](https://github.com/likamuradovna) | First `/health` and `/predict` endpoints with upload checks; audit of the capstone requirements; Korean translation of the dashboard documentation; presentation preparation and presenting |
+| Ha Anna Maria (Team Leader) | [ha-anna](https://github.com/ha-anna) | Product owner and project manager: planned and organised tasks and reviewed pull requests; project setup, GitHub workflow, Dev Container and Docker; FastAPI service and ensemble inference; Streamlit dashboard and implementation of the viewer redesign; disease-specific Grad-CAM; deployment to Render and the Hostinger VPS with HTTPS and CI/CD; test suite and CI, security hardening, performance work and benchmarks; final evaluation results and Grad-CAM error and shortcut analysis; README, requirements checklist and API and dashboard documentation; Korean translation style guide |
+| Maksutova Aibike | [bimoonity](https://github.com/bimoonity) | NIH ChestX-ray14 dataset research and documentation; image preprocessing guide and figures; design of the dashboard redesign and its documentation; presentation preparation |
+| Zaripov Damir | [dkapro](https://github.com/dkapro) | Project dependencies and tooling configuration; Dev Container configuration and setup instructions (with Anna); data preprocessing; model training on Colab and the training notebook; midterm demo scripts; model testing and evaluation; data preparation, training, evaluation, Grad-CAM analysis and prediction pipeline in the repository; research on a repeatable evaluation pipeline |
+| Mukhiddinova Malika | [likamuradovna](https://github.com/likamuradovna) | First `/health` and `/predict` endpoints with upload checks; audit of the capstone requirements and review of the requirements checklist; Korean translation of the dashboard documentation; presentation preparation and presenting |
 | Sadullaeva Madina | [madina1727](https://github.com/madina1727) | Repository structure; pytest tests for preprocessing, label encoding and API schemas; API error tests and real-model check; PDF report, DICOM upload and viewer zoom controls; Docker guide in the README; presentation preparation; meeting notes |
 
 ## Acknowledgements and license
