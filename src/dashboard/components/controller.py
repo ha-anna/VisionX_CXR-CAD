@@ -2,13 +2,28 @@
 
 import streamlit as st
 from components.bridge import render_component
-from components.events import FindingSelection, ImageSelection, ReportRequest, UploadProblem
-from state import advance_report, analyze, load_image, load_map, start_report
+from components.events import (
+    FindingSelection,
+    ImageSelection,
+    OperatingPointSelection,
+    ReportRequest,
+    UploadProblem,
+)
+from state import (
+    advance_report,
+    analyze,
+    load_image,
+    load_map,
+    set_operating_point,
+    start_report,
+)
 
 
 def render_viewer():
     state = st.session_state
     view = state.setdefault("viewer_state", {"phase": "empty"})
+    # Before an analysis, the viewer shows the operating point the user chose last.
+    view["preferred_point"] = state.get("viewer_operating_point")
     event = render_component(view=view)
 
     if isinstance(event, UploadProblem):
@@ -52,6 +67,10 @@ def render_viewer():
 
     if event == "analyze" and view["phase"] in {"ready", "error"}:
         view.update(phase="analyzing", result=None)
+        st.rerun()
+
+    if isinstance(event, OperatingPointSelection):
+        set_operating_point(view, event.point)
         st.rerun()
 
     if isinstance(event, FindingSelection):

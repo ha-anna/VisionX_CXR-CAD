@@ -16,6 +16,13 @@ class FindingSelection:
 
 
 @dataclass(frozen=True)
+class OperatingPointSelection:
+    """One of the operating points the API sent: which cutoffs flag findings."""
+
+    point: str
+
+
+@dataclass(frozen=True)
 class ReportRequest:
     """What the user chose in the report dialog. Viewer zoom and colors are not included."""
 

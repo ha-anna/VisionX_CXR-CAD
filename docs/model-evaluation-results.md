@@ -248,7 +248,9 @@ Besides the Youden's J cutoff used by the viewer, two more cutoffs were chosen p
 
 **Confirming a suspected finding** should use the 90% specificity cutoff: false alarms drop and PPV roughly doubles compared with screening (0.208 vs 0.098 on average), but sensitivity falls to 0.584, so a negative result should not rule a finding out.
 
-The viewer uses Youden's J as a middle ground (mean sensitivity 0.771, specificity 0.777) because it is a reading aid, not a screening or diagnostic tool. PPV stays low for rare findings at every cutoff, because few images are positive to begin with; Hernia, with 43 positive test images, is the extreme case.
+The viewer uses Youden's J by default as a middle ground (mean sensitivity 0.771, specificity 0.777) because it is a reading aid, not a screening or diagnostic tool; its Cutoffs card switches to the other two. PPV stays low for rare findings at every cutoff, because few images are positive to begin with; Hernia, with 43 positive test images, is the extreme case. Its Youden cutoff (0.0013) flags 2,927 test images, 39 of them positive.
+
+Across all 14 findings, an image gets on average 6.7 flags at 90% sensitivity, 3.5 at Youden's J and 1.7 at 90% specificity, and 9.8%, 14.7% and 22.1% of those flags match the NIH label ([`operating_points.csv`](results/operating_points.csv)). Youden's J weighs a missed finding and a false flag by their rates, not by how common the finding is, so for rare findings it accepts many false flags to gain sensitivity.
 
 The `threshold` column in [`operating_points.csv`](results/operating_points.csv) is on the uncalibrated score scale. The viewer applies the same operating points on the calibrated scale, which is why its cutoffs in the [dashboard cutoff table](#dashboard-cutoffs) differ while sensitivity and specificity are the same.
 

@@ -24,9 +24,12 @@ from src.api.image_cache import ImageCache
 from src.api.inference_slot import inference_slot
 from src.api.middleware.rate_limit import RateLimitMiddleware
 from src.api.schemas import (
+    DEFAULT_OPERATING_POINT,
     LABELS,
+    OPERATING_POINTS,
     Detection,
     HealthResponse,
+    OperatingPoint,
     PredictResponse,
     Top1,
 )
@@ -59,6 +62,33 @@ def warm_up(app: FastAPI) -> None:
     )
 
 
+def load_operating_points(config):
+    """Cutoffs per operating point from the bundle's calibrated thresholds; {} without any.
+
+    Youden's J is required for every label. The 90% sensitivity and 90% specificity points are
+    offered when the bundle has them for every label.
+    """
+    thresholds = config.get("thresholds_calibrated")
+    if thresholds is None:
+        return {}
+    if set(thresholds) != set(config["class_names"]):
+        raise ValueError("Calibrated thresholds must cover every ensemble label.")
+
+    points = {}
+    for point, criterion in OPERATING_POINTS.items():
+        if not all(criterion in by_label for by_label in thresholds.values()):
+            if point == DEFAULT_OPERATING_POINT:
+                raise ValueError("Calibrated thresholds need a Youden J cutoff for every label.")
+            continue
+        cutoffs = {label: by_label[criterion] for label, by_label in thresholds.items()}
+        if any(
+            type(cutoff) not in (int, float) or not 0 <= cutoff <= 1 for cutoff in cutoffs.values()
+        ):
+            raise ValueError(f"{criterion} thresholds must be numeric values between 0 and 1.")
+        points[point] = cutoffs
+    return points
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     configured_path = os.getenv("MODEL_BUNDLE_DIR", "models/test")
@@ -84,19 +114,7 @@ async def lifespan(app: FastAPI):
         )
     validate_temperatures(config)
 
-    app.state.youden_thresholds = {}
-    calibrated_thresholds = config.get("thresholds_calibrated")
-    if calibrated_thresholds is not None:
-        if set(calibrated_thresholds) != set(config["class_names"]):
-            raise ValueError("Calibrated thresholds must cover every ensemble label.")
-
-        cutoffs = {label: points["Youden J"] for label, points in calibrated_thresholds.items()}
-        if any(
-            type(cutoff) not in (int, float) or not 0 <= cutoff <= 1 for cutoff in cutoffs.values()
-        ):
-            raise ValueError("Youden thresholds must be numeric values between 0 and 1.")
-
-        app.state.youden_thresholds = cutoffs
+    app.state.operating_points = load_operating_points(config)
 
     app.state.model_version = bundle_dir.name
     app.state.ensemble_lock = Lock()
@@ -171,9 +189,25 @@ def health(response: Response):
 
 
 @app.post("/predict", response_model=PredictResponse)
-async def predict(request: Request, file: UploadFile = File(...), include_heatmap: bool = True):
+async def predict(
+    request: Request,
+    file: UploadFile = File(...),
+    include_heatmap: bool = True,
+    operating_point: OperatingPoint = DEFAULT_OPERATING_POINT,
+):
+    """Scores for the 14 findings, and the findings that reach their cutoff.
+
+    ``operating_point`` chooses the cutoffs: ``youden_j`` (balanced, the default),
+    ``sensitivity_90`` (high sensitivity) or ``specificity_90`` (high specificity). The response
+    also carries every operating point's cutoffs.
+    """
     start = time.perf_counter()
     config, models_by_arch = loaded_ensemble()
+    points = app.state.operating_points
+    if points and operating_point not in points:
+        raise HTTPException(
+            status_code=422, detail="This operating point is not available for the model."
+        )
 
     # Validation happens before taking the inference slot.
     data, _ = await read_upload(file, app.state.decode_limiter)
@@ -200,7 +234,7 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
             status_code=503, detail="The model could not process the image."
         ) from exc
 
-    cutoffs = app.state.youden_thresholds
+    cutoffs = points.get(operating_point, {})
     detections = [
         Detection(name=label, score=score)
         for label, score in scores.items()
@@ -220,6 +254,8 @@ async def predict(request: Request, file: UploadFile = File(...), include_heatma
         inference_time_ms=(time.perf_counter() - start) * 1000,
         thresholds_applied=bool(cutoffs),
         cutoffs=cutoffs,
+        operating_point=operating_point if cutoffs else None,
+        operating_points=points,
         image_id=image_id,
     )
 

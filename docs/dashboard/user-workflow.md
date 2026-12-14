@@ -12,6 +12,8 @@ Empty, unsupported, oversized, multiple or unreadable uploads produce an upload 
 
 Select **Analyze image**. The dashboard sends the original image bytes to `/predict`, then shows the 14 finding scores and the API's threshold decisions when thresholds were applied. A Top-1 result alone is not a positive threshold detection.
 
+The **Cutoffs** card switches between three operating points: **High sensitivity** (90% sensitivity), **Balanced** (Youden's J, the default) and **High specificity** (90% specificity). Switching changes the cutoffs and recomputes the flags from the same scores, without a new request; the choice carries over to the next image in the session, and the PDF report names it. The card hides the switch when the API sends no operating points.
+
 The dashboard calls `/predict` without the Top-1 overlay (`include_heatmap=false`) and then requests the Grad-CAM map for the Top-1 finding, the highest score, whether or not it is flagged.
 
 Select a finding to request its Grad-CAM overlay. The dashboard caches maps for the current study, including a response indicating that no map is available. Use the viewer's comparison and image controls to inspect the image and overlay. A Grad-CAM visualization is an explanation aid, not a clinical diagnosis.

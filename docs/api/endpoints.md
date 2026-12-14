@@ -36,7 +36,11 @@ curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/predict"
 | `heatmap_base64` | Top-1 overlay as Base64 PNG, at most 1024 px on its long side; null when called with `include_heatmap=false` |
 | `inference_time_ms` | Time measured inside the prediction handler, including inference and, unless include_heatmap=false, Top-1 Grad-CAM; excludes earlier multipart parsing, response serialization and network transit |
 | `thresholds_applied` | boolean |
-| `cutoffs` | mapping of label to cutoff |
+| `cutoffs` | mapping of label to cutoff, for the operating point in `operating_point` |
+| `operating_point` | `youden_j`, `sensitivity_90` or `specificity_90`: the cutoffs behind `cutoffs` and `detected_diseases`; null without cutoffs |
+| `operating_points` | the cutoffs of every operating point the model has, by name, so a client can switch without a second request; empty without cutoffs |
+
+The `operating_point` query parameter chooses the cutoffs: `youden_j` (balanced, the default), `sensitivity_90` (high sensitivity, for screening) or `specificity_90` (high specificity, for checking a suspected finding). A name the model does not have gives 422. For example, `curl -F "file=@${SAMPLE_IMAGE}" "${API_URL}/predict?operating_point=specificity_90"`.
 
 A finding is flagged if its score meets its cutoff. Highest score does not imply flagged. Missing thresholds must not be presented as an all-clear. The active bundle defines labels and ordering; the dashboard requires exactly the 14 names in [dashboard settings](../../src/dashboard/settings.py). `LABELS` in [schemas.py](../../src/api/schemas.py) documents the standard set but does not constrain the response dictionary keys.
 

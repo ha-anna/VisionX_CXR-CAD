@@ -166,9 +166,16 @@
         </section>
         <section class="thresholds">
           <div class="row">
-            <h2 data-i18n="thresholds"></h2><span class="badge" data-i18n="readOnly"></span>
+            <h2 data-i18n="thresholds"></h2><span id="point-badge" class="badge"></span>
           </div>
           <p data-i18n="thresholdText"></p>
+          <div class="operating-points" role="group" aria-label="Operating point"
+            data-i18n-aria="operatingPoint">
+            <button type="button" data-point="sensitivity_90" disabled></button>
+            <button type="button" data-point="youden_j" disabled></button>
+            <button type="button" data-point="specificity_90" disabled></button>
+          </div>
+          <p id="point-note"></p>
         </section>
         <section class="flagged">
           <h2 data-i18n="flaggedTitle"></h2>
