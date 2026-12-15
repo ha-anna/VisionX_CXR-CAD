@@ -1,6 +1,7 @@
 import base64
 import io
 
+import numpy as np
 from PIL import Image
 from settings import MAX_BYTES, MAX_DICOM_BYTES
 
@@ -58,6 +59,25 @@ def decode_image(raw):
         image.load()
 
         return image.convert("RGB")
+
+
+# Chest X-rays are grayscale. A pixel counts as colored when its red, green and blue values
+# differ by more than this, which JPEG noise and a slight tint in a grayscale X-ray stay below.
+COLOR_SPREAD = 30
+# Share of colored pixels above which an upload is treated as a color picture.
+COLOR_SHARE = 0.05
+
+
+def looks_colored(image):
+    """True when an RGB image is clearly in color, so probably not a chest X-ray.
+
+    This is only a hint for the user: it misses grayscale pictures that are not X-rays.
+    """
+    small = image.copy()
+    small.thumbnail((256, 256))
+    pixels = np.asarray(small, dtype=np.int16)
+    spread = pixels.max(axis=2) - pixels.min(axis=2)
+    return bool((spread > COLOR_SPREAD).mean() > COLOR_SHARE)
 
 
 def preview_url(raw, image, mime):

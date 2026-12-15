@@ -1,5 +1,5 @@
 # Security
-
+[English](security.md) | [한국어](security.ko.md)
 ![Request protection](assets/request-protection.svg)
 
 ## Network and container controls

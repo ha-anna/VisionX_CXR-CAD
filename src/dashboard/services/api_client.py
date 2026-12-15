@@ -3,7 +3,7 @@ import math
 
 import requests
 import streamlit as st
-from settings import API_URL, DASHBOARD_API_KEY, DASHBOARD_PROXY_HOPS, LABELS
+from settings import API_URL, DASHBOARD_API_KEY, DASHBOARD_PROXY_HOPS, LABELS, OPERATING_POINTS
 
 # (upload, response) in seconds. requests' first value is not only the connect timeout: urllib3
 # also applies it while the request body is sent, and Python counts it over the whole upload.
@@ -52,6 +52,15 @@ def request_headers():
     return {"X-VisionX-Key": DASHBOARD_API_KEY, "X-VisionX-Client": viewer}
 
 
+def is_probability(value):
+    return (
+        not isinstance(value, bool)
+        and isinstance(value, (int, float))
+        and math.isfinite(value)
+        and 0 <= value <= 1
+    )
+
+
 def validate_response(data):
     if not isinstance(data, dict):
         raise ValueError("The API response must be a JSON object.")
@@ -66,6 +75,20 @@ def validate_response(data):
             raise ValueError("Each disease score must be numeric.")
         if not math.isfinite(value) or not 0 <= value <= 1:
             raise ValueError("Disease scores must be finite values between 0 and 1.")
+
+    # Older APIs send no operating points; the viewer then hides the switch.
+    points = data.get("operating_points")
+    if not isinstance(points, dict) or not set(points) <= set(OPERATING_POINTS):
+        raise ValueError("The API returned unknown operating points.")
+    for cutoffs in points.values():
+        if (
+            not isinstance(cutoffs, dict)
+            or set(cutoffs) != set(LABELS)
+            or not all(is_probability(value) for value in cutoffs.values())
+        ):
+            raise ValueError("Each operating point needs a cutoff between 0 and 1 per label.")
+    if points and data.get("operating_point") not in points:
+        raise ValueError("The API must name the operating point behind its flags.")
 
     detections = data.get("detected_diseases")
 
@@ -101,6 +124,8 @@ def prediction_request(raw, name, mime):
         "inference_time_ms": data["inference_time_ms"],
         "thresholds_applied": data.get("thresholds_applied", False),
         "cutoffs": data.get("cutoffs") or {},
+        "operating_point": data.get("operating_point"),
+        "operating_points": data.get("operating_points") or {},
         # Lets /gradcam use the image the API already has; older APIs do not send it.
         "image_id": data.get("image_id") if isinstance(data.get("image_id"), str) else None,
     }

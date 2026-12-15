@@ -1,5 +1,5 @@
 # Configuration
-
+[English](configuration.md) | [한국어](configuration.ko.md)
 Use [.env.example](../../.env.example) for environment variable names. Never commit actual credentials.
 
 ## Production settings

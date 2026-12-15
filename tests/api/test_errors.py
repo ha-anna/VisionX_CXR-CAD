@@ -104,7 +104,9 @@ def test_missing_model_stops_startup(tmp_path: Path, monkeypatch):
 def test_no_detection_response_is_valid(client, monkeypatch):
     # Cutoffs above every possible score: nothing may be flagged, but the answer stays valid.
     labels = list(predict(client, encode(xray(), "PNG")).json()["scores"])
-    monkeypatch.setattr(client.app.state, "youden_thresholds", dict.fromkeys(labels, 1.0))
+    monkeypatch.setattr(
+        client.app.state, "operating_points", {"youden_j": dict.fromkeys(labels, 1.0)}
+    )
     body = predict(client, encode(xray(), "PNG")).json()
     assert body["detected_diseases"] == []
     assert body["thresholds_applied"] is True
