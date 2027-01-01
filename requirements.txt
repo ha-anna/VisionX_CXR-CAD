@@ -3,10 +3,10 @@ torch==2.14.1
 torchvision==0.29.1
 # A torch dependency. Pinned because the PyTorch CPU index installs an older filelock
 # (4.2.4) with known vulnerabilities; this upgrades it in the images, CI and the audit.
-filelock==4.3.3
+filelock==4.7.0
 
 # Data handling and evaluation
-pandas==3.0.6
+pandas==3.1.2
 scikit-learn==1.9.1
 matplotlib==3.11.2
 
@@ -14,23 +14,23 @@ matplotlib==3.11.2
 -r requirements/ml.txt
 
 # Medical / image processing
-opencv-python-headless==5.0.0.93
+opencv-python-headless==5.1.0.95
 
 # API
-fastapi==0.142.2
-uvicorn==0.54.0
-python-multipart==0.0.32
-python-dotenv==1.2.4
-anyio==4.15.1
+fastapi==0.170.1
+uvicorn==0.58.0
+python-multipart==0.0.37
+python-dotenv==1.2.5
+anyio==4.16.0
 
 # Dashboard runtime (also used by the Dev Container, CI and tests)
 -r requirements/dashboard.txt
 
 # Testing
-pytest==9.1.1
+pytest==9.2.0
 pytest-cov==7.1.0
-httpx2==2.17.1
+httpx2==2.18.4
 
 # Development tools
-ruff==0.16.10
-mypy==2.4.0
+ruff==0.17.8
+mypy==2.5.0
